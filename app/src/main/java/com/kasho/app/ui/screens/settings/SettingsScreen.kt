@@ -1,0 +1,242 @@
+package com.kasho.app.ui.screens.settings
+
+import android.Manifest
+import com.kasho.app.core.util.findActivity
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.appcompat.app.AppCompatDelegate
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AccountBalanceWallet
+import androidx.compose.material.icons.filled.Backup
+import androidx.compose.material.icons.filled.Category
+import androidx.compose.material.icons.filled.CurrencyExchange
+import androidx.compose.material.icons.filled.DarkMode
+import androidx.compose.material.icons.filled.DeleteForever
+import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Language
+import androidx.compose.material.icons.filled.NotificationsActive
+import androidx.compose.material.icons.filled.Paid
+import androidx.compose.material.icons.filled.Shield
+import androidx.compose.material.icons.filled.SystemUpdate
+import androidx.compose.material.icons.filled.VisibilityOff
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Row
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.core.os.LocaleListCompat
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigation.NavHostController
+import com.kasho.app.R
+import com.kasho.app.data.settings.ThemeMode
+import com.kasho.app.notifications.Notifications
+import com.kasho.app.ui.components.ConfirmDialog
+import com.kasho.app.ui.components.CurrencyPickerDialog
+import com.kasho.app.ui.components.GlassCard
+import com.kasho.app.ui.components.KashoBackground
+import com.kasho.app.ui.components.KashoTopBar
+import com.kasho.app.ui.components.Labels
+import com.kasho.app.ui.components.ListRow
+import com.kasho.app.ui.components.SectionHeader
+import com.kasho.app.ui.navigation.Routes
+import com.kasho.app.ui.navigation.appContainer
+import com.kasho.app.ui.theme.Kasho
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+
+@Composable
+fun SettingsScreen(nav: NavHostController) {
+    val container = appContainer()
+    val data by container.data.collectAsStateWithLifecycle()
+    val d = data ?: return
+    val s = d.settings
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var languageDialog by remember { mutableStateOf(false) }
+    var themeDialog by remember { mutableStateOf(false) }
+    var currencyDialog by remember { mutableStateOf(false) }
+    var resetDialog by remember { mutableStateOf(false) }
+    var resetConfirm2 by remember { mutableStateOf(false) }
+    val notifPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
+
+    val currentLang = AppCompatDelegate.getApplicationLocales().toLanguageTags().substringBefore('-').ifEmpty { "" }
+    val langLabel = when (currentLang) {
+        "ar" -> stringResource(R.string.lang_arabic)
+        "en" -> stringResource(R.string.lang_english)
+        else -> stringResource(R.string.lang_system)
+    }
+
+    KashoBackground {
+        Column(Modifier.fillMaxSize().statusBarsPadding()) {
+            KashoTopBar(stringResource(R.string.settings), onBack = { nav.popBackStack() })
+            Column(
+                Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).navigationBarsPadding(),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                SectionHeader(stringResource(R.string.general))
+                GlassCard(Modifier.fillMaxWidth(), padding = 8.dp) {
+                    ListRow(stringResource(R.string.language), subtitle = langLabel, icon = Icons.Filled.Language, onClick = { languageDialog = true })
+                    ListRow(
+                        stringResource(R.string.appearance),
+                        subtitle = stringResource(themeLabel(s.themeMode)),
+                        icon = Icons.Filled.DarkMode,
+                        onClick = { themeDialog = true },
+                    )
+                    ListRow(
+                        stringResource(R.string.base_currency),
+                        subtitle = "${s.baseCurrency.name} · ${stringResource(Labels.currencyName(s.baseCurrency))}",
+                        icon = Icons.Filled.Paid,
+                        onClick = { currencyDialog = true },
+                    )
+                }
+                SectionHeader(stringResource(R.string.money))
+                GlassCard(Modifier.fillMaxWidth(), padding = 8.dp) {
+                    ListRow(stringResource(R.string.wallets), subtitle = stringResource(R.string.wallets_hint), icon = Icons.Filled.AccountBalanceWallet, onClick = { nav.navigate(Routes.WALLETS) })
+                    ListRow(stringResource(R.string.categories), subtitle = stringResource(R.string.categories_hint), icon = Icons.Filled.Category, onClick = { nav.navigate(Routes.CATEGORIES) })
+                    ListRow(stringResource(R.string.exchange_rates), subtitle = stringResource(R.string.exchange_rates_hint), icon = Icons.Filled.CurrencyExchange, onClick = { nav.navigate(Routes.RATES) })
+                }
+                SectionHeader(stringResource(R.string.data_and_privacy))
+                GlassCard(Modifier.fillMaxWidth(), padding = 8.dp) {
+                    ListRow(stringResource(R.string.backup_restore), subtitle = stringResource(R.string.backup_hint), icon = Icons.Filled.Backup, onClick = { nav.navigate(Routes.BACKUP) })
+                    ListRow(
+                        stringResource(R.string.hide_balances),
+                        subtitle = stringResource(R.string.hide_balances_hint),
+                        icon = Icons.Filled.VisibilityOff,
+                        trailing = { Switch(s.hideBalances, { v -> scope.launch { container.settings.setHideBalances(v) } }) },
+                    )
+                    ListRow(stringResource(R.string.privacy), subtitle = stringResource(R.string.privacy_text), icon = Icons.Filled.Shield)
+                    ListRow(
+                        stringResource(R.string.delete_all_data),
+                        subtitle = stringResource(R.string.delete_all_hint),
+                        icon = Icons.Filled.DeleteForever,
+                        iconTint = Kasho.colors.expense,
+                        onClick = { resetDialog = true },
+                    )
+                }
+                SectionHeader(stringResource(R.string.notifications))
+                GlassCard(Modifier.fillMaxWidth(), padding = 8.dp) {
+                    ListRow(
+                        stringResource(R.string.debt_reminders),
+                        subtitle = stringResource(R.string.debt_reminders_hint),
+                        icon = Icons.Filled.NotificationsActive,
+                        trailing = {
+                            Switch(s.debtReminders, { v ->
+                                scope.launch { container.settings.setDebtReminders(v) }
+                                if (v && Build.VERSION.SDK_INT >= 33 && !Notifications.canPost(context)) {
+                                    notifPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+                                }
+                            })
+                        },
+                    )
+                }
+                SectionHeader(stringResource(R.string.app))
+                GlassCard(Modifier.fillMaxWidth(), padding = 8.dp) {
+                    ListRow(
+                        stringResource(R.string.updates),
+                        subtitle = stringResource(R.string.current_version, container.updates.currentVersion),
+                        icon = Icons.Filled.SystemUpdate,
+                        onClick = { nav.navigate(Routes.UPDATES) },
+                    )
+                    ListRow(stringResource(R.string.about), subtitle = stringResource(R.string.slogan), icon = Icons.Filled.Info, onClick = { nav.navigate(Routes.ABOUT) })
+                }
+                androidx.compose.foundation.layout.Spacer(Modifier.padding(12.dp))
+            }
+        }
+    }
+
+    if (languageDialog) {
+        ChoiceDialog(
+            title = stringResource(R.string.language),
+            options = listOf("" to stringResource(R.string.lang_system), "en" to stringResource(R.string.lang_english), "ar" to stringResource(R.string.lang_arabic)),
+            selected = currentLang,
+            onDismiss = { languageDialog = false },
+        ) { tag ->
+            AppCompatDelegate.setApplicationLocales(
+                if (tag.isEmpty()) LocaleListCompat.getEmptyLocaleList() else LocaleListCompat.forLanguageTags(tag),
+            )
+        }
+    }
+    if (themeDialog) {
+        ChoiceDialog(
+            title = stringResource(R.string.appearance),
+            options = ThemeMode.entries.map { it.name to stringResource(themeLabel(it)) },
+            selected = s.themeMode.name,
+            onDismiss = { themeDialog = false },
+        ) { v -> scope.launch { container.settings.setThemeMode(ThemeMode.valueOf(v)) } }
+    }
+    if (currencyDialog) {
+        CurrencyPickerDialog(s.baseCurrency, { c -> scope.launch { container.settings.setBaseCurrency(c) } }) { currencyDialog = false }
+    }
+    if (resetDialog) {
+        ConfirmDialog(
+            stringResource(R.string.delete_all_data), stringResource(R.string.delete_all_text), stringResource(R.string.continue_label),
+            onConfirm = { resetConfirm2 = true }, onDismiss = { resetDialog = false },
+        )
+    }
+    if (resetConfirm2) {
+        ConfirmDialog(
+            stringResource(R.string.are_you_sure), stringResource(R.string.delete_all_final), stringResource(R.string.delete_everything),
+            onConfirm = {
+                scope.launch {
+                    container.resetAll()
+                    container.data.filterNotNull().first { !it.settings.onboardingDone }
+                    context.findActivity()?.recreate()
+                }
+            },
+            onDismiss = { resetConfirm2 = false },
+        )
+    }
+}
+
+private fun themeLabel(m: ThemeMode) = when (m) {
+    ThemeMode.SYSTEM -> R.string.theme_system
+    ThemeMode.LIGHT -> R.string.theme_light
+    ThemeMode.DARK -> R.string.theme_dark
+}
+
+@Composable
+fun ChoiceDialog(title: String, options: List<Pair<String, String>>, selected: String, onDismiss: () -> Unit, onSelect: (String) -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(title) },
+        text = {
+            Column {
+                options.forEach { (value, label) ->
+                    Row(
+                        Modifier.fillMaxWidth().clickable { onSelect(value); onDismiss() }.padding(vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        RadioButton(selected = value == selected, onClick = { onSelect(value); onDismiss() })
+                        Text(label, style = MaterialTheme.typography.bodyLarge)
+                    }
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.close)) } },
+    )
+}
