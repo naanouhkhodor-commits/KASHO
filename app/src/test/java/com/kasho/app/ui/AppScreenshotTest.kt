@@ -76,7 +76,9 @@ class AppScreenshotTest {
         tab("reports"); shot("en_light_09_reports")
         tab("home")
         compose.onNodeWithContentDescription("Settings").performClick(); shot("en_light_10_settings")
-        compose.onNodeWithText("Exchange rates").performClick(); shot("en_light_11_rates")
+        compose.onNodeWithTag("settings_currencies").performClick(); shot("en_light_11_currencies")
+        compose.onNodeWithText("Exchange rates").performScrollTo().performClick(); shot("en_light_11b_rates")
+        compose.onNodeWithContentDescription("Back").performClick(); compose.waitForIdle()
         compose.onNodeWithContentDescription("Back").performClick(); compose.waitForIdle()
         compose.onNodeWithText("Backup & restore").performClick(); shot("en_light_12_backup")
     }
@@ -144,6 +146,29 @@ class AppScreenshotTest {
 
     @Test @Config(qualifiers = "ar-w400dp-h860dp-night-xhdpi") fun debtsArabicDark() { launch(arabic = true); debtTour("ar_dark", "أحمد", "كريم") }
 
+
+    @Test fun dualCurrencyTour() {
+        launch()
+        kotlinx.coroutines.runBlocking { app().container.settings.setSecondaryCurrency(com.kasho.app.core.money.CurrencyCode.LBP) }
+        compose.waitUntil(10_000) { app().container.data.value?.settings?.secondaryCurrency != null }
+        // Freeze LBP rates for the seeded records like the app does on start.
+        kotlinx.coroutines.runBlocking { app().container.backfillSnapshots() }
+        shot("dual_01_home")
+        tab("activity"); shot("dual_02_activity")
+        tab("debts")
+        compose.onNodeWithText("Ahmad").performClick()
+        compose.waitUntil(10_000) { compose.onAllNodesWithTag("record_payment").fetchSemanticsNodes().isNotEmpty() }
+        shot("dual_03_debt_detail")
+        compose.onNodeWithContentDescription("Back").performClick(); compose.waitForIdle()
+        tab("reports"); shot("dual_04_reports")
+        tab("home")
+        compose.onNodeWithContentDescription("Settings").performClick(); compose.waitForIdle()
+        compose.onNodeWithTag("settings_currencies").performClick()
+        compose.waitUntil(10_000) { compose.onAllNodesWithTag("pair_rate").fetchSemanticsNodes().isNotEmpty() }
+        shot("dual_05_currencies")
+    }
+
+    private fun app() = ApplicationProvider.getApplicationContext<KashoApp>()
 
     @Test fun onboarding() {
         launch(seed = false)

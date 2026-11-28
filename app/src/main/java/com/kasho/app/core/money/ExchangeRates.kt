@@ -25,7 +25,9 @@ class ExchangeRates(private val values: Map<CurrencyCode, BigDecimal>) {
         if (from == to) return BigDecimal.ONE
         val a = valueOf(from) ?: return null
         val b = valueOf(to) ?: return null
-        return a.divide(b, MC)
+        // Cross rates come from two reference values; round away the division residue
+        // (e.g. 89500.000000000000003 -> 89500). 12 significant digits exceed any real quote.
+        return a.divide(b, MC).round(RATE_MC).stripTrailingZeros()
     }
 
     /** Converts minor units between currencies, rounding HALF_EVEN to the target precision. */
@@ -68,6 +70,7 @@ class ExchangeRates(private val values: Map<CurrencyCode, BigDecimal>) {
 
     companion object {
         val MC: MathContext = MathContext(20, RoundingMode.HALF_EVEN)
+        val RATE_MC: MathContext = MathContext(12, RoundingMode.HALF_EVEN)
 
         /**
          * Rates of currencies with a fixed official peg to USD (reference = USD).

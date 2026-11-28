@@ -30,6 +30,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import com.kasho.app.ui.components.SelectChip
+import androidx.compose.ui.platform.testTag
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -90,7 +93,15 @@ fun ReportsScreen(nav: NavHostController) {
     val prevRange = if (mode == 0) Dates.monthRange(month.minusMonths(1)) else Dates.yearRange(year - 1)
     val label = if (mode == 0) Labels.month(context, month) else year.toString()
 
-    val report = remember(d, mode, offset, context) { buildReport(context, d, mode, month, year, range, prevRange) }
+    // Report currency: primary by default; the secondary when the user switches to it.
+    val secondary = d.settings.currencyPair.secondary
+    var useSecondary by rememberSaveable { mutableStateOf(false) }
+    val reportCurrency = if (useSecondary && secondary != null) secondary else d.base
+    val otherCurrency = if (secondary == null) null else if (reportCurrency == d.base) secondary else d.base
+    val report = remember(d, mode, offset, context, reportCurrency) { buildReport(context, d, mode, month, year, range, prevRange, reportCurrency) }
+    val otherSummary = remember(d, mode, offset, otherCurrency) {
+        otherCurrency?.let { FinanceCalculator.periodSummary(d.transactions, range, it, d.rates) }
+    }
 
     val exportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/csv")) { uri ->
         if (uri != null) scope.launch { exportCsv(context, container, d, range, uri) }
@@ -110,6 +121,13 @@ fun ReportsScreen(nav: NavHostController) {
                 item {
                     PillTabs(listOf(stringResource(R.string.monthly), stringResource(R.string.yearly)), mode, { mode = it; offset = 0 })
                 }
+                if (secondary != null) item {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(stringResource(R.string.show_in), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        SelectChip(d.base.name, !useSecondary, { useSecondary = false }, modifier = Modifier.testTag("report_primary"))
+                        SelectChip(secondary.name, useSecondary, { useSecondary = true }, modifier = Modifier.testTag("report_secondary"))
+                    }
+                }
                 item {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         GlassIconButton(onClick = { offset-- }) { Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, stringResource(R.string.previous)) }
@@ -126,7 +144,7 @@ fun ReportsScreen(nav: NavHostController) {
                         )
                     }
                 }
-                item { SummaryCard(report, d.base, if (mode == 0) R.string.vs_last_month else R.string.vs_last_year) }
+                item { SummaryCard(report, reportCurrency, if (mode == 0) R.string.vs_last_month else R.string.vs_last_year, otherSummary, otherCurrency, d) }
                 item {
                     GlassChartContainer(stringResource(if (mode == 0) R.string.monthly_comparison else R.string.months_of_year)) {
                         IncomeExpenseBars(report.bars, chartHeight = 140.dp)
@@ -139,7 +157,7 @@ fun ReportsScreen(nav: NavHostController) {
                         }
                     }
                 } else {
-                    item { DistributionCard(report, d) }
+                    item { DistributionCard(report, d, reportCurrency) }
                 }
             }
         }
@@ -154,38 +172,51 @@ private data class Report(
     val missing: Set<CurrencyCode>,
 )
 
-private fun buildReport(context: Context, d: FinanceData, mode: Int, month: YearMonth, year: Int, range: LongRange, prev: LongRange): Report {
-    val summary = FinanceCalculator.periodSummary(d.transactions, range, d.base, d.rates)
-    val previous = FinanceCalculator.periodSummary(d.transactions, prev, d.base, d.rates)
+private fun buildReport(context: Context, d: FinanceData, mode: Int, month: YearMonth, year: Int, range: LongRange, prev: LongRange, cur: CurrencyCode): Report {
+    // Each record converts with the rate frozen when it was saved.
+    val summary = FinanceCalculator.periodSummary(d.transactions, range, cur, d.rates)
+    val previous = FinanceCalculator.periodSummary(d.transactions, prev, cur, d.rates)
     val months = if (mode == 0) (5 downTo 0).map { month.minusMonths(it.toLong()) } else (1..12).map { YearMonth.of(year, it) }
     val bars = months.map { m ->
-        val s = FinanceCalculator.periodSummary(d.transactions, Dates.monthRange(m), d.base, d.rates)
+        val s = FinanceCalculator.periodSummary(d.transactions, Dates.monthRange(m), cur, d.rates)
         BarPoint(if (mode == 1) m.monthValue.toString() else Labels.monthShort(context, m), s.income, s.expense, highlighted = mode == 1 || m == month)
     }
-    val (breakdown, missing) = FinanceCalculator.categoryBreakdown(d.transactions, range, TransactionType.EXPENSE, d.base, d.rates)
+    val (breakdown, missing) = FinanceCalculator.categoryBreakdown(d.transactions, range, TransactionType.EXPENSE, cur, d.rates)
     return Report(summary, previous, bars, breakdown, summary.missing + previous.missing + missing)
 }
 
 @Composable
-private fun SummaryCard(r: Report, base: CurrencyCode, compareLabel: Int) {
+private fun SummaryCard(r: Report, base: CurrencyCode, compareLabel: Int, other: FinanceCalculator.PeriodSummary?, otherCurrency: CurrencyCode?, d: FinanceData) {
     val colors = Kasho.colors
+    val dual = com.kasho.app.ui.components.DualDisplay.from(d)
+    @Composable
+    fun OtherLine(v: Long) {
+        if (other != null && otherCurrency != null) {
+            Text(dual.format(com.kasho.app.ui.components.OtherAmount(v, otherCurrency)), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+        }
+    }
     GlassCard(Modifier.fillMaxWidth()) {
         Row {
             Column(Modifier.weight(1f)) {
                 Text(stringResource(R.string.income), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 AmountText(r.summary.income, base, style = MaterialTheme.typography.titleLarge, color = colors.income)
+                OtherLine(other?.income ?: 0)
                 Change(r.summary.income, r.previous.income, positiveIsGood = true, compareLabel)
             }
             Column(Modifier.weight(1f)) {
                 Text(stringResource(R.string.expenses), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 AmountText(r.summary.expense, base, style = MaterialTheme.typography.titleLarge, color = colors.expense)
+                OtherLine(other?.expense ?: 0)
                 Change(r.summary.expense, r.previous.expense, positiveIsGood = false, compareLabel)
             }
         }
         Spacer(Modifier.height(14.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(stringResource(R.string.net_flow), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
-            AmountText(r.summary.net, base, style = MaterialTheme.typography.titleMedium, showSign = true, color = if (r.summary.net >= 0) colors.income else colors.expense)
+            Column(horizontalAlignment = Alignment.End) {
+                AmountText(r.summary.net, base, style = MaterialTheme.typography.titleMedium, showSign = true, color = if (r.summary.net >= 0) colors.income else colors.expense)
+                OtherLine(other?.net ?: 0)
+            }
         }
         if (r.summary.income > 0) {
             Spacer(Modifier.height(6.dp))
@@ -208,7 +239,7 @@ private fun Change(now: Long, before: Long, positiveIsGood: Boolean, compareLabe
 }
 
 @Composable
-private fun DistributionCard(r: Report, d: FinanceData) {
+private fun DistributionCard(r: Report, d: FinanceData, cur: CurrencyCode) {
     val context = LocalContext.current
     val total = r.breakdown.sumOf { it.amount }.coerceAtLeast(1)
     val top = r.breakdown.take(5)
@@ -221,7 +252,7 @@ private fun DistributionCard(r: Report, d: FinanceData) {
             DonutChart(slices) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(stringResource(R.string.total), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    AmountText(r.summary.expense, d.base, style = MaterialTheme.typography.titleSmall)
+                    AmountText(r.summary.expense, cur, style = MaterialTheme.typography.titleSmall)
                 }
             }
         }
@@ -231,12 +262,12 @@ private fun DistributionCard(r: Report, d: FinanceData) {
         top.forEachIndexed { i, ca ->
             val c = ca.categoryId?.let { d.categoryById[it] }
             val pct = (ca.amount * 100 / total).toInt()
-            LegendRow(slices[i].color, Labels.categoryName(context, c), MoneyFormatter.format(ca.amount, d.base), pct)
+            LegendRow(slices[i].color, Labels.categoryName(context, c), MoneyFormatter.format(ca.amount, cur), pct)
             KashoProgress(ca.amount.toFloat() / total, color = slices[i].color, height = 4)
             Spacer(Modifier.height(4.dp))
         }
         if (rest > 0) {
-            LegendRow(neutral.copy(alpha = 0.5f), stringResource(R.string.others), MoneyFormatter.format(rest, d.base), (rest * 100 / total).toInt())
+            LegendRow(neutral.copy(alpha = 0.5f), stringResource(R.string.others), MoneyFormatter.format(rest, cur), (rest * 100 / total).toInt())
         }
     }
 }
@@ -260,7 +291,9 @@ fun csvLabels(context: Context, d: FinanceData) = CsvExporter.Labels(
     headers = listOf(
         context.getString(R.string.date), context.getString(R.string.type), context.getString(R.string.csv_title),
         context.getString(R.string.category), context.getString(R.string.wallet), context.getString(R.string.amount),
-        context.getString(R.string.currency), context.getString(R.string.note),
+        context.getString(R.string.currency),
+        context.getString(R.string.csv_converted, d.base.name), context.getString(R.string.csv_rate),
+        context.getString(R.string.note),
     ),
     expense = context.getString(R.string.expense),
     income = context.getString(R.string.income),

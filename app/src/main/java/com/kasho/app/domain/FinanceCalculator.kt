@@ -128,50 +128,51 @@ object FinanceCalculator {
         val net: Long get() = income - expense
     }
 
-    /** Income / expense in [range] (epoch millis), converted to [base]. Transfers excluded. */
+    /**
+     * Income / expense in [range] (epoch millis), expressed in [base]. Transfers excluded.
+     * Each record is converted with the rate frozen when it was saved (see SnapshotConverter),
+     * so editing today's rates never changes past totals.
+     */
     fun periodSummary(
         transactions: List<TransactionEntity>,
         range: LongRange,
         base: CurrencyCode,
         rates: ExchangeRates,
+        conv: SnapshotConverter = SnapshotConverter(rates),
     ): PeriodSummary {
-        val inc = HashMap<CurrencyCode, Long>()
-        val exp = HashMap<CurrencyCode, Long>()
+        var inc = 0L
+        var exp = 0L
+        val missing = mutableSetOf<CurrencyCode>()
         for (t in transactions) {
-            if (t.date !in range) continue
-            when (t.type) {
-                TransactionType.INCOME -> inc.merge(t.currency, t.amountMinor) { a, b -> Math.addExact(a, b) }
-                TransactionType.EXPENSE -> exp.merge(t.currency, t.amountMinor) { a, b -> Math.addExact(a, b) }
-                TransactionType.TRANSFER -> Unit
-            }
+            if (t.date !in range || t.type == TransactionType.TRANSFER) continue
+            val v = conv.tx(t, base)
+            if (v == null) { missing += t.currency; continue }
+            if (t.type == TransactionType.INCOME) inc = Math.addExact(inc, v) else exp = Math.addExact(exp, v)
         }
-        val i = rates.sumInto(inc, base)
-        val e = rates.sumInto(exp, base)
-        return PeriodSummary(i.amount, e.amount, i.missing + e.missing)
+        return PeriodSummary(inc, exp, missing)
     }
 
     data class CategoryAmount(val categoryId: Long?, val amount: Long)
 
-    /** Per-category totals of [type] in [range], in [base], sorted descending. */
+    /** Per-category totals of [type] in [range], in [base] (frozen rates), sorted descending. */
     fun categoryBreakdown(
         transactions: List<TransactionEntity>,
         range: LongRange,
         type: TransactionType,
         base: CurrencyCode,
         rates: ExchangeRates,
+        conv: SnapshotConverter = SnapshotConverter(rates),
     ): Pair<List<CategoryAmount>, Set<CurrencyCode>> {
-        val grouped = HashMap<Long?, HashMap<CurrencyCode, Long>>()
+        val totals = HashMap<Long?, Long>()
+        val missing = mutableSetOf<CurrencyCode>()
         for (t in transactions) {
             if (t.type != type || t.date !in range) continue
-            grouped.getOrPut(t.categoryId) { HashMap() }
-                .merge(t.currency, t.amountMinor) { a, b -> Math.addExact(a, b) }
+            val v = conv.tx(t, base)
+            if (v == null) { missing += t.currency; continue }
+            totals.merge(t.categoryId, v) { a, b -> Math.addExact(a, b) }
         }
-        val missing = mutableSetOf<CurrencyCode>()
-        val list = grouped.map { (cat, amounts) ->
-            val c = rates.sumInto(amounts, base)
-            missing += c.missing
-            CategoryAmount(cat, c.amount)
-        }.filter { it.amount > 0 }.sortedByDescending { it.amount }
+        val list = totals.map { (cat, amount) -> CategoryAmount(cat, amount) }
+            .filter { it.amount > 0 }.sortedByDescending { it.amount }
         return list to missing
     }
 
@@ -187,21 +188,23 @@ object FinanceCalculator {
         val isOver: Boolean get() = spent > budget.amountMinor
     }
 
-    /** Spending of the month against a budget, in the budget's currency. */
+    /** Spending of the month against a budget, in the budget's currency (frozen rates). */
     fun budgetProgress(
         budget: BudgetEntity,
         transactions: List<TransactionEntity>,
         monthRange: LongRange,
         rates: ExchangeRates,
+        conv: SnapshotConverter = SnapshotConverter(rates),
     ): BudgetProgress {
-        val amounts = HashMap<CurrencyCode, Long>()
+        var spent = 0L
+        val missing = mutableSetOf<CurrencyCode>()
         for (t in transactions) {
             if (t.type != TransactionType.EXPENSE || t.date !in monthRange) continue
             if (budget.categoryId != null && t.categoryId != budget.categoryId) continue
-            amounts.merge(t.currency, t.amountMinor) { a, b -> Math.addExact(a, b) }
+            val v = conv.tx(t, budget.currency)
+            if (v == null) missing += t.currency else spent = Math.addExact(spent, v)
         }
-        val c = rates.sumInto(amounts, budget.currency)
-        return BudgetProgress(budget, c.amount, c.missing)
+        return BudgetProgress(budget, spent, missing)
     }
 
     /** Integer percentage 0..100 of saved vs target. */

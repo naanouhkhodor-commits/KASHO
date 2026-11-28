@@ -35,6 +35,8 @@ data class EntryForm(
     val saving: Boolean = false,
     val error: Throwable? = null,
     val amountError: Boolean = false,
+    /** Frozen rates of the record being edited (null for a new record). */
+    val original: com.kasho.app.data.db.entity.TransactionEntity? = null,
 )
 
 sealed interface EditorEvent {
@@ -69,6 +71,7 @@ class EntryEditorViewModel(
                         date = Dates.toLocalDate(t.date),
                         walletId = t.walletId,
                         note = t.note.orEmpty(),
+                        original = t,
                     )
                     return@launch
                 }

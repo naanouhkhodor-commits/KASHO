@@ -65,10 +65,12 @@ import com.kasho.app.data.db.entity.DebtProductEntity
 import com.kasho.app.domain.DebtMath
 import com.kasho.app.ui.components.KashoBackground
 import com.kasho.app.ui.components.LocalHaptics
+import com.kasho.app.ui.components.DualDisplay
+import com.kasho.app.ui.components.OtherAmount
 import com.kasho.app.ui.theme.Kasho
 import com.kasho.app.ui.theme.Palette
 
-private const val LRI = "⁦"
+private const val LRI = "\u2066"
 private const val PDI = "⁩"
 
 @Composable
@@ -101,26 +103,47 @@ fun StatusChip(status: DebtMath.Status) {
 
 /** Three aligned figures: total / paid / remaining. */
 @Composable
-fun DebtFigures(summary: DebtMath.Summary, currency: CurrencyCode, large: Boolean = false, hidden: Boolean = false) {
+fun DebtFigures(
+    summary: DebtMath.Summary,
+    currency: CurrencyCode,
+    large: Boolean = false,
+    hidden: Boolean = false,
+    dual: DualDisplay? = null,
+    other: ((Long) -> OtherAmount?)? = null,
+) {
     val style = if (large) MaterialTheme.typography.titleLarge else MaterialTheme.typography.titleSmall
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Figure(Modifier.weight(1f), stringResource(R.string.debt_total), summary.total, currency, MaterialTheme.colorScheme.onSurface, style, hidden)
-        Figure(Modifier.weight(1f), stringResource(R.string.debt_paid), summary.paid, currency, Kasho.colors.income, style, hidden)
+        Figure(Modifier.weight(1f), stringResource(R.string.debt_total), summary.total, currency, MaterialTheme.colorScheme.onSurface, style, hidden, dual, other)
+        Figure(Modifier.weight(1f), stringResource(R.string.debt_paid), summary.paid, currency, Kasho.colors.income, style, hidden, dual, other)
         Figure(
             Modifier.weight(1f), stringResource(R.string.remaining), summary.remaining, currency,
-            if (summary.remaining == 0L) Kasho.colors.income else MaterialTheme.colorScheme.primary, style, hidden,
+            if (summary.remaining == 0L) Kasho.colors.income else MaterialTheme.colorScheme.primary, style, hidden, dual, other,
         )
     }
 }
 
 @Composable
-private fun Figure(modifier: Modifier, label: String, minor: Long, currency: CurrencyCode, color: Color, style: androidx.compose.ui.text.TextStyle, hidden: Boolean) {
+private fun Figure(
+    modifier: Modifier,
+    label: String,
+    minor: Long,
+    currency: CurrencyCode,
+    color: Color,
+    style: androidx.compose.ui.text.TextStyle,
+    hidden: Boolean,
+    dual: DualDisplay?,
+    other: ((Long) -> OtherAmount?)?,
+) {
     Column(modifier) {
         Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
         Text(
             if (hidden) "••••" else MoneyFormatter.format(minor, currency),
             style = style, color = color, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis,
         )
+        val o = if (hidden || dual == null) null else other?.invoke(minor)
+        if (o != null) {
+            Text(dual!!.formatPlain(o.minor, o.currency), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
     }
 }
 
@@ -150,12 +173,14 @@ fun ProductRow(
     onEdit: (() -> Unit)?,
     onDelete: (() -> Unit)?,
     modifier: Modifier = Modifier,
+    other: OtherAmount? = null,
+    dual: DualDisplay? = null,
 ) {
     val haptics = LocalHaptics.current
     Row(
         modifier
             .fillMaxWidth()
-            .glassSurface(RoundedCornerShape(20.dp), GlassLevel.Surface, 0.dp)
+            .glassSurface(RoundedCornerShape(20.dp), GlassLevel.Inset, 0.dp)
             .padding(start = 14.dp, end = 8.dp, top = 10.dp, bottom = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -167,7 +192,12 @@ fun ProductRow(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        Text(MoneyFormatter.format(totalMinor, currency), style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(horizontal = 8.dp))
+        Column(Modifier.padding(horizontal = 8.dp), horizontalAlignment = Alignment.End) {
+            Text(MoneyFormatter.format(totalMinor, currency), style = MaterialTheme.typography.titleSmall)
+            if (other != null && dual != null) {
+                Text(dual.formatPlain(other.minor, other.currency), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+            }
+        }
         if (onEdit != null) {
             RoundAction(Icons.Filled.Edit, stringResource(R.string.edit_product), MaterialTheme.colorScheme.primary, { haptics.tap(); onEdit() })
             Spacer(Modifier.width(6.dp))
@@ -192,6 +222,8 @@ fun ProductForm(
     onSave: (ProductDraft) -> Unit,
     onCancel: () -> Unit,
     externalError: String? = null,
+    dual: DualDisplay? = null,
+    other: ((Long) -> OtherAmount?)? = null,
 ) {
     val haptics = LocalHaptics.current
     var name by rememberSaveable(initial) { mutableStateOf(initial?.name ?: "") }
@@ -224,7 +256,13 @@ fun ProductForm(
         Spacer(Modifier.height(10.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(stringResource(R.string.product_total), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
-            Text(lineTotal?.let { MoneyFormatter.format(it, currency) } ?: "—", style = MaterialTheme.typography.titleMedium)
+            Column(horizontalAlignment = Alignment.End) {
+                Text(lineTotal?.let { MoneyFormatter.format(it, currency) } ?: "—", style = MaterialTheme.typography.titleMedium)
+                val o = lineTotal?.let { other?.invoke(it) }
+                if (o != null && dual != null) {
+                    Text(dual.format(o), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
         }
         val shownError = error?.let { stringResource(it) } ?: externalError
         if (shownError != null) {

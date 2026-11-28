@@ -108,6 +108,44 @@ class PersistenceAndBackupTest {
         context.deleteDatabase(name)
     }
 
+    @Test fun migration2To3KeepsDataAndBackfillFreezesRates() = runBlocking<Unit> {
+        val name = "migration-v3.db"
+        context.deleteDatabase(name)
+        migrationHelper.createDatabase(name, 2).apply {
+            execSQL("INSERT INTO wallets (id, name, currency, initialBalanceMinor, iconKey, archived, sortOrder, createdAt) VALUES (1, 'Cash', 'USD', 0, 'cash', 0, 0, 0)")
+            execSQL("INSERT INTO exchange_rates (currency, valueInReference, updatedAt) VALUES ('USD', '1', 0), ('LBP', '0.0000111731843575418994', 0)")
+            execSQL(
+                "INSERT INTO transactions (id, type, title, amountMinor, currency, walletId, walletAmountMinor, toWalletId, toAmountMinor, categoryId, date, note, createdAt, updatedAt) " +
+                    "VALUES (5, 'EXPENSE', 'Rent', 50000, 'USD', 1, 50000, NULL, NULL, NULL, 10, NULL, 1, 1)",
+            )
+            execSQL(
+                "INSERT INTO debts (id, direction, personName, phone, originalAmountMinor, currency, walletId, walletAmountMinor, date, dueDate, note, reminderEnabled, createdAt, updatedAt) " +
+                    "VALUES (7, 'I_OWE', 'Sami', NULL, 30000, 'USD', NULL, NULL, 10, NULL, NULL, 1, 5, 5)",
+            )
+            execSQL("INSERT INTO debt_products (debtId, productName, quantityMilli, unitPriceMinor, totalPriceMinor, sortOrder, createdAt) VALUES (7, 'Loan', 1000, 30000, 30000, 0, 5)")
+            execSQL("INSERT INTO debt_payments (id, debtId, amountMinor, walletId, walletAmountMinor, date, note, createdAt) VALUES (1, 7, 10000, NULL, NULL, 20, NULL, 6)")
+            close()
+        }
+        migrationHelper.runMigrationsAndValidate(name, 3, true, *KashoDatabase.MIGRATIONS).close()
+
+        val db = open(name)
+        val t = db.transactionDao().get(5)!!
+        assertEquals(50_000L, t.amountMinor)
+        assertEquals(null, t.baseCurrency)
+        assertEquals(30_000L, db.debtDao().get(7)!!.originalAmountMinor)
+        assertEquals(10_000L, db.debtDao().paidTotal(7))
+
+        val pair = com.kasho.app.domain.CurrencyPair(USD, com.kasho.app.core.money.CurrencyCode.LBP)
+        com.kasho.app.data.repository.SnapshotBackfill.run(db, pair, RateRepository(db).current())
+        val frozen = db.transactionDao().get(5)!!
+        assertEquals(50_000L, frozen.baseAmountMinor)
+        assertEquals(44_750_000L, frozen.secondAmountMinor) // $500 x 89,500
+        assertEquals(com.kasho.app.core.money.CurrencyCode.LBP, db.debtDao().get(7)!!.secondCurrency)
+        assertEquals(com.kasho.app.core.money.CurrencyCode.LBP, db.debtDao().getPayment(1)!!.secondCurrency)
+        db.close()
+        context.deleteDatabase(name)
+    }
+
     @Test fun oldBackupWithoutProductsRestoresOneLinePerDebt() = runBlocking<Unit> {
         val json = """{"app":"KASHO","formatVersion":1,"dbVersion":1,"appVersion":"1.0.0","createdAt":1,"baseCurrency":"USD",
             "wallets":[{"id":1,"name":"Cash","currency":"USD","initialBalanceMinor":0,"iconKey":"cash","archived":false,"sortOrder":0,"createdAt":0}],

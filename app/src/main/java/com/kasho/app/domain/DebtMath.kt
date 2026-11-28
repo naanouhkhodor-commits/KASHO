@@ -23,7 +23,7 @@ object DebtMath {
         val v = s.trimEnd('.').ifEmpty { return null }.toBigDecimalOrNull() ?: return null
         if (v.signum() <= 0) return null
         return try {
-            v.setScale(3, RoundingMode.UNNECESSARY).unscaledValue().longValueExact()
+            v.setScale(3, RoundingMode.UNNECESSARY).movePointRight(3).longValueExact()
         } catch (e: ArithmeticException) {
             null
         }

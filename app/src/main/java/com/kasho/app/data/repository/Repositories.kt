@@ -10,6 +10,8 @@ import com.kasho.app.data.db.entity.CategoryType
 import com.kasho.app.data.db.entity.DebtEntity
 import com.kasho.app.data.db.entity.DebtPaymentEntity
 import com.kasho.app.data.db.entity.DebtProductEntity
+import com.kasho.app.domain.CurrencyMath
+import com.kasho.app.domain.CurrencyPair
 import com.kasho.app.domain.DebtMath
 import com.kasho.app.data.db.entity.ExchangeRateEntity
 import com.kasho.app.data.db.entity.SavingsGoalEntity
@@ -19,6 +21,11 @@ import com.kasho.app.data.db.entity.WalletEntity
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import java.math.BigDecimal
+
+/** Supplies the user's primary/secondary currencies when a record is saved. */
+fun interface CurrencyPairProvider { suspend fun get(): CurrencyPair }
+
+val DefaultPair = CurrencyPairProvider { CurrencyPair(CurrencyCode.USD, null) }
 
 /** Clock indirection so tests are deterministic. */
 fun interface Clock { fun now(): Long }
@@ -122,6 +129,7 @@ class TransactionRepository(
     private val db: KashoDatabase,
     private val rates: RateRepository,
     private val clock: Clock = SystemClock,
+    private val pair: CurrencyPairProvider = DefaultPair,
 ) {
     private val dao = db.transactionDao()
     val transactions: Flow<List<TransactionEntity>> = dao.observeAll()
@@ -168,7 +176,25 @@ class TransactionRepository(
             createdAt = existing?.createdAt ?: now,
             updatedAt = now,
         )
-        if (existing == null) dao.insert(entity) else { dao.update(entity); id }
+        val snapped = freeze(entity, existing)
+        if (existing == null) dao.insert(snapped) else { dao.update(snapped); id }
+    }
+
+    /**
+     * Exchange rates are frozen once per record: a new record (or a record whose currency changed)
+     * takes today's rates; correcting the amount keeps the original rates.
+     */
+    private suspend fun freeze(entity: TransactionEntity, existing: TransactionEntity?): TransactionEntity {
+        return if (existing != null && existing.currency == entity.currency && existing.baseCurrency != null) {
+            CurrencyMath.reapply(
+                entity.copy(
+                    baseCurrency = existing.baseCurrency, baseRate = existing.baseRate,
+                    secondCurrency = existing.secondCurrency, secondRate = existing.secondRate,
+                ),
+            )
+        } else {
+            CurrencyMath.withSnapshot(entity, CurrencyMath.snapshot(entity.currency, pair.get(), rates.current()))
+        }
     }
 
     /**
@@ -212,7 +238,8 @@ class TransactionRepository(
             createdAt = existing?.createdAt ?: now,
             updatedAt = now,
         )
-        if (existing == null) dao.insert(entity) else { dao.update(entity); id }
+        val snapped = freeze(entity, existing)
+        if (existing == null) dao.insert(snapped) else { dao.update(snapped); id }
     }
 
     suspend fun delete(id: Long) = dao.delete(id)
@@ -228,6 +255,7 @@ class DebtRepository(
     private val db: KashoDatabase,
     private val rates: RateRepository,
     private val clock: Clock = SystemClock,
+    private val pair: CurrencyPairProvider = DefaultPair,
 ) {
     private val dao = db.debtDao()
     val debts: Flow<List<DebtEntity>> = dao.observeAll()
@@ -247,12 +275,15 @@ class DebtRepository(
         if (total <= 0) throw KashoError.AmountRequired
         val now = clock.now()
         val id = dao.insert(
-            clean(debt).copy(
-                id = 0,
-                originalAmountMinor = total,
-                walletAmountMinor = walletAmountFor(debt.walletId, total, debt.currency),
-                createdAt = now,
-                updatedAt = now,
+            CurrencyMath.withSnapshot(
+                clean(debt).copy(
+                    id = 0,
+                    originalAmountMinor = total,
+                    walletAmountMinor = walletAmountFor(debt.walletId, total, debt.currency),
+                    createdAt = now,
+                    updatedAt = now,
+                ),
+                CurrencyMath.snapshot(debt.currency, pair.get(), rates.current()),
             ),
         )
         lines.forEachIndexed { i, (p, lineTotal) ->
@@ -278,13 +309,22 @@ class DebtRepository(
         } else {
             walletAmountFor(debt.walletId, total, debt.currency)
         }
+        val updated = clean(debt).copy(
+            originalAmountMinor = total,
+            walletAmountMinor = walletAmount,
+            createdAt = existing.createdAt,
+            updatedAt = clock.now(),
+        )
+        // Keep the debt's frozen rates unless its currency changed.
         dao.update(
-            clean(debt).copy(
-                originalAmountMinor = total,
-                walletAmountMinor = walletAmount,
-                createdAt = existing.createdAt,
-                updatedAt = clock.now(),
-            ),
+            if (existing.currency == debt.currency && existing.baseCurrency != null) {
+                updated.copy(
+                    baseCurrency = existing.baseCurrency, baseRate = existing.baseRate,
+                    secondCurrency = existing.secondCurrency, secondRate = existing.secondRate,
+                )
+            } else {
+                CurrencyMath.withSnapshot(updated, CurrencyMath.snapshot(debt.currency, pair.get(), rates.current()))
+            },
         )
     }
 
@@ -344,14 +384,17 @@ class DebtRepository(
             if (remaining <= 0) throw KashoError.DebtSettled
             if (amountMinor > remaining) throw KashoError.PaymentExceedsRemaining
             dao.insertPayment(
-                DebtPaymentEntity(
-                    debtId = debtId,
-                    amountMinor = amountMinor,
-                    walletId = walletId,
-                    walletAmountMinor = walletAmountFor(walletId, amountMinor, debt.currency),
-                    date = date,
-                    note = note?.trim()?.ifBlank { null },
-                    createdAt = clock.now(),
+                CurrencyMath.withSnapshot(
+                    DebtPaymentEntity(
+                        debtId = debtId,
+                        amountMinor = amountMinor,
+                        walletId = walletId,
+                        walletAmountMinor = walletAmountFor(walletId, amountMinor, debt.currency),
+                        date = date,
+                        note = note?.trim()?.ifBlank { null },
+                        createdAt = clock.now(),
+                    ),
+                    CurrencyMath.snapshot(debt.currency, pair.get(), rates.current()),
                 ),
             )
         }

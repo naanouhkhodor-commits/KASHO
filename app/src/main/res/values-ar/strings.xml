@@ -80,6 +80,8 @@
     <string name="converted_to_wallet">سيُحتسب في المحفظة بسعر %1$s</string>
     <string name="create_backup">إنشاء نسخة احتياطية</string>
     <string name="create_backup_hint">ملف واحد يحتوي جميع بياناتك</string>
+    <string name="csv_converted">المبلغ (%1$s)</string>
+    <string name="csv_rate">سعر الصرف المستخدم</string>
     <string name="csv_title">العنوان</string>
     <string name="cur_aed">درهم إماراتي</string>
     <string name="cur_aud">دولار أسترالي</string>
@@ -96,6 +98,8 @@
     <string name="cur_sar">ريال سعودي</string>
     <string name="cur_try">ليرة تركية</string>
     <string name="cur_usd">دولار أمريكي</string>
+    <string name="currencies">العملات</string>
+    <string name="currencies_explain">تُحفظ المبالغ بعملتها الأصلية، ويعرضها KASHO أيضاً بالعملة الأصلية والعملة الثانية باستخدام سعر الصرف المحفوظ وقت تسجيل كل عملية.</string>
     <string name="currency">العملة</string>
     <string name="current_balance_optional">الرصيد الحالي (اختياري)</string>
     <string name="current_version">الإصدار %1$s</string>
@@ -108,12 +112,14 @@
     <string name="debt_date">تاريخ الدين</string>
     <string name="debt_lent_label">إقراض (دين لي)</string>
     <string name="debt_paid">المدفوع</string>
+    <string name="debt_rate_used">سعر الصرف المستخدم لهذا الدين: %1$s</string>
     <string name="debt_reminders">تذكير مواعيد الديون</string>
     <string name="debt_reminders_hint">إشعار قبل يوم وفي يوم الاستحقاق</string>
     <string name="debt_total">إجمالي الدين</string>
     <string name="debts_due_text">مستحقة قريباً أو متأخرة: %1$s</string>
     <string name="debts_empty_message">سجّل المال الذي تقرضه أو تقترضه وتابع كل دفعة.</string>
     <string name="debts_summary">الديون</string>
+    <string name="decimals_auto">تلقائي</string>
     <string name="default_wallet">المحفظة الافتراضية</string>
     <string name="default_wallet_name">نقدي</string>
     <string name="delete">حذف</string>
@@ -141,6 +147,7 @@
     <string name="delete_wallet">حذف المحفظة</string>
     <string name="delete_wallet_hint">يمكن حذف المحافظ الفارغة فقط. قم بأرشفة المحافظ التي تحتوي عمليات.</string>
     <string name="downloading">جارٍ التنزيل… %1$d%%</string>
+    <string name="dual_rate_missing">حدّد سعر الصرف لعرض العملة الثانية.</string>
     <string name="due_date">تاريخ الاستحقاق</string>
     <string name="due_date_optional">تاريخ الاستحقاق (اختياري)</string>
     <string name="due_on">يستحق %1$s</string>
@@ -193,6 +200,7 @@
     <string name="err_wallet_in_use">هذه المحفظة تحتوي عمليات. قم بأرشفتها بدلاً من ذلك، أو أبقِ عملتها.</string>
     <string name="err_withdraw_exceeds">لا يمكنك سحب أكثر من المبلغ المدخر.</string>
     <string name="err_wrong_password">كلمة المرور خاطئة أو الملف تالف.</string>
+    <string name="exchange_rate">سعر الصرف</string>
     <string name="exchange_rates">أسعار الصرف</string>
     <string name="exchange_rates_hint">حدّد أسعارك بنفسك، تعمل دون إنترنت</string>
     <string name="expense">مصروف</string>
@@ -269,6 +277,7 @@
     <string name="no_releases_yet">لم يتم العثور على إصدار منشور.</string>
     <string name="no_results_message">جرّب بحثاً أو فلتراً آخر.</string>
     <string name="no_results_title">لا توجد نتائج مطابقة</string>
+    <string name="no_secondary">بدون</string>
     <string name="no_settled_debts">لا توجد ديون مسددة</string>
     <string name="not_set">غير محدد</string>
     <string name="note">ملاحظة</string>
@@ -306,6 +315,7 @@
     <string name="person_name">اسم الشخص</string>
     <string name="phone_optional">رقم الهاتف (اختياري)</string>
     <string name="previous">السابق</string>
+    <string name="primary_currency">العملة الأصلية</string>
     <string name="privacy">الخصوصية</string>
     <string name="privacy_full">جميع بياناتك المالية مخزنة على هذا الهاتف فقط. لا يوجد حساب ولا سحابة ولا تحليلات. الطلب الوحيد عبر الشبكة هو التحقق الاختياري من الإصدارات الجديدة على GitHub، ولا يحتوي أي بيانات شخصية أو مالية.</string>
     <string name="privacy_text">بياناتك لا تغادر هذا الهاتف</string>
@@ -318,6 +328,7 @@
     <string name="protect_with_password">حماية بكلمة مرور</string>
     <string name="quantity">الكمية</string>
     <string name="quick_add">إضافة سريعة</string>
+    <string name="rate_frozen_note">تستخدم العمليات الجديدة هذا السعر، وتحتفظ العمليات المحفوظة بسعرها وقت التسجيل.</string>
     <string name="rate_hint">استخدم سعر اليوم من مصرفك أو الصرّاف. تحتفظ العمليات القديمة بالسعر الذي حُفظت به.</string>
     <string name="rate_needed">حدّد سعراً بين %1$s و %2$s للمتابعة.</string>
     <string name="rate_not_set">السعر غير محدد</string>
@@ -351,6 +362,11 @@
     <string name="search">بحث</string>
     <string name="search_hint">ابحث بالاسم أو الملاحظة أو التصنيف أو المبلغ</string>
     <string name="search_person">ابحث باسم الشخص</string>
+    <string name="secondary_currency">العملة الثانية</string>
+    <string name="secondary_currency_hint">تظهر بحجم أصغر بجانب المبالغ، مثل الليرة بجانب الدولار.</string>
+    <string name="secondary_currency_optional">العملة الثانية (اختياري)</string>
+    <string name="secondary_decimals">المنازل العشرية للعملة الثانية</string>
+    <string name="secondary_decimals_hint">للعرض فقط، وتبقى المبالغ المحفوظة دقيقة.</string>
     <string name="see_all">عرض الكل</string>
     <string name="set_monthly_budget">تحديد الميزانية الشهرية</string>
     <string name="set_rate_for">سعر %1$s</string>
@@ -362,6 +378,7 @@
     <string name="setup_subtitle">خياران سريعان وتكون جاهزاً.</string>
     <string name="setup_title">إعداد أموالك</string>
     <string name="show_balances">إظهار الأرصدة</string>
+    <string name="show_in">عرض بـ</string>
     <string name="slogan">أموالك. تحت سيطرتك.</string>
     <string name="sort_amount">الأعلى مبلغاً</string>
     <string name="sort_newest">الأحدث</string>

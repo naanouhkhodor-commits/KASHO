@@ -156,10 +156,9 @@ fun GlassNavigationBar(items: List<GlassNavItem>, selectedRoute: String?, onSele
         Row(
             Modifier
                 .fillMaxWidth()
-                .shadow(Glass.elevation.high, shape, clip = false, ambientColor = Glass.colors.shadow, spotColor = Glass.colors.shadow)
+                .glassShadow(shape, Glass.elevation.high, Glass.colors.shadow)
                 .clip(shape)
                 .glassChromeBlur()
-                .drawBehind { }
                 .border(1.dp, Brush.verticalGradient(listOf(Glass.colors.rimTop, Glass.colors.rimBottom)), shape)
                 .padding(6.dp),
         ) {

@@ -48,6 +48,9 @@ import com.kasho.app.core.money.CurrencyCode
 import com.kasho.app.ui.components.ActivityKind
 import com.kasho.app.ui.components.ActivityRow
 import com.kasho.app.ui.components.AmountText
+import com.kasho.app.ui.components.DualAmount
+import com.kasho.app.ui.components.DualDisplay
+import com.kasho.app.ui.components.OtherAmount
 import com.kasho.app.ui.components.BarPoint
 import com.kasho.app.ui.components.Dot
 import com.kasho.app.ui.components.EmptyState
@@ -172,6 +175,10 @@ private fun BalanceCard(s: DashboardState, onClick: () -> Unit) {
         }
         Spacer(Modifier.height(10.dp))
         AmountText(s.totalBalance, s.base, style = MaterialTheme.typography.displaySmall, color = Color.White, hidden = s.hidden)
+        val dual = DualDisplay.from(s.data)
+        dual.current(s.totalBalance, s.base)?.takeIf { !s.hidden }?.let {
+            Text(dual.format(it), style = MaterialTheme.typography.titleSmall, color = Color.White.copy(alpha = 0.78f))
+        }
         Spacer(Modifier.height(14.dp))
         val count = s.data.activeWallets.size
         Text(
@@ -190,18 +197,23 @@ private fun MonthCard(s: DashboardState, onClick: () -> Unit) {
         Text(Labels.month(context, s.month), style = MaterialTheme.typography.titleMedium)
         Spacer(Modifier.height(14.dp))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Stat(Modifier.weight(1f), stringResource(R.string.income), s.monthSummary.income, s.base, colors.income, Icons.Filled.ArrowDownward, s.hidden)
-            Stat(Modifier.weight(1f), stringResource(R.string.expenses), s.monthSummary.expense, s.base, colors.expense, Icons.Filled.ArrowUpward, s.hidden)
+            val dual = DualDisplay.from(s.data)
+            val inc2 = s.monthSummary2?.let { s.secondary?.let { c -> OtherAmount(it.income, c) } }
+            val exp2 = s.monthSummary2?.let { s.secondary?.let { c -> OtherAmount(it.expense, c) } }
+            Stat(Modifier.weight(1f), stringResource(R.string.income), s.monthSummary.income, s.base, colors.income, Icons.Filled.ArrowDownward, s.hidden, inc2, dual)
+            Stat(Modifier.weight(1f), stringResource(R.string.expenses), s.monthSummary.expense, s.base, colors.expense, Icons.Filled.ArrowUpward, s.hidden, exp2, dual)
         }
         Spacer(Modifier.height(12.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(stringResource(R.string.net_flow), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
             val net = s.monthSummary.net
-            AmountText(
+            DualAmount(
                 net, s.base,
+                other = s.monthSummary2?.let { m -> s.secondary?.let { OtherAmount(m.net, it) } },
+                dual = DualDisplay.from(s.data),
                 style = MaterialTheme.typography.titleMedium,
                 color = if (net >= 0) colors.income else colors.expense,
-                showSign = true, hidden = s.hidden,
+                showSign = true, hidden = s.hidden, alignEnd = true,
             )
         }
         if (s.series.any { it.income > 0 || it.expense > 0 }) {
@@ -210,7 +222,7 @@ private fun MonthCard(s: DashboardState, onClick: () -> Unit) {
             Box(
                 Modifier
                     .fillMaxWidth()
-                    .glassSurface(Glass.shapes.medium, GlassLevel.Surface, 0.dp)
+                    .glassSurface(Glass.shapes.medium, GlassLevel.Inset, 0.dp)
                     .padding(12.dp),
             ) {
                 IncomeExpenseBars(
@@ -239,6 +251,8 @@ private fun Stat(
     tint: Color,
     icon: androidx.compose.ui.graphics.vector.ImageVector,
     hidden: Boolean,
+    other: OtherAmount? = null,
+    dual: DualDisplay? = null,
 ) {
     // Label row + full-width amount line, so large amounts fit even on narrow phones.
     Column(
@@ -253,6 +267,9 @@ private fun Stat(
         }
         Spacer(Modifier.height(8.dp))
         AmountText(amount, currency, style = MaterialTheme.typography.titleMedium, hidden = hidden)
+        if (other != null && dual != null && !hidden) {
+            Text(dual.format(other), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+        }
     }
 }
 
@@ -320,11 +337,11 @@ private fun DebtsCard(s: DashboardState, onClick: () -> Unit) {
         Row(Modifier.fillMaxWidth()) {
             Column(Modifier.weight(1f)) {
                 Text(stringResource(R.string.owed_to_me), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                AmountText(s.debts.owedToMe, s.base, style = MaterialTheme.typography.titleMedium, color = colors.income, hidden = s.hidden)
+                DualAmount(s.debts.owedToMe, s.base, DualDisplay.from(s.data).current(s.debts.owedToMe, s.base), DualDisplay.from(s.data), style = MaterialTheme.typography.titleMedium, color = colors.income, hidden = s.hidden)
             }
             Column(Modifier.weight(1f)) {
                 Text(stringResource(R.string.i_owe), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                AmountText(s.debts.iOwe, s.base, style = MaterialTheme.typography.titleMedium, color = colors.expense, hidden = s.hidden)
+                DualAmount(s.debts.iOwe, s.base, DualDisplay.from(s.data).current(s.debts.iOwe, s.base), DualDisplay.from(s.data), style = MaterialTheme.typography.titleMedium, color = colors.expense, hidden = s.hidden)
             }
         }
     }

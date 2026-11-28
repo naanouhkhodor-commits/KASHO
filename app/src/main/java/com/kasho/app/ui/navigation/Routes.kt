@@ -35,6 +35,7 @@ object Routes {
     const val WALLETS = "settings/wallets"
     const val CATEGORIES = "settings/categories"
     const val RATES = "settings/rates"
+    const val CURRENCIES = "settings/currencies"
     const val BACKUP = "settings/backup"
     const val UPDATES = "settings/updates"
     const val ABOUT = "settings/about"

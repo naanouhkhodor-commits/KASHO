@@ -15,7 +15,7 @@ object Money {
 
     /** Converts a major amount to minor units, rounding HALF_EVEN to the currency precision. */
     fun toMinor(major: BigDecimal, currency: CurrencyCode): Long =
-        major.setScale(currency.decimals, RoundingMode.HALF_EVEN).unscaledValue().longValueExact()
+        major.setScale(currency.decimals, RoundingMode.HALF_EVEN).movePointRight(currency.decimals).longValueExact()
 
     /**
      * Parses user input into minor units. Accepts Western and Arabic-Indic digits,
@@ -48,7 +48,7 @@ object Money {
         if (value.signum() < 0) return null
         if (value.stripTrailingZeros().scale() > currency.decimals) return null
         return try {
-            value.setScale(currency.decimals, RoundingMode.UNNECESSARY).unscaledValue().longValueExact()
+            value.setScale(currency.decimals, RoundingMode.UNNECESSARY).movePointRight(currency.decimals).longValueExact()
         } catch (e: ArithmeticException) {
             null
         }

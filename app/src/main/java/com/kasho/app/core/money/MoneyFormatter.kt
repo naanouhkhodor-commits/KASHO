@@ -11,7 +11,7 @@ import java.util.Locale
  * currency codes never get reordered inside RTL text.
  */
 object MoneyFormatter {
-    private const val LRI = "⁦"
+    private const val LRI = "\u2066"
     private const val PDI = "⁩"
 
     private fun pattern(decimals: Int, compactFraction: Boolean): DecimalFormat {
@@ -25,9 +25,13 @@ object MoneyFormatter {
         currency: CurrencyCode,
         showSign: Boolean = false,
         compactFraction: Boolean = false,
+        displayDecimals: Int? = null,
     ): String {
-        val major: BigDecimal = Money.toMajor(minor, currency)
-        val number = pattern(currency.decimals, compactFraction).format(major.abs())
+        val exact: BigDecimal = Money.toMajor(minor, currency)
+        // Display-only rounding (e.g. LBP shown without decimals); stored values are never changed.
+        val decimals = displayDecimals?.coerceIn(0, 3) ?: currency.decimals
+        val major = exact.setScale(decimals, java.math.RoundingMode.HALF_EVEN)
+        val number = pattern(decimals, compactFraction).format(major.abs())
         val sign = when {
             minor < 0 -> "-"
             showSign && minor > 0 -> "+"

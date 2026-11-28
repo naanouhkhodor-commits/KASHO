@@ -35,6 +35,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -119,6 +120,10 @@ fun EntryEditorScreen(nav: NavHostController, typeArg: String, id: Long) {
                     isError = form.amountError,
                     errorText = stringResource(R.string.err_amount),
                 )
+                // Live dual-currency preview with the exact rate that will be stored.
+                ConversionPreview(form.amount, form.currency, d, form.original?.takeIf { it.currency == form.currency }?.let {
+                    listOf(it.baseCurrency?.name, it.baseRate, it.secondCurrency?.name, it.secondRate)
+                })
                 val wallet = form.walletId?.let { d.walletById[it] }
                 if (wallet != null && wallet.currency != form.currency) {
                     val rate = d.rates.rate(form.currency, wallet.currency)
@@ -238,5 +243,30 @@ fun NewCategoryDialog(
             }) { Text(stringResource(R.string.save)) }
         },
         dismissButton = { GlassTextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
+    )
+}
+
+/**
+ * "≈ 8,950,000 LBP · 1 USD = 89,500 LBP" under an amount field. [frozen] holds a record's
+ * stored snapshot (base, baseRate, second, secondRate) when editing; otherwise today's rate is shown,
+ * which is exactly what will be frozen on save.
+ */
+@Composable
+fun ConversionPreview(amountText: String, currency: com.kasho.app.core.money.CurrencyCode, d: com.kasho.app.data.repository.FinanceData, frozen: List<String?>?) {
+    val dual = com.kasho.app.ui.components.DualDisplay.from(d)
+    if (!dual.enabled) return
+    val minor = com.kasho.app.core.money.Money.parse(amountText, currency) ?: 0L
+    val cur = { s: String? -> com.kasho.app.core.money.CurrencyCode.fromCode(s) }
+    val other = if (frozen != null) dual.frozen(minor, currency, cur(frozen[0]), frozen[1], cur(frozen[2]), frozen[3]) else dual.current(minor, currency)
+    val rate = if (frozen != null) dual.frozenRate(currency, cur(frozen[0]), frozen[1], cur(frozen[2]), frozen[3]) else dual.currentRate(currency)
+    val text = when {
+        other == null || rate == null -> stringResource(R.string.dual_rate_missing)
+        else -> dual.format(other) + "  ·  " + com.kasho.app.ui.components.DualDisplay.rateLabel(currency, rate.first, rate.second)
+    }
+    Text(
+        text,
+        style = MaterialTheme.typography.bodySmall,
+        color = if (other == null) com.kasho.app.ui.theme.Kasho.colors.warning else MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(horizontal = 6.dp).testTag("conversion_preview"),
     )
 }

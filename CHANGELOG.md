@@ -1,7 +1,18 @@
 # Changelog
 
 All notable changes to KASHO. The release workflow publishes the section that
-matches the tag (e.g. `## [1.2.0]
+matches the tag (e.g. `## [1.0.0]`) as the GitHub Release notes, which the app
+shows in its update screen.
+
+## [1.3.0]
+- Dual currency: pick a primary and an optional second currency (Settings → Currencies) with its exchange rate and display decimals. Amounts on Home, Activity, Debts, Wallets and Reports show in both currencies.
+- Every expense, income, debt and payment now keeps the exchange rate it was saved with. Editing today's rate never changes old records; reports convert each record with its own saved rate and can be shown in either currency.
+- Entry and payment forms preview the converted amount and the rate that will be saved. CSV export adds the converted amount and the rate used.
+- Exact math with BigDecimal and banker's rounding; a missing rate is reported, never guessed. Works fully offline.
+- Liquid Glass fixes: no more thin lines, double borders, edge fringes or flicker on cards, chips, switches, fields and the navigation bar, including during screen transitions. Inner panels use a calm inset style.
+- Safe database upgrade (v2 → v3): new columns only, all existing data is kept and old records get the rate in effect at upgrade time.
+
+## [1.2.0]
 - New Liquid Glass design system applied to every screen: layered frosted cards with specular sheen, rim light and depth shadows over a lit titanium and burgundy backdrop whose light drifts between screens.
 - Real blur where content passes behind glass: the floating navigation bar blurs the content scrolling under it, and dialogs and sheets blur the screen behind them (Android 12+).
 - Glass buttons, chips, tabs (sliding indicator), switches, text fields, dialogs, bottom sheet, menus, date pickers and chart containers, with press animations and haptics.
@@ -17,9 +28,6 @@ matches the tag (e.g. `## [1.2.0]
 - Debt list: search by name, sort by date or amount, and status (open, partly paid, settled, overdue).
 - Subtle haptic feedback, with an on/off switch in Settings.
 - Existing debts are kept: each one becomes a single "Original amount" product (database migration v1 → v2).
-
-## [1.0.0]`) as the GitHub Release notes, which the app
-shows in its update screen.
 
 ## [1.0.0]
 - First release of KASHO — Your Money. Your Control.

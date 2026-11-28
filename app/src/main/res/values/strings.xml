@@ -81,6 +81,8 @@
     <string name="converted_to_wallet">Wallet balance will use %1$s</string>
     <string name="create_backup">Create backup</string>
     <string name="create_backup_hint">A single file with all your data</string>
+    <string name="csv_converted">Amount (%1$s)</string>
+    <string name="csv_rate">Exchange rate used</string>
     <string name="csv_title">Title</string>
     <string name="cur_aed">UAE Dirham</string>
     <string name="cur_aud">Australian Dollar</string>
@@ -97,6 +99,8 @@
     <string name="cur_sar">Saudi Riyal</string>
     <string name="cur_try">Turkish Lira</string>
     <string name="cur_usd">US Dollar</string>
+    <string name="currencies">Currencies</string>
+    <string name="currencies_explain">Amounts are saved in their original currency. KASHO also shows them in your primary and second currency, using the exchange rate frozen when each record was saved.</string>
     <string name="currency">Currency</string>
     <string name="current_balance_optional">Current balance (optional)</string>
     <string name="current_version">Version %1$s</string>
@@ -109,12 +113,14 @@
     <string name="debt_date">Debt date</string>
     <string name="debt_lent_label">Lent (owed to me)</string>
     <string name="debt_paid">Paid</string>
+    <string name="debt_rate_used">Rate used for this debt: %1$s</string>
     <string name="debt_reminders">Debt due reminders</string>
     <string name="debt_reminders_hint">A notification the day before and on the due date</string>
     <string name="debt_total">Debt total</string>
     <string name="debts_due_text">Due soon or overdue: %1$s</string>
     <string name="debts_empty_message">Record money you lend or borrow and track every payment.</string>
     <string name="debts_summary">Debts</string>
+    <string name="decimals_auto">Auto</string>
     <string name="default_wallet">Default wallet</string>
     <string name="default_wallet_name">Cash</string>
     <string name="delete">Delete</string>
@@ -142,6 +148,7 @@
     <string name="delete_wallet">Delete wallet</string>
     <string name="delete_wallet_hint">Only empty wallets can be deleted. Archive wallets that have records.</string>
     <string name="downloading">Downloading… %1$d%%</string>
+    <string name="dual_rate_missing">Set the exchange rate to see the second currency.</string>
     <string name="due_date">Due date</string>
     <string name="due_date_optional">Due date (optional)</string>
     <string name="due_on">Due %1$s</string>
@@ -194,6 +201,7 @@
     <string name="err_wallet_in_use">This wallet has records. Archive it instead, or keep its currency.</string>
     <string name="err_withdraw_exceeds">You can\'t withdraw more than the saved amount.</string>
     <string name="err_wrong_password">Wrong password, or the file is damaged.</string>
+    <string name="exchange_rate">Exchange rate</string>
     <string name="exchange_rates">Exchange rates</string>
     <string name="exchange_rates_hint">Set your own rates, works offline</string>
     <string name="expense">Expense</string>
@@ -270,6 +278,7 @@
     <string name="no_releases_yet">No published release was found.</string>
     <string name="no_results_message">Try another search or filter.</string>
     <string name="no_results_title">No matching records</string>
+    <string name="no_secondary">None</string>
     <string name="no_settled_debts">No settled debts</string>
     <string name="not_set">Not set</string>
     <string name="note">Note</string>
@@ -307,6 +316,7 @@
     <string name="person_name">Person\'s name</string>
     <string name="phone_optional">Phone (optional)</string>
     <string name="previous">Previous</string>
+    <string name="primary_currency">Primary currency</string>
     <string name="privacy">Privacy</string>
     <string name="privacy_full">All your financial data is stored only on this phone. KASHO has no account, no cloud and no analytics. The only network request is an optional check for new versions on GitHub, which contains no personal or financial data.</string>
     <string name="privacy_text">Your data never leaves this phone</string>
@@ -319,6 +329,7 @@
     <string name="protect_with_password">Protect with password</string>
     <string name="quantity">Quantity</string>
     <string name="quick_add">Quick add</string>
+    <string name="rate_frozen_note">New records use this rate. Records already saved keep the rate they were saved with.</string>
     <string name="rate_hint">Use today\'s rate from your bank or exchange office. Old records keep the rate they were saved with.</string>
     <string name="rate_needed">Set a rate between %1$s and %2$s to continue.</string>
     <string name="rate_not_set">Rate not set</string>
@@ -352,6 +363,11 @@
     <string name="search">Search</string>
     <string name="search_hint">Search name, note, category, amount</string>
     <string name="search_person">Search by person\'s name</string>
+    <string name="secondary_currency">Second currency</string>
+    <string name="secondary_currency_hint">Shown smaller next to amounts, e.g. LBP next to USD.</string>
+    <string name="secondary_currency_optional">Second currency (optional)</string>
+    <string name="secondary_decimals">Decimal places for the second currency</string>
+    <string name="secondary_decimals_hint">Display only. Saved amounts stay exact.</string>
     <string name="see_all">See all</string>
     <string name="set_monthly_budget">Set monthly budget</string>
     <string name="set_rate_for">Rate for %1$s</string>
@@ -363,6 +379,7 @@
     <string name="setup_subtitle">Two quick choices and you\'re ready.</string>
     <string name="setup_title">Set up your money</string>
     <string name="show_balances">Show balances</string>
+    <string name="show_in">Show in</string>
     <string name="slogan">Your Money. Your Control.</string>
     <string name="sort_amount">Highest total</string>
     <string name="sort_newest">Newest</string>

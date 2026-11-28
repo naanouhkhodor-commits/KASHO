@@ -108,6 +108,12 @@ fun DebtDetailScreen(nav: NavHostController, id: Long, openPayment: Boolean) {
     val status = DebtMath.status(summary, debt.dueDate, now)
     val products = d.productsByDebt[debt.id].orEmpty()
     val payments = d.payments.filter { it.debtId == debt.id }
+    val dual = com.kasho.app.ui.components.DualDisplay.from(d)
+    // Every amount of this debt converts with the rate frozen when the debt was created.
+    val debtOther: (Long) -> com.kasho.app.ui.components.OtherAmount? = { m ->
+        dual.frozen(m, debt.currency, debt.baseCurrency, debt.baseRate, debt.secondCurrency, debt.secondRate)
+    }
+    val debtRate = dual.frozenRate(debt.currency, debt.baseCurrency, debt.baseRate, debt.secondCurrency, debt.secondRate)
 
     /** Runs a repository change; reports errors in place and plays the matching haptic. */
     fun run(success: () -> Unit = {}, onError: (String) -> Unit = { message = it }, block: suspend () -> Unit) {
@@ -131,7 +137,15 @@ fun DebtDetailScreen(nav: NavHostController, id: Long, openPayment: Boolean) {
                 // ---- Totals + payment actions ----
                 item {
                     GlassCard(Modifier.fillMaxWidth(), padding = 18.dp) {
-                        DebtFigures(summary, debt.currency, large = true)
+                        DebtFigures(summary, debt.currency, large = true, dual = dual.takeIf { it.enabled }, other = debtOther)
+                        if (debtRate != null) {
+                            Spacer(Modifier.height(6.dp))
+                            Text(
+                                stringResource(R.string.debt_rate_used, com.kasho.app.ui.components.DualDisplay.rateLabel(debt.currency, debtRate.first, debtRate.second)),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
                         Spacer(Modifier.height(12.dp))
                         KashoProgress(summary.fraction, color = if (summary.isSettled) Kasho.colors.income else MaterialTheme.colorScheme.primary)
                         if (!summary.isSettled) {
@@ -189,6 +203,7 @@ fun DebtDetailScreen(nav: NavHostController, id: Long, openPayment: Boolean) {
                     item {
                         ProductForm(
                             debt.currency, null,
+                            dual = dual, other = debtOther,
                             onSave = { p ->
                                 run(success = { addingProduct = false; productError = null }, onError = { productError = it }) {
                                     container.debts.addProduct(debt.id, ProductInput(p.name, p.quantityMilli, p.unitPriceMinor))
@@ -204,8 +219,9 @@ fun DebtDetailScreen(nav: NavHostController, id: Long, openPayment: Boolean) {
                         products.forEachIndexed { i, p ->
                             if (editingProduct == p.id) {
                                 ProductForm(
-                                    debt.currency,
-                                    ProductDraft(p.productName.ifBlank { context.getString(R.string.product_original_amount) }, p.quantityMilli, p.unitPriceMinor),
+                                    dual = dual, other = debtOther,
+                                    currency = debt.currency,
+                                    initial = ProductDraft(p.productName.ifBlank { context.getString(R.string.product_original_amount) }, p.quantityMilli, p.unitPriceMinor),
                                     onSave = { draft ->
                                         run(success = { editingProduct = null; productError = null }, onError = { productError = it }) {
                                             container.debts.updateProduct(p.id, ProductInput(draft.name, draft.quantityMilli, draft.unitPriceMinor))
@@ -217,6 +233,7 @@ fun DebtDetailScreen(nav: NavHostController, id: Long, openPayment: Boolean) {
                             } else {
                                 ProductRow(
                                     p.productName, p.quantityMilli, p.unitPriceMinor, p.totalPriceMinor, debt.currency,
+                                    other = debtOther(p.totalPriceMinor), dual = dual,
                                     onEdit = { addingProduct = false; productError = null; editingProduct = p.id },
                                     onDelete = { confirm = Confirm.DeleteProduct(p.id, p.productName) },
                                 )
@@ -402,6 +419,15 @@ private fun PaymentRow(p: DebtPaymentEntity, debt: DebtEntity, d: FinanceData, o
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f).padding(start = 4.dp)) {
                 Text(MoneyFormatter.format(p.amountMinor, debt.currency), style = MaterialTheme.typography.titleSmall, color = Kasho.colors.income)
+                val dual = com.kasho.app.ui.components.DualDisplay.from(d)
+                dual.frozen(p.amountMinor, debt.currency, p.baseCurrency, p.baseRate, p.secondCurrency, p.secondRate)?.let { o ->
+                    val r = dual.frozenRate(debt.currency, p.baseCurrency, p.baseRate, p.secondCurrency, p.secondRate)
+                    Text(
+                        dual.format(o) + (r?.let { "  ·  " + com.kasho.app.ui.components.DualDisplay.rateLabel(debt.currency, it.first, it.second) } ?: ""),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
                 Text(
                     Labels.date(context, Dates.toLocalDate(p.date)) +
                         (p.walletId?.let { d.walletById[it]?.name }?.let { " · $it" } ?: "") +
@@ -454,6 +480,11 @@ private fun PaymentForm(
             keyboardType = KeyboardType.Decimal, ltr = true, suffix = debt.currency.name, isError = error != null,
         )
         Spacer(Modifier.height(8.dp))
+        com.kasho.app.ui.screens.entry.ConversionPreview(
+            amount, debt.currency, d,
+            existing?.let { listOf(it.baseCurrency?.name, it.baseRate, it.secondCurrency?.name, it.secondRate) },
+        )
+        Spacer(Modifier.height(6.dp))
         SelectChip(stringResource(R.string.pay_full_remaining), false, { haptics.tap(); amount = Money.toPlainInput(remaining, debt.currency); error = null })
         Spacer(Modifier.height(10.dp))
         DateField(stringResource(R.string.date), date, { it?.let { v -> date = v } })

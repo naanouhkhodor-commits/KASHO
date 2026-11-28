@@ -237,15 +237,21 @@ fun DebtEditorScreen(nav: NavHostController, id: Long, directionArg: String) {
                     SectionTitle(stringResource(R.string.products)) {
                         if (form.isNew) CurrencyChip(form.currency) { haptics.tap(); currencyDialog = true } else CurrencyChip(form.currency, null)
                     }
+                    // A new debt freezes today's rates when saved, so previews use today's rate.
+                    val newDual = com.kasho.app.ui.components.DualDisplay.from(d)
                     if (form.isNew) {
                         Spacer(Modifier.height(8.dp))
                         form.lines.forEach { line ->
                             if (editingKey == line.key) {
-                                ProductForm(form.currency, line.draft, { vm.editLine(line.key, it); editingKey = null }, { editingKey = null })
+                                ProductForm(
+                                    form.currency, line.draft, { vm.editLine(line.key, it); editingKey = null }, { editingKey = null },
+                                    dual = newDual, other = { m -> newDual.current(m, form.currency) },
+                                )
                             } else {
                                 val lt = runCatching { DebtMath.lineTotal(line.draft.quantityMilli, line.draft.unitPriceMinor, form.currency) }.getOrDefault(0)
                                 ProductRow(
                                     line.draft.name, line.draft.quantityMilli, line.draft.unitPriceMinor, lt, form.currency,
+                                    other = newDual.current(lt, form.currency), dual = newDual,
                                     onEdit = { adding = false; editingKey = line.key },
                                     onDelete = { deleteKey = line.key },
                                 )
@@ -253,7 +259,10 @@ fun DebtEditorScreen(nav: NavHostController, id: Long, directionArg: String) {
                             Spacer(Modifier.height(8.dp))
                         }
                         Reveal(adding) {
-                            ProductForm(form.currency, null, { vm.addLine(it); adding = false }, { adding = false })
+                            ProductForm(
+                                form.currency, null, { vm.addLine(it); adding = false }, { adding = false },
+                                dual = newDual, other = { m -> newDual.current(m, form.currency) },
+                            )
                         }
                         if (!adding) {
                             GlassSecondaryButton(
@@ -269,12 +278,17 @@ fun DebtEditorScreen(nav: NavHostController, id: Long, directionArg: String) {
                         Spacer(Modifier.height(12.dp))
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(stringResource(R.string.debt_total), style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
-                            Text(
-                                vm.total(form)?.let { MoneyFormatter.format(it, form.currency) } ?: "—",
-                                style = MaterialTheme.typography.titleLarge,
-                                color = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.testTag("debt_total"),
-                            )
+                            Column(horizontalAlignment = Alignment.End) {
+                                Text(
+                                    vm.total(form)?.let { MoneyFormatter.format(it, form.currency) } ?: "—",
+                                    style = MaterialTheme.typography.titleLarge,
+                                    color = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.testTag("debt_total"),
+                                )
+                                vm.total(form)?.let { newDual.current(it, form.currency) }?.let {
+                                    Text(newDual.format(it), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                }
+                            }
                         }
                     } else {
                         Spacer(Modifier.height(6.dp))
