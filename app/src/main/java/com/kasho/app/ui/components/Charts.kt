@@ -32,6 +32,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.kasho.app.ui.theme.Kasho
+import com.kasho.app.ui.glass.glassSurface
 
 data class BarPoint(val label: String, val income: Long, val expense: Long, val highlighted: Boolean = false)
 
@@ -74,9 +75,18 @@ fun IncomeExpenseBars(points: List<BarPoint>, modifier: Modifier = Modifier, cha
 private fun Bar(fraction: Float, color: Color, highlighted: Boolean) {
     Box(
         Modifier
-            .width(9.dp)
+            .width(10.dp)
             .fillMaxHeight(fraction.coerceIn(0.015f, 1f))
-            .background(color.copy(alpha = if (highlighted) 1f else 0.55f), RoundedCornerShape(topStart = 4.dp, topEnd = 4.dp)),
+            .background(
+                androidx.compose.ui.graphics.Brush.verticalGradient(
+                    listOf(color.copy(alpha = if (highlighted) 1f else 0.6f), color.copy(alpha = if (highlighted) 0.7f else 0.3f)),
+                ),
+                RoundedCornerShape(topStart = 5.dp, topEnd = 5.dp),
+            )
+            .background(
+                androidx.compose.ui.graphics.Brush.horizontalGradient(listOf(Color.White.copy(alpha = 0.30f), Color.Transparent)),
+                RoundedCornerShape(topStart = 5.dp, topEnd = 5.dp),
+            ),
     )
 }
 
@@ -104,6 +114,12 @@ fun DonutChart(slices: List<Slice>, modifier: Modifier = Modifier, size: Dp = 15
                 start += sweep
             }
         }
+        // Glass hub in the middle of the ring.
+        Box(
+            Modifier
+                .size(size - thickness * 2 - 12.dp)
+                .glassSurface(androidx.compose.foundation.shape.CircleShape, com.kasho.app.ui.glass.GlassLevel.Surface, 0.dp),
+        )
         center()
     }
 }

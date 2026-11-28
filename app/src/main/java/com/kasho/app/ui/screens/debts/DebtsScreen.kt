@@ -1,5 +1,9 @@
 package com.kasho.app.ui.screens.debts
 
+import com.kasho.app.ui.glass.*
+import com.kasho.app.ui.components.KashoBackground
+
+import com.kasho.app.ui.glass.glassBarSpace
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -13,6 +17,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -23,14 +28,10 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Handshake
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -106,11 +107,11 @@ fun DebtsScreen(nav: NavHostController) {
         }
     val accent = if (direction == DebtDirection.OWED_TO_ME) Kasho.colors.income else Kasho.colors.expense
 
-    DebtBackdrop {
+    KashoBackground {
         Column(Modifier.fillMaxSize().statusBarsPadding()) {
             KashoTopBar(stringResource(R.string.tab_debts))
             LazyColumn(
-                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 104.dp),
+                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = glassBarSpace() + 64.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 item {
@@ -120,7 +121,7 @@ fun DebtsScreen(nav: NavHostController) {
                     )
                 }
                 item {
-                    LiquidCard(Modifier.fillMaxWidth(), padding = 18.dp) {
+                    GlassCard(Modifier.fillMaxWidth(), padding = 18.dp) {
                         Text(
                             stringResource(if (direction == DebtDirection.OWED_TO_ME) R.string.owed_to_me_explain else R.string.i_owe_explain),
                             style = MaterialTheme.typography.bodySmall,
@@ -143,23 +144,18 @@ fun DebtsScreen(nav: NavHostController) {
                     }
                 }
                 item {
-                    OutlinedTextField(
+                    GlassTextField(
                         value = query,
                         onValueChange = { query = it },
                         placeholder = { Text(stringResource(R.string.search_person)) },
                         leadingIcon = { Icon(Icons.Filled.Search, null) },
                         trailingIcon = {
                             if (query.isNotEmpty()) {
-                                IconButton(onClick = { query = "" }) { Icon(Icons.Filled.Close, stringResource(R.string.clear)) }
+                                GlassIconButton(onClick = { query = "" }, size = 34.dp) { Icon(Icons.Filled.Close, stringResource(R.string.clear), modifier = Modifier.size(18.dp)) }
                             }
                         },
                         singleLine = true,
                         shape = RoundedCornerShape(50),
-                        colors = OutlinedTextFieldDefaults.colors(
-                            unfocusedContainerColor = Kasho.colors.glassTop,
-                            focusedContainerColor = Kasho.colors.glassTop,
-                            unfocusedBorderColor = Kasho.colors.glassBorderBottom,
-                        ),
                         modifier = Modifier.fillMaxWidth().testTag("debt_search"),
                     )
                 }
@@ -185,7 +181,7 @@ fun DebtsScreen(nav: NavHostController) {
                         }
                         Box {
                             SelectChip(stringResource(sortLabel(sort)), false, { haptics.tap(); sortMenu = true }, icon = Icons.AutoMirrored.Filled.Sort)
-                            DropdownMenu(sortMenu, { sortMenu = false }) {
+                            GlassMenu(sortMenu, { sortMenu = false }) {
                                 DebtSort.entries.forEach { s ->
                                     DropdownMenuItem(
                                         text = { Text(stringResource(sortLabel(s)), fontWeight = if (s == sort) FontWeight.SemiBold else null) },
@@ -217,15 +213,14 @@ fun DebtsScreen(nav: NavHostController) {
                 }
             }
         }
-        ExtendedFloatingActionButton(
-            onClick = { haptics.tap(); nav.navigate(Routes.debtEdit(direction = direction.name)) },
-            icon = { Icon(Icons.Filled.Add, null) },
-            text = { Text(stringResource(R.string.add_debt)) },
-            containerColor = MaterialTheme.colorScheme.primary,
-            contentColor = MaterialTheme.colorScheme.onPrimary,
-            shape = RoundedCornerShape(20.dp),
-            modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp).testTag("add_debt_fab"),
-        )
+        GlassFab(
+            onClick = { nav.navigate(Routes.debtEdit(direction = direction.name)) },
+            modifier = Modifier.align(Alignment.BottomEnd).padding(end = 16.dp, bottom = glassBarSpace()).testTag("add_debt_fab"),
+        ) {
+            Icon(Icons.Filled.Add, null)
+            Spacer(Modifier.width(8.dp))
+            Text(stringResource(R.string.add_debt))
+        }
     }
 }
 
@@ -242,9 +237,9 @@ fun DebtCard(debt: DebtEntity, d: FinanceData, now: Long, onClick: () -> Unit) {
     val summary = d.debtSummary(debt)
     val status = DebtMath.status(summary, debt.dueDate, now)
     val products = d.productsByDebt[debt.id].orEmpty()
-    LiquidCard(Modifier.fillMaxWidth(), onClick = onClick, padding = 16.dp) {
+    GlassCard(Modifier.fillMaxWidth(), onClick = onClick, padding = 16.dp) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            PersonAvatar(debt.personName, size = 42.dp)
+            PersonAvatar(debt.personName, size = 42.dp, modifier = Modifier.sharedElement("debt-avatar-${debt.id}"))
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
                 Text(debt.personName, style = MaterialTheme.typography.titleMedium, maxLines = 1)
@@ -287,7 +282,7 @@ fun PaymentPickerScreen(nav: NavHostController) {
     val haptics = LocalHaptics.current
     val open = d.debts.filter { d.remaining(it) > 0 }
     val now = System.currentTimeMillis()
-    DebtBackdrop {
+    KashoBackground {
         Column(Modifier.fillMaxSize().statusBarsPadding()) {
             KashoTopBar(stringResource(R.string.record_payment), onBack = { nav.popBackStack() })
             if (open.isEmpty()) {

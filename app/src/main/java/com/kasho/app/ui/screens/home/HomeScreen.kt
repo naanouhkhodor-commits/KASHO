@@ -1,5 +1,8 @@
 package com.kasho.app.ui.screens.home
 
+import com.kasho.app.ui.glass.*
+
+import com.kasho.app.ui.glass.glassBarSpace
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -26,13 +29,9 @@ import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.SystemUpdate
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -52,8 +51,6 @@ import com.kasho.app.ui.components.AmountText
 import com.kasho.app.ui.components.BarPoint
 import com.kasho.app.ui.components.Dot
 import com.kasho.app.ui.components.EmptyState
-import com.kasho.app.ui.components.GlassCard
-import com.kasho.app.ui.components.HeroCard
 import com.kasho.app.ui.components.IconTile
 import com.kasho.app.ui.components.IncomeExpenseBars
 import com.kasho.app.ui.components.KashoBackground
@@ -77,7 +74,7 @@ fun HomeScreen(nav: NavHostController) {
     KashoBackground {
         LazyColumn(
             Modifier.fillMaxSize().statusBarsPadding(),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 96.dp),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = glassBarSpace()),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             item {
@@ -86,13 +83,13 @@ fun HomeScreen(nav: NavHostController) {
                         Text("KASHO", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
                         Text(stringResource(R.string.slogan), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
-                    IconButton(onClick = { vm.toggleHidden() }) {
+                    GlassIconButton(onClick = { vm.toggleHidden() }) {
                         Icon(
                             if (s.hidden) Icons.Filled.VisibilityOff else Icons.Filled.Visibility,
                             contentDescription = stringResource(if (s.hidden) R.string.show_balances else R.string.hide_balances),
                         )
                     }
-                    IconButton(onClick = { nav.navigate(Routes.SETTINGS) }) {
+                    GlassIconButton(onClick = { nav.navigate(Routes.SETTINGS) }) {
                         Icon(Icons.Filled.Settings, contentDescription = stringResource(R.string.settings))
                     }
                 }
@@ -153,15 +150,15 @@ fun HomeScreen(nav: NavHostController) {
     }
 
     update?.let { info ->
-        AlertDialog(
+        GlassDialog(
             onDismissRequest = { vm.dismissUpdate() },
             icon = { Icon(Icons.Filled.SystemUpdate, contentDescription = null) },
             title = { Text(stringResource(R.string.update_available_title)) },
             text = { Text(stringResource(R.string.update_dialog_text, info.version)) },
             confirmButton = {
-                Button(onClick = { vm.dismissUpdate(); nav.navigate(Routes.UPDATES) }) { Text(stringResource(R.string.update_now)) }
+                GlassButton(onClick = { vm.dismissUpdate(); nav.navigate(Routes.UPDATES) }) { Text(stringResource(R.string.update_now)) }
             },
-            dismissButton = { TextButton(onClick = { vm.dismissUpdate() }) { Text(stringResource(R.string.later)) } },
+            dismissButton = { GlassTextButton(onClick = { vm.dismissUpdate() }) { Text(stringResource(R.string.later)) } },
         )
     }
 }
@@ -209,10 +206,18 @@ private fun MonthCard(s: DashboardState, onClick: () -> Unit) {
         }
         if (s.series.any { it.income > 0 || it.expense > 0 }) {
             Spacer(Modifier.height(16.dp))
-            IncomeExpenseBars(
-                s.series.map { BarPoint(Labels.monthShort(context, it.month), it.income, it.expense, it.month == s.month) },
-                chartHeight = 72.dp,
-            )
+            // Inset glass well for the chart.
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .glassSurface(Glass.shapes.medium, GlassLevel.Surface, 0.dp)
+                    .padding(12.dp),
+            ) {
+                IncomeExpenseBars(
+                    s.series.map { BarPoint(Labels.monthShort(context, it.month), it.income, it.expense, it.month == s.month) },
+                    chartHeight = 72.dp,
+                )
+            }
             Spacer(Modifier.height(8.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Dot(colors.income); Spacer(Modifier.width(6.dp))

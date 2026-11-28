@@ -1,7 +1,15 @@
 # Changelog
 
 All notable changes to KASHO. The release workflow publishes the section that
-matches the tag (e.g. `## [1.1.0]
+matches the tag (e.g. `## [1.2.0]
+- New Liquid Glass design system applied to every screen: layered frosted cards with specular sheen, rim light and depth shadows over a lit titanium and burgundy backdrop whose light drifts between screens.
+- Real blur where content passes behind glass: the floating navigation bar blurs the content scrolling under it, and dialogs and sheets blur the screen behind them (Android 12+).
+- Glass buttons, chips, tabs (sliding indicator), switches, text fields, dialogs, bottom sheet, menus, date pickers and chart containers, with press animations and haptics.
+- Smooth screen transitions; a debt's avatar flows from the list into its details.
+- New setting "Reduce glass effects" for slower phones and battery; low-RAM devices get the light version automatically.
+- No changes to calculations or stored data.
+
+## [1.1.0]
 - Debts redesigned with liquid-glass cards: clearer list, details page and editor, one-hand friendly.
 - Debts are now made of products: name, quantity and unit price, with automatic line and debt totals.
 - Edit or delete any product (with confirmation); totals, paid and remaining update instantly.

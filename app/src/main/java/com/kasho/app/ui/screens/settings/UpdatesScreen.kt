@@ -1,5 +1,7 @@
 package com.kasho.app.ui.screens.settings
 
+import com.kasho.app.ui.glass.*
+
 import android.content.ActivityNotFoundException
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -14,12 +16,8 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -37,7 +35,6 @@ import com.kasho.app.R
 import com.kasho.app.core.util.Dates
 import com.kasho.app.data.update.UpdateCheckResult
 import com.kasho.app.data.update.UpdateInfo
-import com.kasho.app.ui.components.GlassCard
 import com.kasho.app.ui.components.KashoBackground
 import com.kasho.app.ui.components.KashoTopBar
 import com.kasho.app.ui.components.Labels
@@ -117,12 +114,12 @@ fun UpdatesScreen(nav: NavHostController) {
                             Text(stringResource(R.string.auto_check), style = MaterialTheme.typography.titleSmall)
                             Text(stringResource(R.string.auto_check_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
-                        Switch(s.autoUpdateCheck, vm::setAuto)
+                        GlassSwitch(s.autoUpdateCheck, vm::setAuto)
                     }
                 }
 
                 when (val u = ui) {
-                    UpdateUi.Idle -> Button(onClick = { vm.check() }, shape = RoundedCornerShape(14.dp)) { Text(stringResource(R.string.check_now)) }
+                    UpdateUi.Idle -> GlassButton(onClick = { vm.check() }, shape = RoundedCornerShape(14.dp)) { Text(stringResource(R.string.check_now)) }
                     UpdateUi.Checking -> Row(verticalAlignment = Alignment.CenterVertically) {
                         CircularProgressIndicator(Modifier.padding(end = 12.dp))
                         Text(stringResource(R.string.checking))
@@ -130,18 +127,18 @@ fun UpdatesScreen(nav: NavHostController) {
                     UpdateUi.UpToDate -> GlassCard(Modifier.fillMaxWidth()) {
                         Text(stringResource(R.string.up_to_date), style = MaterialTheme.typography.titleMedium, color = Kasho.colors.income)
                         Spacer(Modifier.height(8.dp))
-                        OutlinedButton(onClick = { vm.check() }, shape = RoundedCornerShape(14.dp)) { Text(stringResource(R.string.check_again)) }
+                        GlassSecondaryButton(onClick = { vm.check() }, shape = RoundedCornerShape(14.dp)) { Text(stringResource(R.string.check_again)) }
                     }
                     is UpdateUi.Available -> ReleaseCard(u.info) {
                         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            Button(onClick = { vm.download(u.info) }, modifier = Modifier.weight(1f), shape = RoundedCornerShape(14.dp)) { Text(stringResource(R.string.update_now)) }
-                            OutlinedButton(onClick = { vm.later(u.info) }, modifier = Modifier.weight(1f), shape = RoundedCornerShape(14.dp)) { Text(stringResource(R.string.later)) }
+                            GlassButton(onClick = { vm.download(u.info) }, modifier = Modifier.weight(1f), shape = RoundedCornerShape(14.dp)) { Text(stringResource(R.string.update_now)) }
+                            GlassSecondaryButton(onClick = { vm.later(u.info) }, modifier = Modifier.weight(1f), shape = RoundedCornerShape(14.dp)) { Text(stringResource(R.string.later)) }
                         }
                     }
                     is UpdateUi.Downloading -> ReleaseCard(u.info) {
                         Text(stringResource(R.string.downloading, (u.progress * 100).toInt()), style = MaterialTheme.typography.bodyMedium)
                         Spacer(Modifier.height(8.dp))
-                        LinearProgressIndicator(progress = { u.progress }, modifier = Modifier.fillMaxWidth())
+                        GlassProgress(u.progress, MaterialTheme.colorScheme.primary)
                     }
                     is UpdateUi.Ready -> ReleaseCard(u.info) {
                         Text(stringResource(R.string.verified_ready), style = MaterialTheme.typography.bodyMedium, color = Kasho.colors.income)
@@ -149,11 +146,11 @@ fun UpdatesScreen(nav: NavHostController) {
                         if (!container.updates.canInstall()) {
                             Text(stringResource(R.string.install_permission_needed), style = MaterialTheme.typography.bodySmall)
                             Spacer(Modifier.height(8.dp))
-                            OutlinedButton(onClick = {
+                            GlassSecondaryButton(onClick = {
                                 runCatching { context.startActivity(container.updates.installPermissionIntent()) }
                             }, shape = RoundedCornerShape(14.dp)) { Text(stringResource(R.string.allow_install)) }
                         }
-                        Button(onClick = {
+                        GlassButton(onClick = {
                             try {
                                 context.startActivity(container.updates.installIntent(u.file))
                             } catch (_: ActivityNotFoundException) {
@@ -172,7 +169,7 @@ fun UpdatesScreen(nav: NavHostController) {
                             color = MaterialTheme.colorScheme.error,
                         )
                         Spacer(Modifier.height(8.dp))
-                        OutlinedButton(onClick = { vm.check() }, shape = RoundedCornerShape(14.dp)) { Text(stringResource(R.string.try_again)) }
+                        GlassSecondaryButton(onClick = { vm.check() }, shape = RoundedCornerShape(14.dp)) { Text(stringResource(R.string.try_again)) }
                     }
                 }
                 Text(stringResource(R.string.update_security_note), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)

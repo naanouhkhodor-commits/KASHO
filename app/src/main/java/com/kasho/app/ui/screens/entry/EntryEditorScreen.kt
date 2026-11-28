@@ -2,6 +2,8 @@
 
 package com.kasho.app.ui.screens.entry
 
+import com.kasho.app.ui.glass.*
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -20,13 +22,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -95,7 +93,7 @@ fun EntryEditorScreen(nav: NavHostController, typeArg: String, id: Long) {
         Column(Modifier.fillMaxSize().statusBarsPadding().imePadding()) {
             KashoTopBar(title, onBack = { nav.popBackStack() }, actions = {
                 if (form.id != 0L) {
-                    IconButton(onClick = { confirmDelete = true }) {
+                    GlassIconButton(onClick = { confirmDelete = true }) {
                         Icon(Icons.Filled.Delete, contentDescription = stringResource(R.string.delete))
                     }
                 }
@@ -169,7 +167,7 @@ fun EntryEditorScreen(nav: NavHostController, typeArg: String, id: Long) {
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 4.dp),
                 )
             }
-            Button(
+            GlassButton(
                 onClick = { vm.save { cid -> Labels.categoryName(context, cid?.let { d.categoryById[it] }) } },
                 enabled = !form.saving,
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp).navigationBarsPadding().height(56.dp),
@@ -209,7 +207,7 @@ fun NewCategoryDialog(
     var icon by rememberSaveable { mutableStateOf(initialIcon) }
     var color by rememberSaveable { mutableStateOf(initialColor) }
     var error by remember { mutableStateOf(false) }
-    AlertDialog(
+    GlassDialog(
         onDismissRequest = onDismiss,
         title = { Text(title) },
         text = {
@@ -218,7 +216,7 @@ fun NewCategoryDialog(
                 Text(stringResource(R.string.icon), style = MaterialTheme.typography.labelLarge)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     KashoIcons.categoryIcons.forEach { (key, vector) ->
-                        IconButton(onClick = { icon = key }) {
+                        GlassIconButton(onClick = { icon = key }) {
                             Icon(
                                 vector, contentDescription = key,
                                 tint = if (icon == key) Color(color) else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
@@ -235,10 +233,10 @@ fun NewCategoryDialog(
             }
         },
         confirmButton = {
-            TextButton(onClick = {
+            GlassTextButton(onClick = {
                 if (name.isBlank()) error = true else { onSave(name.trim(), icon, color); onDismiss() }
             }) { Text(stringResource(R.string.save)) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
+        dismissButton = { GlassTextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
     )
 }

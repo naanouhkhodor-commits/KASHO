@@ -1,5 +1,8 @@
 package com.kasho.app.ui.screens.plan
 
+import com.kasho.app.ui.glass.*
+
+import com.kasho.app.ui.glass.glassBarSpace
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -23,14 +26,9 @@ import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Flag
 import androidx.compose.material.icons.filled.Savings
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -65,7 +63,6 @@ import com.kasho.app.ui.components.ConfirmDialog
 import com.kasho.app.ui.components.CurrencyPickerDialog
 import com.kasho.app.ui.components.DateField
 import com.kasho.app.ui.components.EmptyState
-import com.kasho.app.ui.components.GlassCard
 import com.kasho.app.ui.components.IconTile
 import com.kasho.app.ui.components.KashoBackground
 import com.kasho.app.ui.components.KashoIcons
@@ -115,14 +112,14 @@ private fun BudgetTab(d: FinanceData, container: AppContainer) {
     var deleteBudget by remember { mutableStateOf<BudgetEntity?>(null) }
 
     LazyColumn(
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 32.dp),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = glassBarSpace()),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = { monthOffset-- }) { Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, stringResource(R.string.previous)) }
+                GlassIconButton(onClick = { monthOffset-- }) { Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, stringResource(R.string.previous)) }
                 Text(Labels.month(context, month), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-                IconButton(onClick = { monthOffset++ }, enabled = monthOffset < 0) { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, stringResource(R.string.next)) }
+                GlassIconButton(onClick = { monthOffset++ }, enabled = monthOffset < 0) { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, stringResource(R.string.next)) }
             }
         }
         item {
@@ -268,7 +265,7 @@ private fun BudgetDialog(
     var categoryId by rememberSaveable { mutableStateOf(initialCategory) }
     var pickCurrency by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf(false) }
-    AlertDialog(
+    GlassDialog(
         onDismissRequest = onDismiss,
         title = { Text(title) },
         text = {
@@ -289,12 +286,12 @@ private fun BudgetDialog(
                 }
                 AmountInput(amount, { amount = it; error = false }, currency, { pickCurrency = true }, isError = error, label = stringResource(R.string.monthly_limit))
                 if (onDelete != null) {
-                    TextButton(onClick = { onDelete(); onDismiss() }) { Text(stringResource(R.string.remove_budget_title), color = Kasho.colors.expense) }
+                    GlassTextButton(onClick = { onDelete(); onDismiss() }) { Text(stringResource(R.string.remove_budget_title), color = Kasho.colors.expense) }
                 }
             }
         },
         confirmButton = {
-            TextButton(onClick = {
+            GlassTextButton(onClick = {
                 val minor = Money.parse(amount, currency)
                 if (minor == null || minor <= 0 || (categories != null && categoryId == null)) {
                     error = true
@@ -303,7 +300,7 @@ private fun BudgetDialog(
                 }
             }) { Text(stringResource(R.string.save)) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
+        dismissButton = { GlassTextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
     )
     if (pickCurrency) CurrencyPickerDialog(currency, { currency = it }) { pickCurrency = false }
 }
@@ -319,7 +316,7 @@ private fun SavingsTab(d: FinanceData, container: AppContainer) {
     var error by remember { mutableStateOf<String?>(null) }
 
     LazyColumn(
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 32.dp),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = glassBarSpace()),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         if (d.goals.isEmpty()) {
@@ -338,7 +335,7 @@ private fun SavingsTab(d: FinanceData, container: AppContainer) {
             item {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(stringResource(R.string.savings_goals), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
-                    TextButton(onClick = { newGoal = true }) {
+                    GlassTextButton(onClick = { newGoal = true }) {
                         Icon(Icons.Filled.Add, null); Spacer(Modifier.width(4.dp)); Text(stringResource(R.string.new_goal))
                     }
                 }
@@ -372,8 +369,8 @@ private fun SavingsTab(d: FinanceData, container: AppContainer) {
                     )
                     Spacer(Modifier.height(10.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Button(onClick = { contribute = g to true }, modifier = Modifier.weight(1f), shape = RoundedCornerShape(14.dp)) { Text(stringResource(R.string.add_money)) }
-                        OutlinedButton(onClick = { contribute = g to false }, enabled = g.savedMinor > 0, modifier = Modifier.weight(1f), shape = RoundedCornerShape(14.dp)) {
+                        GlassButton(onClick = { contribute = g to true }, modifier = Modifier.weight(1f), shape = RoundedCornerShape(14.dp)) { Text(stringResource(R.string.add_money)) }
+                        GlassSecondaryButton(onClick = { contribute = g to false }, enabled = g.savedMinor > 0, modifier = Modifier.weight(1f), shape = RoundedCornerShape(14.dp)) {
                             Text(stringResource(R.string.withdraw))
                         }
                     }
@@ -430,7 +427,7 @@ private fun GoalDialog(
     var date by remember { mutableStateOf<LocalDate?>(existing?.targetDate?.let { Dates.toLocalDate(it) }) }
     var pickCurrency by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf(false) }
-    AlertDialog(
+    GlassDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(if (existing == null) R.string.new_goal else R.string.edit_goal)) },
         text = {
@@ -444,12 +441,12 @@ private fun GoalDialog(
                 )
                 DateField(stringResource(R.string.target_date_optional), date, { date = it }, clearable = true)
                 if (onDelete != null) {
-                    TextButton(onClick = { onDelete(); onDismiss() }) { Text(stringResource(R.string.delete_goal_title), color = Kasho.colors.expense) }
+                    GlassTextButton(onClick = { onDelete(); onDismiss() }) { Text(stringResource(R.string.delete_goal_title), color = Kasho.colors.expense) }
                 }
             }
         },
         confirmButton = {
-            TextButton(onClick = {
+            GlassTextButton(onClick = {
                 val minor = Money.parse(target, currency)
                 if (name.isBlank() || minor == null || minor <= 0) {
                     error = true
@@ -464,7 +461,7 @@ private fun GoalDialog(
                 }
             }) { Text(stringResource(R.string.save)) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
+        dismissButton = { GlassTextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
     )
     if (pickCurrency) CurrencyPickerDialog(currency, { currency = it }) { pickCurrency = false }
 }

@@ -66,6 +66,16 @@ import com.kasho.app.core.util.Dates
 import com.kasho.app.data.db.entity.CategoryEntity
 import com.kasho.app.data.db.entity.WalletEntity
 import com.kasho.app.ui.theme.Kasho
+import com.kasho.app.ui.glass.GlassButton
+import com.kasho.app.ui.glass.GlassCard
+import com.kasho.app.ui.glass.GlassChip
+import com.kasho.app.ui.glass.GlassDialog
+import com.kasho.app.ui.glass.GlassLevel
+import com.kasho.app.ui.glass.GlassPanelDialog
+import com.kasho.app.ui.glass.GlassTextButton
+import com.kasho.app.ui.glass.GlassTextField
+import com.kasho.app.ui.glass.glassSurface
+import androidx.compose.material3.DatePickerDefaults
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
@@ -131,11 +141,11 @@ fun AmountInput(
 
 @Composable
 fun CurrencyChip(currency: CurrencyCode, onClick: (() -> Unit)?) {
+    val haptics = LocalHaptics.current
     Row(
         Modifier
-            .clip(RoundedCornerShape(50))
-            .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f))
-            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
+            .glassSurface(RoundedCornerShape(50), GlassLevel.Surface, 2.dp, tint = MaterialTheme.colorScheme.primary)
+            .then(if (onClick != null) Modifier.clickable { haptics.tap(); onClick() } else Modifier)
             .padding(horizontal = 14.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -152,7 +162,7 @@ fun CurrencyPickerDialog(
     onSelect: (CurrencyCode) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    AlertDialog(
+    GlassDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.choose_currency)) },
         text = {
@@ -173,7 +183,7 @@ fun CurrencyPickerDialog(
                 }
             }
         },
-        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.close)) } },
+        confirmButton = { GlassTextButton(onClick = onDismiss) { Text(stringResource(R.string.close)) } },
     )
 }
 
@@ -210,32 +220,35 @@ fun DateField(
         val state = rememberDatePickerState(
             initialSelectedDateMillis = (date ?: Dates.today()).atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli(),
         )
-        DatePickerDialog(
-            onDismissRequest = { open = false },
-            confirmButton = {
-                TextButton(onClick = {
+        GlassPanelDialog(onDismissRequest = { open = false }, maxWidth = 420.dp, outerPadding = 8.dp, innerPadding = 6.dp) {
+            DatePicker(
+                state = state,
+                showModeToggle = false,
+                colors = DatePickerDefaults.colors(containerColor = Color.Transparent),
+                modifier = Modifier.heightIn(max = 520.dp),
+            )
+            Row(Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)) {
+                GlassTextButton(onClick = { open = false }) { Text(stringResource(R.string.cancel)) }
+                GlassButton(onClick = {
                     state.selectedDateMillis?.let {
                         onDateChange(Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC).toLocalDate())
                     }
                     open = false
                 }) { Text(stringResource(R.string.ok)) }
-            },
-            dismissButton = { TextButton(onClick = { open = false }) { Text(stringResource(R.string.cancel)) } },
-        ) {
-            DatePicker(state = state)
+            }
         }
     }
 }
 
 @Composable
 fun FieldSurface(modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, content: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit) {
+    val haptics = LocalHaptics.current
     Row(
         modifier
             .fillMaxWidth()
             .heightIn(min = 60.dp)
-            .clip(RoundedCornerShape(16.dp))
-            .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(16.dp))
-            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
+            .glassSurface(RoundedCornerShape(20.dp), GlassLevel.Surface, 0.dp)
+            .then(if (onClick != null) Modifier.clickable { haptics.tap(); onClick() } else Modifier)
             .padding(horizontal = 14.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         content = content,
@@ -254,7 +267,7 @@ fun KashoTextField(
     supporting: String? = null,
     ltr: Boolean = false,
 ) {
-    OutlinedTextField(
+    GlassTextField(
         value = value,
         onValueChange = onValueChange,
         label = { Text(label) },
@@ -262,14 +275,13 @@ fun KashoTextField(
         singleLine = singleLine,
         minLines = if (singleLine) 1 else 2,
         isError = isError,
-        shape = RoundedCornerShape(16.dp),
         keyboardOptions = KeyboardOptions(keyboardType = keyboardType, imeAction = if (singleLine) ImeAction.Next else ImeAction.Default),
         supportingText = supporting?.let { { Text(it) } },
         textStyle = if (ltr) MaterialTheme.typography.bodyLarge.copy(textDirection = TextDirection.Ltr) else MaterialTheme.typography.bodyLarge,
     )
 }
 
-/** Selectable chip with optional icon. */
+/** Selectable glass chip with optional icon. */
 @Composable
 fun SelectChip(
     label: String,
@@ -278,31 +290,7 @@ fun SelectChip(
     modifier: Modifier = Modifier,
     icon: androidx.compose.ui.graphics.vector.ImageVector? = null,
     tint: Color = MaterialTheme.colorScheme.primary,
-) {
-    val shape = RoundedCornerShape(50)
-    Row(
-        modifier
-            .clip(shape)
-            .background(if (selected) tint.copy(alpha = 0.16f) else Color.Transparent)
-            .border(
-                BorderStroke(1.dp, if (selected) tint else MaterialTheme.colorScheme.outline),
-                shape,
-            )
-            .clickable(onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        if (icon != null) {
-            Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(18.dp))
-            Spacer(Modifier.width(6.dp))
-        }
-        Text(
-            label,
-            style = MaterialTheme.typography.labelLarge,
-            color = if (selected) tint else MaterialTheme.colorScheme.onSurface,
-        )
-    }
-}
+) = GlassChip(label, selected, onClick, modifier, icon, tint)
 
 @Composable
 fun CategoryPicker(
@@ -367,7 +355,7 @@ fun AmountDialog(
     var text by rememberSaveable { mutableStateOf(initial) }
     var error by remember { mutableStateOf<String?>(null) }
     val invalid = stringResource(R.string.err_amount)
-    AlertDialog(
+    GlassDialog(
         onDismissRequest = onDismiss,
         title = { Text(title) },
         text = {
@@ -376,21 +364,20 @@ fun AmountDialog(
                     Text(message, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Spacer(Modifier.size(12.dp))
                 }
-                OutlinedTextField(
+                GlassTextField(
                     value = text,
                     onValueChange = { text = it; error = null },
                     singleLine = true,
                     isError = error != null,
                     supportingText = error?.let { { Text(it) } },
                     suffix = { Text(currency.name) },
-                    shape = RoundedCornerShape(16.dp),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                     textStyle = MaterialTheme.typography.titleLarge.copy(textDirection = TextDirection.Ltr, textAlign = TextAlign.Start, fontSize = 22.sp),
                 )
             }
         },
         confirmButton = {
-            TextButton(onClick = {
+            GlassButton(onClick = {
                 val minor = com.kasho.app.core.money.Money.parse(text, currency)
                 if (minor == null || minor <= 0) {
                     error = invalid
@@ -403,7 +390,7 @@ fun AmountDialog(
                 }
             }) { Text(confirmLabel) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
+        dismissButton = { GlassTextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
     )
 }
 

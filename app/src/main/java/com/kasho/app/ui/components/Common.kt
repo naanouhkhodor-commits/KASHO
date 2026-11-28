@@ -52,6 +52,15 @@ import com.kasho.app.R
 import com.kasho.app.core.money.CurrencyCode
 import com.kasho.app.core.money.MoneyFormatter
 import com.kasho.app.ui.theme.Kasho
+import com.kasho.app.ui.glass.GlassButton
+import com.kasho.app.ui.glass.GlassButtonVariant
+import com.kasho.app.ui.glass.GlassDialog
+import com.kasho.app.ui.glass.GlassIconButton
+import com.kasho.app.ui.glass.GlassLevel
+import com.kasho.app.ui.glass.GlassProgress
+import com.kasho.app.ui.glass.GlassTab
+import com.kasho.app.ui.glass.GlassTextButton
+import com.kasho.app.ui.glass.glassSurface
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -64,15 +73,15 @@ fun KashoTopBar(
         title = { Text(title, style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis) },
         navigationIcon = {
             if (onBack != null) {
-                IconButton(onClick = onBack) {
-                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back))
+                GlassIconButton(onClick = onBack, modifier = Modifier.padding(start = 8.dp)) {
+                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back), modifier = Modifier.size(22.dp))
                 }
             }
         },
         actions = actions,
         colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
             containerColor = Color.Transparent,
-            scrolledContainerColor = MaterialTheme.colorScheme.background.copy(alpha = 0.95f),
+            scrolledContainerColor = Color.Transparent,
         ),
     )
 }
@@ -106,7 +115,7 @@ fun SectionHeader(title: String, modifier: Modifier = Modifier, action: String? 
     ) {
         Text(title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
         if (action != null && onAction != null) {
-            TextButton(onClick = onAction, contentPadding = PaddingValues(horizontal = 8.dp)) { Text(action) }
+            GlassTextButton(onClick = onAction, contentPadding = PaddingValues(horizontal = 8.dp)) { Text(action) }
         }
     }
 }
@@ -129,35 +138,20 @@ fun EmptyState(icon: ImageVector, title: String, message: String, modifier: Modi
         )
         if (action != null && onAction != null) {
             Spacer(Modifier.height(16.dp))
-            Button(onClick = onAction) { Text(action) }
+            GlassButton(onClick = onAction) { Text(action) }
         }
     }
 }
 
-/** Rounded progress bar; turns warning/red when approaching or over the limit. */
+/** Liquid progress bar; turns warning/red when approaching or over the limit. */
 @Composable
 fun KashoProgress(fraction: Float, modifier: Modifier = Modifier, color: Color? = null, height: Int = 8) {
-    val animated by animateFloatAsState(fraction.coerceIn(0f, 1f), tween(600), label = "progress")
     val c = color ?: when {
         fraction > 1f -> Kasho.colors.expense
         fraction >= 0.85f -> Kasho.colors.warning
         else -> MaterialTheme.colorScheme.primary
     }
-    Box(
-        modifier
-            .fillMaxWidth()
-            .height(height.dp)
-            .clip(RoundedCornerShape(50))
-            .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f)),
-    ) {
-        Box(
-            Modifier
-                .fillMaxWidth(animated)
-                .fillMaxHeight()
-                .clip(RoundedCornerShape(50))
-                .background(c),
-        )
-    }
+    GlassProgress(fraction, c, modifier, height.dp)
 }
 
 @Composable
@@ -169,22 +163,19 @@ fun ConfirmDialog(
     onDismiss: () -> Unit,
     destructive: Boolean = true,
 ) {
-    AlertDialog(
+    GlassDialog(
         onDismissRequest = onDismiss,
         title = { Text(title) },
         text = { Text(text) },
         confirmButton = {
-            Button(
+            GlassButton(
                 onClick = { onConfirm(); onDismiss() },
                 modifier = Modifier.testTag("confirm_button"),
-                colors = if (destructive) {
-                    ButtonDefaults.buttonColors(containerColor = Kasho.colors.expense, contentColor = Color.White)
-                } else {
-                    ButtonDefaults.buttonColors()
-                },
+                variant = if (destructive) GlassButtonVariant.Danger else GlassButtonVariant.Primary,
+                haptic = if (destructive) HapticEvent.WARNING else HapticEvent.SUCCESS,
             ) { Text(confirmLabel) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
+        dismissButton = { GlassTextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
     )
 }
 
@@ -193,8 +184,7 @@ fun WarningBanner(text: String, modifier: Modifier = Modifier, action: String? =
     Row(
         modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
-            .background(Kasho.colors.warning.copy(alpha = 0.12f))
+            .glassSurface(RoundedCornerShape(18.dp), GlassLevel.Surface, 0.dp, tint = Kasho.colors.warning)
             .then(if (onAction != null) Modifier.clickable(onClick = onAction) else Modifier)
             .padding(horizontal = 14.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -249,38 +239,10 @@ fun ListRow(
     }
 }
 
-/** Pill-shaped segmented selector (used for Expense/Income, Month/Year, debt sides...). */
+/** Segmented selector (Expense/Income, Month/Year, debt sides...): the animated glass tab. */
 @Composable
-fun PillTabs(options: List<String>, selected: Int, onSelect: (Int) -> Unit, modifier: Modifier = Modifier) {
-    val c = Kasho.colors
-    Row(
-        modifier
-            .fillMaxWidth()
-            .glass(RoundedCornerShape(50), c.glassTop, c.glassBottom, c.glassBorderTop, c.glassBorderBottom)
-            .padding(4.dp),
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
-    ) {
-        options.forEachIndexed { i, label ->
-            val isSel = i == selected
-            Box(
-                Modifier
-                    .weight(1f)
-                    .clip(RoundedCornerShape(50))
-                    .background(if (isSel) MaterialTheme.colorScheme.primary else Color.Transparent)
-                    .clickable { onSelect(i) }
-                    .padding(vertical = 10.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    label,
-                    style = MaterialTheme.typography.labelLarge,
-                    color = if (isSel) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                )
-            }
-        }
-    }
-}
+fun PillTabs(options: List<String>, selected: Int, onSelect: (Int) -> Unit, modifier: Modifier = Modifier) =
+    GlassTab(options, selected, onSelect, modifier)
 
 @Composable
 fun Dot(color: Color, modifier: Modifier = Modifier) {

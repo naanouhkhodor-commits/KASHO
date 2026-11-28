@@ -328,6 +328,8 @@
     <string name="record_in_wallet_lent">يُخصم المال المُقرض من المحفظة (لا يُحتسب مصروفاً).</string>
     <string name="record_payment">تسجيل دفعة</string>
     <string name="record_payment_hint">دفعة جزئية أو كاملة لدين</string>
+    <string name="reduce_effects">تخفيف تأثيرات الزجاج</string>
+    <string name="reduce_effects_hint">مظهر أخف للهواتف الأبطأ ولتوفير البطارية</string>
     <string name="remaining">المتبقي</string>
     <string name="remaining_amount">المتبقي: %1$s</string>
     <string name="remove">إزالة</string>

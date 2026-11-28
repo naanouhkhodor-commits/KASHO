@@ -2,6 +2,9 @@
 
 package com.kasho.app.ui.screens.activity
 
+import com.kasho.app.ui.glass.*
+
+import com.kasho.app.ui.glass.glassBarSpace
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -23,16 +26,11 @@ import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Category
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DateRangePicker
-import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberDateRangePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -56,7 +54,6 @@ import com.kasho.app.ui.components.ActivityKind
 import com.kasho.app.ui.components.ActivityRow
 import com.kasho.app.ui.components.AmountText
 import com.kasho.app.ui.components.EmptyState
-import com.kasho.app.ui.components.GlassCard
 import com.kasho.app.ui.components.KashoBackground
 import com.kasho.app.ui.components.KashoIcons
 import com.kasho.app.ui.components.KashoTopBar
@@ -88,7 +85,7 @@ fun ActivityScreen(nav: NavHostController) {
             KashoTopBar(
                 title = stringResource(R.string.tab_activity),
                 actions = {
-                    IconButton(onClick = {
+                    GlassIconButton(onClick = {
                         if (searching) vm.setQuery("")
                         searching = !searching
                     }) {
@@ -97,7 +94,7 @@ fun ActivityScreen(nav: NavHostController) {
                 },
             )
             if (searching) {
-                OutlinedTextField(
+                GlassTextField(
                     value = s.filters.query,
                     onValueChange = vm::setQuery,
                     placeholder = { Text(stringResource(R.string.search_hint)) },
@@ -161,7 +158,7 @@ fun ActivityScreen(nav: NavHostController) {
             } else {
                 val today = Dates.today()
                 LazyColumn(
-                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 96.dp),
+                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = glassBarSpace()),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     items(s.groups, key = { it.date.toEpochDay() }) { g ->
@@ -192,13 +189,13 @@ fun ActivityScreen(nav: NavHostController) {
     }
 
     if (periodMenu) {
-        AlertDialog(
+        GlassDialog(
             onDismissRequest = { periodMenu = false },
             title = { Text(stringResource(R.string.period)) },
             text = {
                 Column {
                     PeriodFilter.entries.forEach { p ->
-                        TextButton(
+                        GlassTextButton(
                             onClick = {
                                 periodMenu = false
                                 if (p == PeriodFilter.CUSTOM) rangePicker = true else vm.setPeriod(p)
@@ -214,24 +211,24 @@ fun ActivityScreen(nav: NavHostController) {
                     }
                 }
             },
-            confirmButton = { TextButton(onClick = { periodMenu = false }) { Text(stringResource(R.string.close)) } },
+            confirmButton = { GlassTextButton(onClick = { periodMenu = false }) { Text(stringResource(R.string.close)) } },
         )
     }
 
     if (categoryMenu) {
         val type = if (s.filters.type == TypeFilter.INCOME) CategoryType.INCOME else CategoryType.EXPENSE
-        AlertDialog(
+        GlassDialog(
             onDismissRequest = { categoryMenu = false },
             title = { Text(stringResource(R.string.category)) },
             text = {
                 LazyColumn(Modifier.height(380.dp)) {
                     item {
-                        TextButton(onClick = { vm.setCategory(null); categoryMenu = false }, modifier = Modifier.fillMaxWidth()) {
+                        GlassTextButton(onClick = { vm.setCategory(null); categoryMenu = false }, modifier = Modifier.fillMaxWidth()) {
                             Text(stringResource(R.string.all_categories), modifier = Modifier.fillMaxWidth())
                         }
                     }
                     items(s.data.categories.filter { it.type == type && !it.archived }) { c ->
-                        TextButton(onClick = { vm.setCategory(c.id); categoryMenu = false }, modifier = Modifier.fillMaxWidth()) {
+                        GlassTextButton(onClick = { vm.setCategory(c.id); categoryMenu = false }, modifier = Modifier.fillMaxWidth()) {
                             Icon(KashoIcons.category(c.iconKey), null, tint = Color(c.colorArgb))
                             Spacer(Modifier.padding(4.dp))
                             Text(Labels.categoryName(context, c), modifier = Modifier.weight(1f))
@@ -239,25 +236,28 @@ fun ActivityScreen(nav: NavHostController) {
                     }
                 }
             },
-            confirmButton = { TextButton(onClick = { categoryMenu = false }) { Text(stringResource(R.string.close)) } },
+            confirmButton = { GlassTextButton(onClick = { categoryMenu = false }) { Text(stringResource(R.string.close)) } },
         )
     }
 
     if (rangePicker) {
         val rs = rememberDateRangePickerState()
-        DatePickerDialog(
-            onDismissRequest = { rangePicker = false },
-            confirmButton = {
-                TextButton(onClick = {
+        GlassPanelDialog(onDismissRequest = { rangePicker = false }, maxWidth = 440.dp, outerPadding = 8.dp, innerPadding = 6.dp) {
+            DateRangePicker(
+                state = rs,
+                modifier = Modifier.height(480.dp),
+                showModeToggle = false,
+                colors = androidx.compose.material3.DatePickerDefaults.colors(containerColor = Color.Transparent),
+            )
+            Row(Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)) {
+                GlassTextButton(onClick = { rangePicker = false }) { Text(stringResource(R.string.cancel)) }
+                GlassButton(onClick = {
                     val start = rs.selectedStartDateMillis?.let { Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC).toLocalDate() }
                     val end = rs.selectedEndDateMillis?.let { Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC).toLocalDate() }
                     if (start != null) vm.setPeriod(PeriodFilter.CUSTOM, start, end ?: start)
                     rangePicker = false
                 }) { Text(stringResource(R.string.ok)) }
-            },
-            dismissButton = { TextButton(onClick = { rangePicker = false }) { Text(stringResource(R.string.cancel)) } },
-        ) {
-            DateRangePicker(state = rs, modifier = Modifier.height(520.dp))
+            }
         }
     }
 }

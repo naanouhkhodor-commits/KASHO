@@ -1,5 +1,8 @@
 package com.kasho.app.ui.screens.reports
 
+import com.kasho.app.ui.glass.*
+
+import com.kasho.app.ui.glass.glassBarSpace
 import android.content.Context
 import android.net.Uri
 import android.widget.Toast
@@ -23,7 +26,6 @@ import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.FileDownload
 import androidx.compose.material.icons.filled.Insights
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -55,7 +57,6 @@ import com.kasho.app.ui.components.AmountText
 import com.kasho.app.ui.components.BarPoint
 import com.kasho.app.ui.components.DonutChart
 import com.kasho.app.ui.components.EmptyState
-import com.kasho.app.ui.components.GlassCard
 import com.kasho.app.ui.components.IncomeExpenseBars
 import com.kasho.app.ui.components.KashoBackground
 import com.kasho.app.ui.components.KashoProgress
@@ -98,12 +99,12 @@ fun ReportsScreen(nav: NavHostController) {
     KashoBackground {
         Column(Modifier.fillMaxSize().statusBarsPadding()) {
             KashoTopBar(stringResource(R.string.tab_reports), actions = {
-                IconButton(onClick = { exportLauncher.launch("KASHO-report-${label.replace(' ', '-')}.csv") }) {
+                GlassIconButton(onClick = { exportLauncher.launch("KASHO-report-${label.replace(' ', '-')}.csv") }) {
                     Icon(Icons.Filled.FileDownload, stringResource(R.string.export_csv))
                 }
             })
             LazyColumn(
-                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 32.dp),
+                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = glassBarSpace()),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 item {
@@ -111,9 +112,9 @@ fun ReportsScreen(nav: NavHostController) {
                 }
                 item {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        IconButton(onClick = { offset-- }) { Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, stringResource(R.string.previous)) }
+                        GlassIconButton(onClick = { offset-- }) { Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, stringResource(R.string.previous)) }
                         Text(label, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f), textAlign = TextAlign.Center)
-                        IconButton(onClick = { offset++ }, enabled = offset < 0) { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, stringResource(R.string.next)) }
+                        GlassIconButton(onClick = { offset++ }, enabled = offset < 0) { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, stringResource(R.string.next)) }
                     }
                 }
                 if (report.missing.isNotEmpty()) {
@@ -127,9 +128,7 @@ fun ReportsScreen(nav: NavHostController) {
                 }
                 item { SummaryCard(report, d.base, if (mode == 0) R.string.vs_last_month else R.string.vs_last_year) }
                 item {
-                    GlassCard(Modifier.fillMaxWidth()) {
-                        Text(stringResource(if (mode == 0) R.string.monthly_comparison else R.string.months_of_year), style = MaterialTheme.typography.titleMedium)
-                        Spacer(Modifier.height(16.dp))
+                    GlassChartContainer(stringResource(if (mode == 0) R.string.monthly_comparison else R.string.months_of_year)) {
                         IncomeExpenseBars(report.bars, chartHeight = 140.dp)
                     }
                 }
@@ -217,9 +216,7 @@ private fun DistributionCard(r: Report, d: FinanceData) {
     val neutral = Kasho.colors.neutral
     val slices = top.map { ca -> Slice(ca.amount, ca.categoryId?.let { d.categoryById[it] }?.let { Color(it.colorArgb) } ?: neutral) } +
         if (rest > 0) listOf(Slice(rest, neutral.copy(alpha = 0.5f))) else emptyList()
-    GlassCard(Modifier.fillMaxWidth()) {
-        Text(stringResource(R.string.expense_distribution), style = MaterialTheme.typography.titleMedium)
-        Spacer(Modifier.height(16.dp))
+    GlassChartContainer(stringResource(R.string.expense_distribution)) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
             DonutChart(slices) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
