@@ -16,6 +16,16 @@ import java.math.BigDecimal
 
 /** Test-only fixtures. The shipped app never contains sample data. */
 object UiFixtures {
+    /**
+     * Wipes database and settings. Robolectric can reuse the DataStore singleton between
+     * tests in the same sandbox, so every UI test must start from a known empty state.
+     */
+    fun reset(c: AppContainer) = runBlocking {
+        c.resetAll()
+        c.settings.setAutoUpdateCheck(false) // never hit the network from tests
+        c.data.filterNotNull().first { !it.settings.onboardingDone && it.wallets.isEmpty() && it.transactions.isEmpty() }
+    }
+
     fun seed(c: AppContainer, arabic: Boolean = false) = runBlocking {
         c.settings.setAutoUpdateCheck(false) // never hit the network from tests
         val cash = c.wallets.save(WalletEntity(name = if (arabic) "نقدي" else "Cash", currency = CurrencyCode.USD, initialBalanceMinor = 85_000, iconKey = "cash", createdAt = 0))

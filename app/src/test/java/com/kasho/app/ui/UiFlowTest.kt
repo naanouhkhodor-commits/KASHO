@@ -43,6 +43,7 @@ class UiFlowTest {
     private val app get() = ApplicationProvider.getApplicationContext<KashoApp>()
 
     private fun launch() {
+        UiFixtures.reset(app.container)
         UiFixtures.seed(app.container)
         compose.setContent {
             val data by app.container.data.collectAsStateWithLifecycle()
