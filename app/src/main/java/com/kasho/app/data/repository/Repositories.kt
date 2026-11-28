@@ -9,6 +9,8 @@ import com.kasho.app.data.db.entity.CategoryEntity
 import com.kasho.app.data.db.entity.CategoryType
 import com.kasho.app.data.db.entity.DebtEntity
 import com.kasho.app.data.db.entity.DebtPaymentEntity
+import com.kasho.app.data.db.entity.DebtProductEntity
+import com.kasho.app.domain.DebtMath
 import com.kasho.app.data.db.entity.ExchangeRateEntity
 import com.kasho.app.data.db.entity.SavingsGoalEntity
 import com.kasho.app.data.db.entity.TransactionEntity
@@ -219,6 +221,9 @@ class TransactionRepository(
         rates.current().convert(amount, from, to) ?: throw KashoError.MissingRate(if (rates.current().has(from)) to else from)
 }
 
+/** A product line as entered by the user (before it belongs to a saved debt). */
+data class ProductInput(val name: String, val quantityMilli: Long, val unitPriceMinor: Long)
+
 class DebtRepository(
     private val db: KashoDatabase,
     private val rates: RateRepository,
@@ -227,35 +232,107 @@ class DebtRepository(
     private val dao = db.debtDao()
     val debts: Flow<List<DebtEntity>> = dao.observeAll()
     val payments: Flow<List<DebtPaymentEntity>> = dao.observeAllPayments()
+    val products: Flow<List<DebtProductEntity>> = dao.observeAllProducts()
 
     suspend fun get(id: Long) = dao.get(id)
     suspend fun paymentsFor(id: Long) = dao.paymentsFor(id)
+    suspend fun productsFor(id: Long) = dao.productsFor(id)
 
-    suspend fun saveDebt(debt: DebtEntity): Long = db.withTransaction {
+    /** Creates a debt from its products. The debt total is the sum of the product lines. */
+    suspend fun createDebt(debt: DebtEntity, products: List<ProductInput>): Long = db.withTransaction {
         if (debt.personName.isBlank()) throw KashoError.NameRequired
-        if (debt.originalAmountMinor <= 0) throw KashoError.AmountRequired
-        val existing = if (debt.id != 0L) dao.get(debt.id) ?: throw KashoError.NotFound else null
-        if (existing != null && dao.paidTotal(debt.id) > debt.originalAmountMinor) throw KashoError.OriginalBelowPaid
-        val walletAmount = debt.walletId?.let { wid ->
-            val wallet = db.walletDao().get(wid) ?: throw KashoError.WalletRequired
-            if (existing != null && existing.walletId == wid && existing.currency == debt.currency &&
-                existing.originalAmountMinor == debt.originalAmountMinor && existing.walletAmountMinor != null
-            ) {
-                existing.walletAmountMinor
-            } else {
-                convertOrThrow(debt.originalAmountMinor, debt.currency, wallet.currency)
-            }
-        }
+        if (products.isEmpty()) throw KashoError.ProductRequired
+        val lines = products.map { validate(it, debt.currency) }
+        val total = lines.fold(0L) { acc, l -> Math.addExact(acc, l.second) }
+        if (total <= 0) throw KashoError.AmountRequired
         val now = clock.now()
-        val entity = debt.copy(
-            personName = debt.personName.trim(),
-            phone = debt.phone?.trim()?.ifBlank { null },
-            note = debt.note?.trim()?.ifBlank { null },
-            walletAmountMinor = walletAmount,
-            createdAt = existing?.createdAt ?: now,
-            updatedAt = now,
+        val id = dao.insert(
+            clean(debt).copy(
+                id = 0,
+                originalAmountMinor = total,
+                walletAmountMinor = walletAmountFor(debt.walletId, total, debt.currency),
+                createdAt = now,
+                updatedAt = now,
+            ),
         )
-        if (existing == null) dao.insert(entity) else { dao.update(entity); debt.id }
+        lines.forEachIndexed { i, (p, lineTotal) ->
+            dao.insertProduct(
+                DebtProductEntity(
+                    debtId = id, productName = p.name.trim(), quantityMilli = p.quantityMilli,
+                    unitPriceMinor = p.unitPriceMinor, totalPriceMinor = lineTotal, sortOrder = i, createdAt = now,
+                ),
+            )
+        }
+        id
+    }
+
+    /** Edits the debt details (person, side, dates, wallet, currency, note). Products are edited separately. */
+    suspend fun updateDebtInfo(debt: DebtEntity) = db.withTransaction {
+        if (debt.personName.isBlank()) throw KashoError.NameRequired
+        val existing = dao.get(debt.id) ?: throw KashoError.NotFound
+        val total = dao.productsTotal(debt.id)
+        val walletAmount = if (existing.walletId == debt.walletId && existing.currency == debt.currency &&
+            existing.originalAmountMinor == total && existing.walletAmountMinor != null
+        ) {
+            existing.walletAmountMinor
+        } else {
+            walletAmountFor(debt.walletId, total, debt.currency)
+        }
+        dao.update(
+            clean(debt).copy(
+                originalAmountMinor = total,
+                walletAmountMinor = walletAmount,
+                createdAt = existing.createdAt,
+                updatedAt = clock.now(),
+            ),
+        )
+    }
+
+    suspend fun addProduct(debtId: Long, input: ProductInput): Long = db.withTransaction {
+        val debt = dao.get(debtId) ?: throw KashoError.NotFound
+        val (p, lineTotal) = validate(input, debt.currency)
+        val id = dao.insertProduct(
+            DebtProductEntity(
+                debtId = debtId, productName = p.name.trim(), quantityMilli = p.quantityMilli,
+                unitPriceMinor = p.unitPriceMinor, totalPriceMinor = lineTotal,
+                sortOrder = dao.maxProductOrder(debtId) + 1, createdAt = clock.now(),
+            ),
+        )
+        recalculate(debt)
+        id
+    }
+
+    suspend fun updateProduct(productId: Long, input: ProductInput) = db.withTransaction {
+        val product = dao.getProduct(productId) ?: throw KashoError.NotFound
+        val debt = dao.get(product.debtId) ?: throw KashoError.NotFound
+        val (p, lineTotal) = validate(input, debt.currency)
+        dao.updateProduct(
+            product.copy(productName = p.name.trim(), quantityMilli = p.quantityMilli, unitPriceMinor = p.unitPriceMinor, totalPriceMinor = lineTotal),
+        )
+        recalculate(debt)
+    }
+
+    /** Deletes one product. A debt keeps at least one product: delete the debt instead. */
+    suspend fun deleteProduct(productId: Long) = db.withTransaction {
+        val product = dao.getProduct(productId) ?: throw KashoError.NotFound
+        val debt = dao.get(product.debtId) ?: throw KashoError.NotFound
+        if (dao.productsFor(debt.id).size <= 1) throw KashoError.LastProduct
+        dao.deleteProduct(productId)
+        recalculate(debt)
+    }
+
+    /** Re-derives the debt total from its products; the total may never fall below what was paid. */
+    private suspend fun recalculate(debt: DebtEntity) {
+        val total = dao.productsTotal(debt.id)
+        if (total <= 0) throw KashoError.AmountRequired
+        if (total < dao.paidTotal(debt.id)) throw KashoError.OriginalBelowPaid
+        dao.update(
+            debt.copy(
+                originalAmountMinor = total,
+                walletAmountMinor = walletAmountFor(debt.walletId, total, debt.currency),
+                updatedAt = clock.now(),
+            ),
+        )
     }
 
     /** Records a partial (or full) payment. Rejects payments larger than the remaining amount. */
@@ -266,22 +343,29 @@ class DebtRepository(
             val remaining = debt.originalAmountMinor - dao.paidTotal(debtId)
             if (remaining <= 0) throw KashoError.DebtSettled
             if (amountMinor > remaining) throw KashoError.PaymentExceedsRemaining
-            val walletAmount = walletId?.let { wid ->
-                val wallet = db.walletDao().get(wid) ?: throw KashoError.WalletRequired
-                convertOrThrow(amountMinor, debt.currency, wallet.currency)
-            }
             dao.insertPayment(
                 DebtPaymentEntity(
                     debtId = debtId,
                     amountMinor = amountMinor,
                     walletId = walletId,
-                    walletAmountMinor = walletAmount,
+                    walletAmountMinor = walletAmountFor(walletId, amountMinor, debt.currency),
                     date = date,
                     note = note?.trim()?.ifBlank { null },
                     createdAt = clock.now(),
                 ),
             )
         }
+
+    /** Edits a payment; the new amount may use what this payment already covered. */
+    suspend fun updatePayment(paymentId: Long, amountMinor: Long, date: Long, note: String?) = db.withTransaction {
+        if (amountMinor <= 0) throw KashoError.AmountRequired
+        val p = dao.getPayment(paymentId) ?: throw KashoError.NotFound
+        val debt = dao.get(p.debtId) ?: throw KashoError.NotFound
+        val available = debt.originalAmountMinor - dao.paidTotal(debt.id) + p.amountMinor
+        if (amountMinor > available) throw KashoError.PaymentExceedsRemaining
+        val walletAmount = if (amountMinor == p.amountMinor) p.walletAmountMinor else walletAmountFor(p.walletId, amountMinor, debt.currency)
+        dao.updatePayment(paymentId, amountMinor, walletAmount, date, note?.trim()?.ifBlank { null })
+    }
 
     /** Pays the full remaining amount. */
     suspend fun settle(debtId: Long, walletId: Long?, date: Long): Long = db.withTransaction {
@@ -293,12 +377,33 @@ class DebtRepository(
 
     suspend fun deletePayment(id: Long) = dao.deletePayment(id)
 
-    /** Deletes a debt and (by cascade) all its payments. */
+    /** Deletes a debt and (by cascade) all its products and payments. */
     suspend fun deleteDebt(id: Long) = dao.delete(id)
 
-    private suspend fun convertOrThrow(amount: Long, from: CurrencyCode, to: CurrencyCode): Long {
+    private fun clean(d: DebtEntity) = d.copy(
+        personName = d.personName.trim(),
+        phone = d.phone?.trim()?.ifBlank { null },
+        note = d.note?.trim()?.ifBlank { null },
+    )
+
+    private fun validate(p: ProductInput, currency: CurrencyCode): Pair<ProductInput, Long> {
+        if (p.name.isBlank()) throw KashoError.NameRequired
+        if (p.quantityMilli <= 0) throw KashoError.QuantityRequired
+        if (p.unitPriceMinor <= 0) throw KashoError.AmountRequired
+        val total = try {
+            DebtMath.lineTotal(p.quantityMilli, p.unitPriceMinor, currency)
+        } catch (e: ArithmeticException) {
+            throw KashoError.Overflow
+        }
+        if (total <= 0) throw KashoError.AmountRequired
+        return p to total
+    }
+
+    private suspend fun walletAmountFor(walletId: Long?, amount: Long, currency: CurrencyCode): Long? {
+        if (walletId == null) return null
+        val wallet = db.walletDao().get(walletId) ?: throw KashoError.WalletRequired
         val r = rates.current()
-        return r.convert(amount, from, to) ?: throw KashoError.MissingRate(if (r.has(from)) to else from)
+        return r.convert(amount, currency, wallet.currency) ?: throw KashoError.MissingRate(if (r.has(currency)) wallet.currency else currency)
     }
 }
 

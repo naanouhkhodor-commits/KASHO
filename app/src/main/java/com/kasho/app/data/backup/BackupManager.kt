@@ -7,6 +7,7 @@ import com.kasho.app.data.db.entity.BudgetEntity
 import com.kasho.app.data.db.entity.CategoryEntity
 import com.kasho.app.data.db.entity.DebtEntity
 import com.kasho.app.data.db.entity.DebtPaymentEntity
+import com.kasho.app.data.db.entity.DebtProductEntity
 import com.kasho.app.data.db.entity.ExchangeRateEntity
 import com.kasho.app.data.db.entity.SavingsGoalEntity
 import com.kasho.app.data.db.entity.TransactionEntity
@@ -33,10 +34,12 @@ data class BackupPayload(
     val budgets: List<BudgetEntity>,
     val goals: List<SavingsGoalEntity>,
     val rates: List<ExchangeRateEntity>,
+    /** Added in format 2. Older backups have none: one line per debt is rebuilt on restore. */
+    val products: List<DebtProductEntity> = emptyList(),
 ) {
     companion object {
         const val APP_ID = "KASHO"
-        const val FORMAT_VERSION = 1
+        const val FORMAT_VERSION = 2
     }
 }
 
@@ -73,6 +76,7 @@ class BackupManager(
                 budgets = db.budgetDao().getAll(),
                 goals = db.goalDao().getAll(),
                 rates = db.rateDao().getAll(),
+                products = db.debtDao().getAllProducts(),
             )
         }
     }
@@ -118,6 +122,9 @@ class BackupManager(
             throw InvalidBackupException("Broken category reference")
         }
         if (p.payments.any { it.debtId !in debtIds }) throw InvalidBackupException("Broken debt reference")
+        if (p.products.any { it.debtId !in debtIds || it.quantityMilli <= 0 || it.totalPriceMinor < 0 }) {
+            throw InvalidBackupException("Broken product")
+        }
         if (p.transactions.any { it.amountMinor < 0 } || p.debts.any { it.originalAmountMinor <= 0 }) {
             throw InvalidBackupException("Invalid amounts")
         }
@@ -127,6 +134,7 @@ class BackupManager(
     suspend fun restore(p: BackupPayload) {
         validate(p)
         db.withTransaction {
+            db.debtDao().clearProducts()
             db.debtDao().clearPayments()
             db.debtDao().clear()
             db.transactionDao().clear()
@@ -141,6 +149,17 @@ class BackupManager(
             db.transactionDao().insertAll(p.transactions)
             db.debtDao().insertAll(p.debts)
             db.debtDao().insertAllPayments(p.payments)
+            db.debtDao().insertAllProducts(p.products)
+            // Backups made before products existed: keep each debt's amount as one line.
+            val withProducts = p.products.map { it.debtId }.toSet()
+            db.debtDao().insertAllProducts(
+                p.debts.filter { it.id !in withProducts }.map { d ->
+                    DebtProductEntity(
+                        debtId = d.id, productName = "", quantityMilli = 1000,
+                        unitPriceMinor = d.originalAmountMinor, totalPriceMinor = d.originalAmountMinor, createdAt = d.createdAt,
+                    )
+                },
+            )
             db.budgetDao().insertAll(p.budgets)
             db.goalDao().insertAll(p.goals)
             db.rateDao().upsertAll(p.rates)

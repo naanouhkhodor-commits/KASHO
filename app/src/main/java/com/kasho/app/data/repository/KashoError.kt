@@ -17,4 +17,7 @@ sealed class KashoError : Exception() {
     data object DefaultCategory : KashoError()
     data object NotFound : KashoError()
     data object Overflow : KashoError()
+    data object ProductRequired : KashoError()
+    data object QuantityRequired : KashoError()
+    data object LastProduct : KashoError()
 }

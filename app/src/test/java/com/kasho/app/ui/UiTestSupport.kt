@@ -9,6 +9,7 @@ import com.kasho.app.data.db.entity.DebtEntity
 import com.kasho.app.data.db.entity.SavingsGoalEntity
 import com.kasho.app.data.db.entity.TransactionType
 import com.kasho.app.data.db.entity.WalletEntity
+import com.kasho.app.data.repository.ProductInput
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -50,20 +51,26 @@ object UiFixtures {
             }
         }
         c.transactions.saveTransfer(0, bank, cash, 20_000, null, Dates.toEpochMillis(today), null, if (arabic) "تحويل" else "Transfer")
-        val loan = c.debts.saveDebt(
-            DebtEntity(direction = DebtDirection.OWED_TO_ME, personName = if (arabic) "أحمد" else "Ahmad", phone = "+961 70 123 456", originalAmountMinor = 50_000,
+        val loan = c.debts.createDebt(
+            DebtEntity(direction = DebtDirection.OWED_TO_ME, personName = if (arabic) "أحمد" else "Ahmad", phone = "+961 70 123 456", originalAmountMinor = 0,
                 currency = CurrencyCode.USD, walletId = cash, date = Dates.toEpochMillis(today.minusDays(40)), dueDate = Dates.toEpochMillis(today.plusDays(10)), createdAt = 0, updatedAt = 0),
+            listOf(
+                ProductInput(if (arabic) "هاتف" else "Phone", 1000, 40_000),
+                ProductInput(if (arabic) "سماعات" else "Headphones", 2000, 2_500),
+                ProductInput(if (arabic) "شاحن" else "Charger", 1000, 5_000),
+            ),
         )
         c.debts.addPayment(loan, 20_000, cash, Dates.toEpochMillis(today.minusDays(5)), null)
-        c.debts.saveDebt(
-            DebtEntity(direction = DebtDirection.I_OWE, personName = if (arabic) "سامي" else "Sami", originalAmountMinor = 30_000,
+        c.debts.createDebt(
+            DebtEntity(direction = DebtDirection.I_OWE, personName = if (arabic) "سامي" else "Sami", originalAmountMinor = 0,
                 currency = CurrencyCode.USD, walletId = null, date = Dates.toEpochMillis(today.minusDays(60)), dueDate = Dates.toEpochMillis(today.minusDays(2)), createdAt = 0, updatedAt = 0),
+            listOf(ProductInput(if (arabic) "قرض" else "Loan", 1000, 30_000)),
         )
         c.budgets.setBudget(null, 220_000, CurrencyCode.USD)
         c.budgets.setBudget(cat("food"), 45_000, CurrencyCode.USD)
         c.budgets.setBudget(cat("transport"), 15_000, CurrencyCode.USD)
         val g = c.goals.save(SavingsGoalEntity(name = if (arabic) "سيارة جديدة" else "New car", targetMinor = 1_500_000, currency = CurrencyCode.USD, targetDate = Dates.toEpochMillis(today.plusMonths(14)), createdAt = 0))
         c.goals.contribute(g, 640_000)
-        c.data.filterNotNull().first { it.settings.onboardingDone && it.debts.size == 2 && it.goals.isNotEmpty() }
+        c.data.filterNotNull().first { it.settings.onboardingDone && it.debts.size == 2 && it.goals.isNotEmpty() && it.products.size == 4 }
     }
 }

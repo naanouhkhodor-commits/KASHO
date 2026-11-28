@@ -76,6 +76,9 @@ object Labels {
         is KashoError.DefaultCategory -> context.getString(R.string.err_default_category)
         is KashoError.NotFound -> context.getString(R.string.err_not_found)
         is KashoError.Overflow -> context.getString(R.string.err_amount)
+        is KashoError.ProductRequired -> context.getString(R.string.err_product_required)
+        is KashoError.QuantityRequired -> context.getString(R.string.err_quantity)
+        is KashoError.LastProduct -> context.getString(R.string.err_last_product)
         is BackupCrypto.WrongPasswordException -> context.getString(R.string.err_wrong_password)
         is InvalidBackupException -> context.getString(R.string.err_invalid_backup)
         is UpdateVerificationException -> when (e.reason) {

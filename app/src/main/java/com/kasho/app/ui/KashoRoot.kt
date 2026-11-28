@@ -1,6 +1,9 @@
 package com.kasho.app.ui
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import com.kasho.app.ui.components.LocalHaptics
+import com.kasho.app.ui.components.rememberKashoHaptics
 import androidx.compose.runtime.remember
 import com.kasho.app.data.repository.FinanceData
 import com.kasho.app.ui.navigation.KashoNavHost
@@ -12,6 +15,9 @@ fun KashoRoot(data: FinanceData?, pendingDestination: String?, onDestinationHand
     // Decide the start destination once, so finishing onboarding doesn't rebuild the graph.
     val startOnboarding = remember { !data.settings.onboardingDone || data.wallets.isEmpty() }
     KashoTheme(mode = data.settings.themeMode) {
-        KashoNavHost(startOnboarding, pendingDestination, onDestinationHandled)
+        val haptics = rememberKashoHaptics(data.settings.haptics)
+        CompositionLocalProvider(LocalHaptics provides haptics) {
+            KashoNavHost(startOnboarding, pendingDestination, onDestinationHandled)
+        }
     }
 }

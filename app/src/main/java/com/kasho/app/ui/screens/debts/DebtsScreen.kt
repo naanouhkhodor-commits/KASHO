@@ -1,6 +1,6 @@
 package com.kasho.app.ui.screens.debts
 
-import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -15,165 +15,266 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Sort
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Handshake
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavHostController
 import com.kasho.app.R
-import com.kasho.app.core.money.MoneyFormatter
 import com.kasho.app.core.util.Dates
 import com.kasho.app.data.db.entity.DebtDirection
 import com.kasho.app.data.db.entity.DebtEntity
 import com.kasho.app.data.repository.FinanceData
+import com.kasho.app.domain.DebtMath
 import com.kasho.app.domain.FinanceCalculator
 import com.kasho.app.ui.components.AmountText
 import com.kasho.app.ui.components.EmptyState
-import com.kasho.app.ui.components.GlassCard
-import com.kasho.app.ui.components.KashoBackground
 import com.kasho.app.ui.components.KashoProgress
 import com.kasho.app.ui.components.KashoTopBar
 import com.kasho.app.ui.components.Labels
+import com.kasho.app.ui.components.LocalHaptics
 import com.kasho.app.ui.components.PillTabs
 import com.kasho.app.ui.components.SelectChip
 import com.kasho.app.ui.navigation.Routes
 import com.kasho.app.ui.navigation.appContainer
 import com.kasho.app.ui.theme.Kasho
 
+enum class DebtFilter { OPEN, SETTLED, ALL }
+enum class DebtSort { NEWEST, OLDEST, AMOUNT, REMAINING }
+
 @Composable
 fun DebtsScreen(nav: NavHostController) {
     val data by appContainer().data.collectAsStateWithLifecycle()
     val d = data ?: return
+    val haptics = LocalHaptics.current
     var side by rememberSaveable { mutableIntStateOf(0) }
-    var showSettled by rememberSaveable { mutableStateOf(false) }
+    var filter by rememberSaveable { mutableStateOf(DebtFilter.OPEN) }
+    var sort by rememberSaveable { mutableStateOf(DebtSort.NEWEST) }
+    var query by rememberSaveable { mutableStateOf("") }
+    var sortMenu by remember { mutableStateOf(false) }
     val direction = if (side == 0) DebtDirection.OWED_TO_ME else DebtDirection.I_OWE
     val now = System.currentTimeMillis()
-    val all = d.debts.filter { it.direction == direction }
-    val list = all.filter { (d.remaining(it) == 0L) == showSettled }
-        .sortedWith(compareBy<DebtEntity> { it.dueDate ?: Long.MAX_VALUE }.thenByDescending { it.date })
-    val totals = FinanceCalculator.debtTotals(all, d.payments, d.base, d.rates, now)
-    val total = if (direction == DebtDirection.OWED_TO_ME) totals.owedToMe else totals.iOwe
+
+    val sideDebts = d.debts.filter { it.direction == direction }
+    val totals = FinanceCalculator.debtTotals(sideDebts, d.payments, d.base, d.rates, now)
+    val q = query.trim().lowercase()
+    val list = sideDebts
+        .filter { debt ->
+            val settled = d.debtSummary(debt).isSettled
+            when (filter) {
+                DebtFilter.OPEN -> !settled
+                DebtFilter.SETTLED -> settled
+                DebtFilter.ALL -> true
+            }
+        }
+        .filter { q.isEmpty() || it.personName.lowercase().contains(q) }
+        .let { l ->
+            when (sort) {
+                DebtSort.NEWEST -> l.sortedWith(compareByDescending<DebtEntity> { it.date }.thenByDescending { it.id })
+                DebtSort.OLDEST -> l.sortedWith(compareBy<DebtEntity> { it.date }.thenBy { it.id })
+                DebtSort.AMOUNT -> l.sortedByDescending { d.rates.convert(it.originalAmountMinor, it.currency, d.base) ?: it.originalAmountMinor }
+                DebtSort.REMAINING -> l.sortedByDescending { d.rates.convert(d.remaining(it), it.currency, d.base) ?: d.remaining(it) }
+            }
+        }
     val accent = if (direction == DebtDirection.OWED_TO_ME) Kasho.colors.income else Kasho.colors.expense
 
-    KashoBackground {
+    DebtBackdrop {
         Column(Modifier.fillMaxSize().statusBarsPadding()) {
             KashoTopBar(stringResource(R.string.tab_debts))
             LazyColumn(
-                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 96.dp),
+                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 104.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 item {
-                    PillTabs(listOf(stringResource(R.string.owed_to_me), stringResource(R.string.i_owe)), side, { side = it })
+                    PillTabs(
+                        listOf(stringResource(R.string.owed_to_me), stringResource(R.string.i_owe)), side,
+                        { haptics.tap(); side = it },
+                    )
                 }
                 item {
-                    GlassCard(Modifier.fillMaxWidth()) {
+                    LiquidCard(Modifier.fillMaxWidth(), padding = 18.dp) {
                         Text(
                             stringResource(if (direction == DebtDirection.OWED_TO_ME) R.string.owed_to_me_explain else R.string.i_owe_explain),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
-                        Spacer(Modifier.height(10.dp))
+                        Spacer(Modifier.height(8.dp))
                         Text(stringResource(R.string.total_remaining), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        AmountText(total, d.base, style = MaterialTheme.typography.headlineMedium, color = accent, hidden = d.settings.hideBalances)
-                        Spacer(Modifier.height(6.dp))
-                        val ctx = LocalContext.current
+                        AmountText(
+                            if (direction == DebtDirection.OWED_TO_ME) totals.owedToMe else totals.iOwe, d.base,
+                            style = MaterialTheme.typography.headlineMedium, color = accent, hidden = d.settings.hideBalances,
+                        )
+                        Spacer(Modifier.height(4.dp))
+                        val res = LocalContext.current.resources
                         Text(
-                            ctx.resources.getQuantityString(R.plurals.open_debts, totals.openCount, totals.openCount) +
-                                if (totals.overdueCount > 0) " · " + ctx.resources.getQuantityString(R.plurals.overdue_count, totals.overdueCount, totals.overdueCount) else "",
+                            res.getQuantityString(R.plurals.open_debts, totals.openCount, totals.openCount) +
+                                if (totals.overdueCount > 0) " · " + res.getQuantityString(R.plurals.overdue_count, totals.overdueCount, totals.overdueCount) else "",
                             style = MaterialTheme.typography.bodySmall,
                             color = if (totals.overdueCount > 0) Kasho.colors.expense else MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
                 }
                 item {
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        SelectChip(stringResource(R.string.open), !showSettled, { showSettled = false })
-                        SelectChip(stringResource(R.string.settled), showSettled, { showSettled = true })
+                    OutlinedTextField(
+                        value = query,
+                        onValueChange = { query = it },
+                        placeholder = { Text(stringResource(R.string.search_person)) },
+                        leadingIcon = { Icon(Icons.Filled.Search, null) },
+                        trailingIcon = {
+                            if (query.isNotEmpty()) {
+                                IconButton(onClick = { query = "" }) { Icon(Icons.Filled.Close, stringResource(R.string.clear)) }
+                            }
+                        },
+                        singleLine = true,
+                        shape = RoundedCornerShape(50),
+                        colors = OutlinedTextFieldDefaults.colors(
+                            unfocusedContainerColor = Kasho.colors.glassTop,
+                            focusedContainerColor = Kasho.colors.glassTop,
+                            unfocusedBorderColor = Kasho.colors.glassBorderBottom,
+                        ),
+                        modifier = Modifier.fillMaxWidth().testTag("debt_search"),
+                    )
+                }
+                item {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Row(
+                            Modifier.weight(1f).horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            DebtFilter.entries.forEach { f ->
+                                SelectChip(
+                                    stringResource(
+                                        when (f) {
+                                            DebtFilter.OPEN -> R.string.open
+                                            DebtFilter.SETTLED -> R.string.settled
+                                            DebtFilter.ALL -> R.string.filter_all
+                                        },
+                                    ),
+                                    filter == f,
+                                    { haptics.tap(); filter = f },
+                                )
+                            }
+                        }
+                        Box {
+                            SelectChip(stringResource(sortLabel(sort)), false, { haptics.tap(); sortMenu = true }, icon = Icons.AutoMirrored.Filled.Sort)
+                            DropdownMenu(sortMenu, { sortMenu = false }) {
+                                DebtSort.entries.forEach { s ->
+                                    DropdownMenuItem(
+                                        text = { Text(stringResource(sortLabel(s)), fontWeight = if (s == sort) FontWeight.SemiBold else null) },
+                                        onClick = { haptics.tap(); sort = s; sortMenu = false },
+                                    )
+                                }
+                            }
+                        }
                     }
                 }
                 if (list.isEmpty()) {
                     item {
                         EmptyState(
                             icon = Icons.Filled.Handshake,
-                            title = stringResource(if (showSettled) R.string.no_settled_debts else R.string.no_open_debts),
-                            message = stringResource(R.string.debts_empty_message),
+                            title = stringResource(
+                                when {
+                                    q.isNotEmpty() -> R.string.no_results_title
+                                    filter == DebtFilter.SETTLED -> R.string.no_settled_debts
+                                    else -> R.string.no_open_debts
+                                },
+                            ),
+                            message = stringResource(if (q.isNotEmpty()) R.string.no_results_message else R.string.debts_empty_message),
                         )
                     }
                 } else {
-                    items(list, key = { it.id }) { debt -> DebtCard(debt, d, now) { nav.navigate(Routes.debtDetail(debt.id)) } }
+                    items(list, key = { it.id }) { debt ->
+                        DebtCard(debt, d, now) { haptics.tap(); nav.navigate(Routes.debtDetail(debt.id)) }
+                    }
                 }
             }
         }
         ExtendedFloatingActionButton(
-            onClick = { nav.navigate(Routes.debtEdit(direction = direction.name)) },
+            onClick = { haptics.tap(); nav.navigate(Routes.debtEdit(direction = direction.name)) },
             icon = { Icon(Icons.Filled.Add, null) },
             text = { Text(stringResource(R.string.add_debt)) },
             containerColor = MaterialTheme.colorScheme.primary,
             contentColor = MaterialTheme.colorScheme.onPrimary,
-            modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp),
+            shape = RoundedCornerShape(20.dp),
+            modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp).testTag("add_debt_fab"),
         )
     }
+}
+
+private fun sortLabel(s: DebtSort) = when (s) {
+    DebtSort.NEWEST -> R.string.sort_newest
+    DebtSort.OLDEST -> R.string.sort_oldest
+    DebtSort.AMOUNT -> R.string.sort_amount
+    DebtSort.REMAINING -> R.string.sort_remaining
 }
 
 @Composable
 fun DebtCard(debt: DebtEntity, d: FinanceData, now: Long, onClick: () -> Unit) {
     val context = LocalContext.current
-    val paid = d.paidByDebt[debt.id] ?: 0
-    val remaining = d.remaining(debt)
-    val overdue = remaining > 0 && debt.dueDate != null && debt.dueDate < now
-    GlassCard(Modifier.fillMaxWidth(), onClick = onClick) {
+    val summary = d.debtSummary(debt)
+    val status = DebtMath.status(summary, debt.dueDate, now)
+    val products = d.productsByDebt[debt.id].orEmpty()
+    LiquidCard(Modifier.fillMaxWidth(), onClick = onClick, padding = 16.dp) {
         Row(verticalAlignment = Alignment.CenterVertically) {
+            PersonAvatar(debt.personName, size = 42.dp)
+            Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
-                Text(debt.personName, style = MaterialTheme.typography.titleMedium)
+                Text(debt.personName, style = MaterialTheme.typography.titleMedium, maxLines = 1)
                 Text(
-                    stringResource(R.string.paid_of, MoneyFormatter.format(paid, debt.currency), MoneyFormatter.format(debt.originalAmountMinor, debt.currency)),
+                    Labels.date(context, Dates.toLocalDate(debt.date)) +
+                        if (products.isNotEmpty() && products.any { it.productName.isNotBlank() }) {
+                            " · " + context.resources.getQuantityString(R.plurals.products_count, products.size, products.size)
+                        } else {
+                            ""
+                        },
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            Column(horizontalAlignment = Alignment.End) {
-                AmountText(remaining, debt.currency, style = MaterialTheme.typography.titleMedium, hidden = d.settings.hideBalances)
-                Text(stringResource(R.string.remaining), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
+            StatusChip(status)
         }
+        Spacer(Modifier.height(14.dp))
+        DebtFigures(summary, debt.currency, hidden = d.settings.hideBalances)
         Spacer(Modifier.height(10.dp))
-        KashoProgress(
-            if (debt.originalAmountMinor > 0) paid.toFloat() / debt.originalAmountMinor else 0f,
-            color = if (remaining == 0L) Kasho.colors.income else MaterialTheme.colorScheme.primary,
-            height = 6,
-        )
-        if (debt.dueDate != null && remaining > 0) {
-            Spacer(Modifier.height(10.dp))
-            Box(
-                Modifier
-                    .background(
-                        (if (overdue) Kasho.colors.expense else MaterialTheme.colorScheme.primary).copy(alpha = 0.12f),
-                        RoundedCornerShape(50),
-                    )
-                    .padding(horizontal = 10.dp, vertical = 4.dp),
-            ) {
-                Text(
-                    stringResource(if (overdue) R.string.overdue_since else R.string.due_on, Labels.date(context, Dates.toLocalDate(debt.dueDate))),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = if (overdue) Kasho.colors.expense else MaterialTheme.colorScheme.primary,
-                )
-            }
+        KashoProgress(summary.fraction, color = if (summary.isSettled) Kasho.colors.income else MaterialTheme.colorScheme.primary, height = 5)
+        if (debt.dueDate != null && !summary.isSettled) {
+            Spacer(Modifier.height(8.dp))
+            Text(
+                stringResource(
+                    if (status == DebtMath.Status.OVERDUE) R.string.overdue_since else R.string.due_on,
+                    Labels.date(context, Dates.toLocalDate(debt.dueDate)),
+                ),
+                style = MaterialTheme.typography.labelMedium,
+                color = if (status == DebtMath.Status.OVERDUE) Kasho.colors.expense else MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
     }
 }
@@ -183,9 +284,10 @@ fun DebtCard(debt: DebtEntity, d: FinanceData, now: Long, onClick: () -> Unit) {
 fun PaymentPickerScreen(nav: NavHostController) {
     val data by appContainer().data.collectAsStateWithLifecycle()
     val d = data ?: return
+    val haptics = LocalHaptics.current
     val open = d.debts.filter { d.remaining(it) > 0 }
     val now = System.currentTimeMillis()
-    KashoBackground {
+    DebtBackdrop {
         Column(Modifier.fillMaxSize().statusBarsPadding()) {
             KashoTopBar(stringResource(R.string.record_payment), onBack = { nav.popBackStack() })
             if (open.isEmpty()) {
@@ -197,10 +299,7 @@ fun PaymentPickerScreen(nav: NavHostController) {
                     onAction = { nav.navigate(Routes.debtEdit()) { popUpTo(Routes.PAY_PICKER) { inclusive = true } } },
                 )
             } else {
-                LazyColumn(
-                    contentPadding = PaddingValues(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
+                LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     item {
                         Text(stringResource(R.string.choose_debt), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
@@ -208,14 +307,11 @@ fun PaymentPickerScreen(nav: NavHostController) {
                         val group = open.filter { it.direction == dir }
                         if (group.isNotEmpty()) {
                             item {
-                                Text(
-                                    stringResource(if (dir == DebtDirection.OWED_TO_ME) R.string.owed_to_me else R.string.i_owe),
-                                    style = MaterialTheme.typography.titleSmall,
-                                    modifier = Modifier.padding(top = 4.dp),
-                                )
+                                SectionTitle(stringResource(if (dir == DebtDirection.OWED_TO_ME) R.string.owed_to_me else R.string.i_owe))
                             }
                             items(group, key = { it.id }) { debt ->
                                 DebtCard(debt, d, now) {
+                                    haptics.tap()
                                     nav.navigate(Routes.debtDetail(debt.id, pay = true)) { popUpTo(Routes.PAY_PICKER) { inclusive = true } }
                                 }
                             }
