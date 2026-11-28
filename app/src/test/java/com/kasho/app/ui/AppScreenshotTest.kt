@@ -32,6 +32,7 @@ class AppScreenshotTest {
 
     private fun launch(seed: Boolean = true, arabic: Boolean = false) {
         val app = ApplicationProvider.getApplicationContext<KashoApp>()
+        UiFixtures.reset(app.container)
         if (seed) UiFixtures.seed(app.container, arabic)
         compose.setContent {
             val data by app.container.data.collectAsStateWithLifecycle()
