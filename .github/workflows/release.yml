@@ -57,8 +57,27 @@ jobs:
         env:
           KEYSTORE_B64: ${{ secrets.KASHO_KEYSTORE_BASE64 }}
         run: |
-          echo "$KEYSTORE_B64" | base64 --decode > "$RUNNER_TEMP/kasho-release.jks"
+          # Tolerate whitespace/newlines added when pasting the secret.
+          echo "$KEYSTORE_B64" | tr -d ' \r\n\t' | base64 --decode > "$RUNNER_TEMP/kasho-release.jks"
           echo "KASHO_KEYSTORE_PATH=$RUNNER_TEMP/kasho-release.jks" >> "$GITHUB_ENV"
+
+      - name: Validate signing key
+        env:
+          STORE_PW: ${{ secrets.KASHO_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KASHO_KEY_ALIAS }}
+        run: |
+          # Prints only non-sensitive facts so a wrong secret can be identified.
+          KS="$RUNNER_TEMP/kasho-release.jks"
+          PW="$(printf '%s' "$STORE_PW" | tr -d '\r\n' | sed 's/^[[:space:]]*//;s/[[:space:]]*$//')"
+          ALIAS="$(printf '%s' "$KEY_ALIAS" | tr -d '\r\n' | sed 's/^[[:space:]]*//;s/[[:space:]]*$//')"
+          echo "keystore bytes: $(stat -c %s "$KS")  sha256 prefix: $(sha256sum "$KS" | cut -c1-12)"
+          echo "password length: ${#PW}  alias length: ${#ALIAS}"
+          if ! keytool -list -keystore "$KS" -storetype PKCS12 -storepass "$PW" -alias "$ALIAS" >/dev/null 2>"$RUNNER_TEMP/keytool.err"; then
+            sed 's/^/keytool: /' "$RUNNER_TEMP/keytool.err"
+            echo "::error::KASHO_KEYSTORE_PASSWORD / KASHO_KEY_ALIAS do not open the keystore decoded from KASHO_KEYSTORE_BASE64."
+            exit 1
+          fi
+          echo "Signing key OK"
 
       - uses: actions/setup-java@v4
         with:
