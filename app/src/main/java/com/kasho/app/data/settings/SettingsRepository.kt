@@ -1,0 +1,80 @@
+package com.kasho.app.data.settings
+
+import android.content.Context
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.longPreferencesKey
+import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.preferencesDataStore
+import com.kasho.app.core.money.CurrencyCode
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
+
+private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(name = "kasho_settings")
+
+enum class ThemeMode { SYSTEM, LIGHT, DARK }
+
+data class AppSettings(
+    val onboardingDone: Boolean = false,
+    val baseCurrency: CurrencyCode = CurrencyCode.USD,
+    val themeMode: ThemeMode = ThemeMode.SYSTEM,
+    val hideBalances: Boolean = false,
+    val debtReminders: Boolean = true,
+    val autoUpdateCheck: Boolean = true,
+    val lastUpdateCheck: Long = 0,
+    val skippedVersion: String? = null,
+    val defaultWalletId: Long? = null,
+)
+
+class SettingsRepository(private val context: Context) {
+
+    private object Keys {
+        val onboarding = booleanPreferencesKey("onboarding_done")
+        val base = stringPreferencesKey("base_currency")
+        val theme = stringPreferencesKey("theme_mode")
+        val hide = booleanPreferencesKey("hide_balances")
+        val reminders = booleanPreferencesKey("debt_reminders")
+        val autoUpdate = booleanPreferencesKey("auto_update_check")
+        val lastCheck = longPreferencesKey("last_update_check")
+        val skipped = stringPreferencesKey("skipped_version")
+        val defaultWallet = longPreferencesKey("default_wallet")
+    }
+
+    val settings: Flow<AppSettings> = context.dataStore.data.map { p ->
+        AppSettings(
+            onboardingDone = p[Keys.onboarding] ?: false,
+            baseCurrency = CurrencyCode.fromCode(p[Keys.base]) ?: CurrencyCode.USD,
+            themeMode = p[Keys.theme]?.let { runCatching { ThemeMode.valueOf(it) }.getOrNull() } ?: ThemeMode.SYSTEM,
+            hideBalances = p[Keys.hide] ?: false,
+            debtReminders = p[Keys.reminders] ?: true,
+            autoUpdateCheck = p[Keys.autoUpdate] ?: true,
+            lastUpdateCheck = p[Keys.lastCheck] ?: 0,
+            skippedVersion = p[Keys.skipped],
+            defaultWalletId = p[Keys.defaultWallet],
+        )
+    }
+
+    suspend fun current(): AppSettings = settings.first()
+
+    suspend fun completeOnboarding(base: CurrencyCode, defaultWalletId: Long) = context.dataStore.edit {
+        it[Keys.base] = base.name
+        it[Keys.defaultWallet] = defaultWalletId
+        it[Keys.onboarding] = true
+    }
+
+    suspend fun setBaseCurrency(c: CurrencyCode) = context.dataStore.edit { it[Keys.base] = c.name }
+    suspend fun setThemeMode(m: ThemeMode) = context.dataStore.edit { it[Keys.theme] = m.name }
+    suspend fun setHideBalances(v: Boolean) = context.dataStore.edit { it[Keys.hide] = v }
+    suspend fun setDebtReminders(v: Boolean) = context.dataStore.edit { it[Keys.reminders] = v }
+    suspend fun setAutoUpdateCheck(v: Boolean) = context.dataStore.edit { it[Keys.autoUpdate] = v }
+    suspend fun setLastUpdateCheck(v: Long) = context.dataStore.edit { it[Keys.lastCheck] = v }
+    suspend fun setDefaultWallet(id: Long) = context.dataStore.edit { it[Keys.defaultWallet] = id }
+    suspend fun resetAll() = context.dataStore.edit { it.clear() }
+
+    suspend fun setSkippedVersion(v: String?) = context.dataStore.edit {
+        if (v == null) it.remove(Keys.skipped) else it[Keys.skipped] = v
+    }
+}
