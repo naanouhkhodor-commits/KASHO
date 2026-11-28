@@ -1,5 +1,8 @@
 package com.kasho.app.ui.screens.debts
 
+import com.kasho.app.ui.glass.*
+import com.kasho.app.ui.components.KashoBackground
+
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.layout.Arrangement
@@ -24,15 +27,9 @@ import androidx.compose.material.icons.filled.DeleteForever
 import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.EditNote
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -121,7 +118,7 @@ fun DebtDetailScreen(nav: NavHostController, id: Long, openPayment: Boolean) {
         }
     }
 
-    DebtBackdrop {
+    KashoBackground {
         Column(Modifier.fillMaxSize().statusBarsPadding()) {
             KashoTopBar(debt.personName, onBack = { nav.popBackStack() })
             LazyColumn(
@@ -133,19 +130,19 @@ fun DebtDetailScreen(nav: NavHostController, id: Long, openPayment: Boolean) {
 
                 // ---- Totals + payment actions ----
                 item {
-                    LiquidCard(Modifier.fillMaxWidth(), padding = 18.dp) {
+                    GlassCard(Modifier.fillMaxWidth(), padding = 18.dp) {
                         DebtFigures(summary, debt.currency, large = true)
                         Spacer(Modifier.height(12.dp))
                         KashoProgress(summary.fraction, color = if (summary.isSettled) Kasho.colors.income else MaterialTheme.colorScheme.primary)
                         if (!summary.isSettled) {
                             Spacer(Modifier.height(14.dp))
                             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                Button(
+                                GlassButton(
                                     onClick = { haptics.tap(); editingPayment = null; payForm = true },
                                     modifier = Modifier.weight(1f).heightIn(min = 52.dp).testTag("record_payment"),
                                     shape = RoundedCornerShape(16.dp),
                                 ) { Text(stringResource(R.string.record_payment), maxLines = 1) }
-                                OutlinedButton(
+                                GlassSecondaryButton(
                                     onClick = { haptics.tap(); confirm = Confirm.Settle },
                                     modifier = Modifier.weight(1f).heightIn(min = 52.dp),
                                     shape = RoundedCornerShape(16.dp),
@@ -181,7 +178,7 @@ fun DebtDetailScreen(nav: NavHostController, id: Long, openPayment: Boolean) {
                     SectionTitle(
                         stringResource(R.string.products) + " (${products.size})",
                     ) {
-                        TextButton(onClick = { haptics.tap(); editingProduct = null; productError = null; addingProduct = true }, modifier = Modifier.testTag("detail_add_product")) {
+                        GlassTextButton(onClick = { haptics.tap(); editingProduct = null; productError = null; addingProduct = true }, modifier = Modifier.testTag("detail_add_product")) {
                             Icon(Icons.Filled.Add, null)
                             Spacer(Modifier.width(4.dp))
                             Text(stringResource(R.string.add_product))
@@ -203,7 +200,7 @@ fun DebtDetailScreen(nav: NavHostController, id: Long, openPayment: Boolean) {
                     }
                 }
                 item {
-                    LiquidCard(Modifier.fillMaxWidth(), padding = 10.dp) {
+                    GlassCard(Modifier.fillMaxWidth(), padding = 10.dp) {
                         products.forEachIndexed { i, p ->
                             if (editingProduct == p.id) {
                                 ProductForm(
@@ -238,7 +235,7 @@ fun DebtDetailScreen(nav: NavHostController, id: Long, openPayment: Boolean) {
                 item {
                     SectionTitle(stringResource(R.string.payment_history) + " (${payments.size})") {
                         if (!summary.isSettled) {
-                            TextButton(onClick = { haptics.tap(); editingPayment = null; payForm = true }) {
+                            GlassTextButton(onClick = { haptics.tap(); editingPayment = null; payForm = true }) {
                                 Icon(Icons.Filled.Add, null)
                                 Spacer(Modifier.width(4.dp))
                                 Text(stringResource(R.string.record_payment))
@@ -276,11 +273,11 @@ fun DebtDetailScreen(nav: NavHostController, id: Long, openPayment: Boolean) {
                 // ---- Debt management (kept apart from product/payment actions) ----
                 item {
                     Spacer(Modifier.height(6.dp))
-                    LiquidCard(Modifier.fillMaxWidth()) {
+                    GlassCard(Modifier.fillMaxWidth()) {
                         SectionTitle(stringResource(R.string.manage_debt))
                         Spacer(Modifier.height(8.dp))
                         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            FilledTonalButton(
+                            GlassSecondaryButton(
                                 onClick = { haptics.tap(); nav.navigate(Routes.debtEdit(debt.id, debt.direction.name)) },
                                 modifier = Modifier.weight(1f).heightIn(min = 52.dp).testTag("edit_debt"),
                                 shape = RoundedCornerShape(16.dp),
@@ -289,11 +286,9 @@ fun DebtDetailScreen(nav: NavHostController, id: Long, openPayment: Boolean) {
                                 Spacer(Modifier.width(6.dp))
                                 Text(stringResource(R.string.edit_debt))
                             }
-                            Button(
-                                onClick = { haptics.warning(); confirm = Confirm.DeleteDebt },
+                            GlassDangerButton(
+                                onClick = { confirm = Confirm.DeleteDebt },
                                 modifier = Modifier.weight(1f).heightIn(min = 52.dp).testTag("delete_debt"),
-                                shape = RoundedCornerShape(16.dp),
-                                colors = ButtonDefaults.buttonColors(containerColor = Kasho.colors.expense.copy(alpha = 0.14f), contentColor = Kasho.colors.expense),
                             ) {
                                 Icon(Icons.Filled.DeleteForever, null)
                                 Spacer(Modifier.width(6.dp))
@@ -348,9 +343,9 @@ fun DebtDetailScreen(nav: NavHostController, id: Long, openPayment: Boolean) {
 private fun PersonCard(debt: DebtEntity, d: FinanceData, status: DebtMath.Status) {
     val context = LocalContext.current
     val haptics = LocalHaptics.current
-    LiquidCard(Modifier.fillMaxWidth(), padding = 18.dp) {
+    GlassCard(Modifier.fillMaxWidth(), padding = 18.dp) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            PersonAvatar(debt.personName)
+            PersonAvatar(debt.personName, modifier = Modifier.sharedElement("debt-avatar-${debt.id}"))
             Spacer(Modifier.width(14.dp))
             Column(Modifier.weight(1f)) {
                 Text(debt.personName, style = MaterialTheme.typography.titleLarge)
@@ -375,7 +370,7 @@ private fun PersonCard(debt: DebtEntity, d: FinanceData, status: DebtMath.Status
         debt.note?.let { InfoLine(stringResource(R.string.note), it) }
         debt.phone?.let { phone ->
             Spacer(Modifier.height(10.dp))
-            OutlinedButton(
+            GlassSecondaryButton(
                 onClick = {
                     haptics.tap()
                     runCatching { context.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:$phone"))) }
@@ -403,7 +398,7 @@ private fun InfoLine(label: String, value: String, color: Color? = null) {
 private fun PaymentRow(p: DebtPaymentEntity, debt: DebtEntity, d: FinanceData, onEdit: () -> Unit, onDelete: () -> Unit) {
     val context = LocalContext.current
     val haptics = LocalHaptics.current
-    LiquidCard(Modifier.fillMaxWidth(), padding = 12.dp, corner = 20.dp) {
+    GlassCard(Modifier.fillMaxWidth(), padding = 12.dp, corner = 20.dp) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f).padding(start = 4.dp)) {
                 Text(MoneyFormatter.format(p.amountMinor, debt.currency), style = MaterialTheme.typography.titleSmall, color = Kasho.colors.income)
@@ -442,7 +437,7 @@ private fun PaymentForm(
     var error by remember { mutableStateOf<String?>(null) }
     val owedToMe = debt.direction == DebtDirection.OWED_TO_ME
 
-    LiquidCard(Modifier.fillMaxWidth().testTag("payment_form"), corner = 22.dp) {
+    GlassCard(Modifier.fillMaxWidth().testTag("payment_form"), corner = 22.dp) {
         Text(
             stringResource(if (existing == null) R.string.record_payment else R.string.edit_payment),
             style = MaterialTheme.typography.titleSmall,
@@ -470,7 +465,7 @@ private fun PaymentForm(
                     style = MaterialTheme.typography.bodyMedium,
                     modifier = Modifier.weight(1f),
                 )
-                Switch(affectsWallet, { haptics.tap(); affectsWallet = it })
+                GlassSwitch(affectsWallet, { haptics.tap(); affectsWallet = it })
             }
             if (affectsWallet && d.activeWallets.size > 1) {
                 WalletPicker(d.activeWallets, walletId, { haptics.tap(); walletId = it })
@@ -481,8 +476,8 @@ private fun PaymentForm(
         error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 6.dp)) }
         Spacer(Modifier.height(10.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            TextButton(onClick = { haptics.tap(); onCancel() }, modifier = Modifier.weight(1f).heightIn(min = 48.dp)) { Text(stringResource(R.string.cancel)) }
-            Button(
+            GlassTextButton(onClick = { haptics.tap(); onCancel() }, modifier = Modifier.weight(1f).heightIn(min = 48.dp)) { Text(stringResource(R.string.cancel)) }
+            GlassButton(
                 onClick = {
                     val minor = Money.parse(amount, debt.currency)
                     when {

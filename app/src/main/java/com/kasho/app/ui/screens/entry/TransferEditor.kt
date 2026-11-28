@@ -1,5 +1,7 @@
 package com.kasho.app.ui.screens.entry
 
+import com.kasho.app.ui.glass.*
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -16,9 +18,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.SwapVert
-import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -161,7 +161,7 @@ fun TransferEditorScreen(nav: NavHostController, id: Long) {
                 stringResource(if (form.id != 0L) R.string.edit_transfer else R.string.new_transfer),
                 onBack = { nav.popBackStack() },
                 actions = {
-                    if (form.id != 0L) IconButton(onClick = { confirmDelete = true }) { Icon(Icons.Filled.Delete, stringResource(R.string.delete)) }
+                    if (form.id != 0L) GlassIconButton(onClick = { confirmDelete = true }) { Icon(Icons.Filled.Delete, stringResource(R.string.delete)) }
                 },
             )
             if (!form.loaded) return@Column
@@ -186,7 +186,7 @@ fun TransferEditorScreen(nav: NavHostController, id: Long) {
                 Text(stringResource(R.string.from_wallet), style = MaterialTheme.typography.titleSmall)
                 WalletPicker(wallets, form.fromId, vm::setFrom)
                 Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                    IconButton(onClick = vm::swap) { Icon(Icons.Filled.SwapVert, stringResource(R.string.swap)) }
+                    GlassIconButton(onClick = vm::swap) { Icon(Icons.Filled.SwapVert, stringResource(R.string.swap)) }
                 }
                 Text(stringResource(R.string.to_wallet), style = MaterialTheme.typography.titleSmall)
                 WalletPicker(wallets, form.toId, vm::setTo)
@@ -214,7 +214,7 @@ fun TransferEditorScreen(nav: NavHostController, id: Long) {
                 )
             }
             val title = stringResource(R.string.transfer)
-            Button(
+            GlassButton(
                 onClick = { vm.save(title) },
                 enabled = !form.saving,
                 modifier = Modifier.fillMaxWidth().padding(16.dp).navigationBarsPadding().height(56.dp),

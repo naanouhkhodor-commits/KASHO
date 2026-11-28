@@ -1,5 +1,7 @@
 package com.kasho.app.ui.screens.debts
 
+import com.kasho.app.ui.glass.*
+
 import android.os.Build
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
@@ -30,14 +32,9 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -73,66 +70,6 @@ import com.kasho.app.ui.theme.Palette
 
 private const val LRI = "⁦"
 private const val PDI = "⁩"
-
-/**
- * Debt-section backdrop: the app background plus soft, blurred burgundy and titanium light
- * pools. The translucent cards on top of it read as liquid glass while text stays crisp
- * (only the backdrop is blurred, never the content).
- */
-@Composable
-fun DebtBackdrop(content: @Composable BoxScope.() -> Unit) {
-    val dark = Kasho.colors.isDark
-    KashoBackground {
-        Box(
-            Modifier
-                .fillMaxSize()
-                .then(if (Build.VERSION.SDK_INT >= 31) Modifier.blur(70.dp) else Modifier),
-        ) {
-            Box(
-                Modifier.size(260.dp).offset(x = (-70).dp, y = 140.dp).background(
-                    Palette.Burgundy700.copy(alpha = if (dark) 0.35f else 0.16f), CircleShape,
-                ),
-            )
-            Box(
-                Modifier.size(300.dp).align(Alignment.CenterEnd).offset(x = 110.dp, y = 60.dp).background(
-                    (if (dark) Palette.Titanium500 else Palette.Titanium300).copy(alpha = if (dark) 0.22f else 0.55f), CircleShape,
-                ),
-            )
-            Box(
-                Modifier.size(220.dp).align(Alignment.BottomStart).offset(x = 40.dp, y = 40.dp).background(
-                    Palette.Burgundy400.copy(alpha = if (dark) 0.18f else 0.10f), CircleShape,
-                ),
-            )
-        }
-        content()
-    }
-}
-
-/** Liquid-glass card: translucent fill, top light sheen and a hairline specular border. */
-@Composable
-fun LiquidCard(
-    modifier: Modifier = Modifier,
-    onClick: (() -> Unit)? = null,
-    padding: Dp = 16.dp,
-    corner: Dp = 26.dp,
-    content: @Composable ColumnScope.() -> Unit,
-) {
-    val c = Kasho.colors
-    val shape = RoundedCornerShape(corner)
-    val sheen = Color.White.copy(alpha = if (c.isDark) 0.07f else 0.45f)
-    Column(
-        modifier
-            .clip(shape)
-            .background(Brush.verticalGradient(listOf(c.glassTop, c.glassBottom)), shape)
-            .drawBehind {
-                drawRect(Brush.verticalGradient(listOf(sheen, Color.Transparent), endY = size.height * 0.45f))
-            }
-            .border(1.dp, Brush.verticalGradient(listOf(c.glassBorderTop, c.glassBorderBottom)), shape)
-            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
-            .padding(padding),
-        content = content,
-    )
-}
 
 @Composable
 fun SectionTitle(title: String, modifier: Modifier = Modifier, trailing: @Composable (() -> Unit)? = null) {
@@ -194,14 +131,10 @@ fun productName(name: String): String = name.ifBlank { stringResource(R.string.p
 fun quantityTimesPrice(quantityMilli: Long, unitPriceMinor: Long, currency: CurrencyCode): String =
     LRI + DebtMath.formatQuantity(quantityMilli) + " × " + MoneyFormatter.format(unitPriceMinor, currency) + PDI
 
-/** Small tinted round action button (separate visual language from debt-level actions). */
+/** Small tinted round glass action (product / payment edit and delete). */
 @Composable
 fun RoundAction(icon: ImageVector, description: String, tint: Color, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    IconButton(
-        onClick = onClick,
-        modifier = modifier.size(40.dp),
-        colors = IconButtonDefaults.iconButtonColors(containerColor = tint.copy(alpha = 0.12f), contentColor = tint),
-    ) {
+    GlassIconButton(onClick = onClick, modifier = modifier, size = 40.dp, tint = tint, haptic = null) {
         Icon(icon, contentDescription = description, modifier = Modifier.size(20.dp))
     }
 }
@@ -222,8 +155,7 @@ fun ProductRow(
     Row(
         modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(18.dp))
-            .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.04f))
+            .glassSurface(RoundedCornerShape(20.dp), GlassLevel.Surface, 0.dp)
             .padding(start = 14.dp, end = 8.dp, top = 10.dp, bottom = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -270,7 +202,7 @@ fun ProductForm(
     val priceMinor = Money.parse(price, currency)
     val lineTotal = if (qtyMilli != null && priceMinor != null) runCatching { DebtMath.lineTotal(qtyMilli, priceMinor, currency) }.getOrNull() else null
 
-    LiquidCard(Modifier.fillMaxWidth().testTag("product_form"), padding = 14.dp, corner = 22.dp) {
+    GlassCard(Modifier.fillMaxWidth().testTag("product_form"), padding = 14.dp, corner = 22.dp) {
         Text(
             stringResource(if (initial == null) R.string.add_product else R.string.edit_product),
             style = MaterialTheme.typography.titleSmall,
@@ -300,10 +232,10 @@ fun ProductForm(
         }
         Spacer(Modifier.height(10.dp))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            TextButton(onClick = { haptics.tap(); onCancel() }, modifier = Modifier.weight(1f).heightIn(min = 48.dp)) {
+            GlassTextButton(onClick = { haptics.tap(); onCancel() }, modifier = Modifier.weight(1f).heightIn(min = 48.dp)) {
                 Text(stringResource(R.string.cancel))
             }
-            Button(
+            GlassButton(
                 onClick = {
                     error = when {
                         name.isBlank() -> R.string.err_product_name
@@ -338,7 +270,7 @@ fun GlassField(
     singleLine: Boolean = true,
     supporting: String? = null,
 ) {
-    OutlinedTextField(
+    GlassTextField(
         value = value,
         onValueChange = onValueChange,
         label = { Text(label, maxLines = 1) },
@@ -362,9 +294,9 @@ fun Reveal(visible: Boolean, content: @Composable () -> Unit) {
 
 /** Initial-letter avatar for the person. */
 @Composable
-fun PersonAvatar(name: String, size: Dp = 52.dp) {
+fun PersonAvatar(name: String, size: Dp = 52.dp, modifier: Modifier = Modifier) {
     Box(
-        Modifier
+        modifier
             .size(size)
             .clip(CircleShape)
             .background(Brush.linearGradient(listOf(Kasho.colors.heroStart, Kasho.colors.heroEnd)))

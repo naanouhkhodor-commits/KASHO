@@ -1,5 +1,7 @@
 package com.kasho.app.ui.screens.settings
 
+import com.kasho.app.ui.glass.*
+
 import android.Manifest
 import com.kasho.app.core.util.findActivity
 import android.os.Build
@@ -30,12 +32,10 @@ import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material.icons.filled.SystemUpdate
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material.icons.filled.Vibration
-import androidx.compose.material3.AlertDialog
+import androidx.compose.material.icons.filled.BlurOff
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -57,7 +57,6 @@ import com.kasho.app.data.settings.ThemeMode
 import com.kasho.app.notifications.Notifications
 import com.kasho.app.ui.components.ConfirmDialog
 import com.kasho.app.ui.components.CurrencyPickerDialog
-import com.kasho.app.ui.components.GlassCard
 import com.kasho.app.ui.components.KashoBackground
 import com.kasho.app.ui.components.KashoTopBar
 import com.kasho.app.ui.components.Labels
@@ -109,10 +108,16 @@ fun SettingsScreen(nav: NavHostController) {
                         onClick = { themeDialog = true },
                     )
                     ListRow(
+                        stringResource(R.string.reduce_effects),
+                        subtitle = stringResource(R.string.reduce_effects_hint),
+                        icon = Icons.Filled.BlurOff,
+                        trailing = { GlassSwitch(s.reduceEffects, { v -> scope.launch { container.settings.setReduceEffects(v) } }) },
+                    )
+                    ListRow(
                         stringResource(R.string.haptics),
                         subtitle = stringResource(R.string.haptics_hint),
                         icon = Icons.Filled.Vibration,
-                        trailing = { Switch(s.haptics, { v -> scope.launch { container.settings.setHaptics(v) } }) },
+                        trailing = { GlassSwitch(s.haptics, { v -> scope.launch { container.settings.setHaptics(v) } }) },
                     )
                     ListRow(
                         stringResource(R.string.base_currency),
@@ -134,7 +139,7 @@ fun SettingsScreen(nav: NavHostController) {
                         stringResource(R.string.hide_balances),
                         subtitle = stringResource(R.string.hide_balances_hint),
                         icon = Icons.Filled.VisibilityOff,
-                        trailing = { Switch(s.hideBalances, { v -> scope.launch { container.settings.setHideBalances(v) } }) },
+                        trailing = { GlassSwitch(s.hideBalances, { v -> scope.launch { container.settings.setHideBalances(v) } }) },
                     )
                     ListRow(stringResource(R.string.privacy), subtitle = stringResource(R.string.privacy_text), icon = Icons.Filled.Shield)
                     ListRow(
@@ -152,7 +157,7 @@ fun SettingsScreen(nav: NavHostController) {
                         subtitle = stringResource(R.string.debt_reminders_hint),
                         icon = Icons.Filled.NotificationsActive,
                         trailing = {
-                            Switch(s.debtReminders, { v ->
+                            GlassSwitch(s.debtReminders, { v ->
                                 scope.launch { container.settings.setDebtReminders(v) }
                                 if (v && Build.VERSION.SDK_INT >= 33 && !Notifications.canPost(context)) {
                                     notifPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
@@ -228,7 +233,7 @@ private fun themeLabel(m: ThemeMode) = when (m) {
 
 @Composable
 fun ChoiceDialog(title: String, options: List<Pair<String, String>>, selected: String, onDismiss: () -> Unit, onSelect: (String) -> Unit) {
-    AlertDialog(
+    GlassDialog(
         onDismissRequest = onDismiss,
         title = { Text(title) },
         text = {
@@ -244,6 +249,6 @@ fun ChoiceDialog(title: String, options: List<Pair<String, String>>, selected: S
                 }
             }
         },
-        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.close)) } },
+        confirmButton = { GlassTextButton(onClick = onDismiss) { Text(stringResource(R.string.close)) } },
     )
 }

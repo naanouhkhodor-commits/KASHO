@@ -1,8 +1,30 @@
-@file:OptIn(ExperimentalMaterial3Api::class)
+@file:OptIn(ExperimentalMaterial3Api::class, ExperimentalSharedTransitionApi::class)
 
 package com.kasho.app.ui.navigation
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.ExperimentalSharedTransitionApi
+import androidx.compose.animation.SharedTransitionLayout
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.navigation.NamedNavArgument
+import androidx.navigation.NavBackStackEntry
+import androidx.navigation.NavGraphBuilder
+import com.kasho.app.ui.glass.GlassBackdrop
+import com.kasho.app.ui.glass.GlassBottomSheet
+import com.kasho.app.ui.glass.GlassCard
+import com.kasho.app.ui.glass.GlassFab
+import com.kasho.app.ui.glass.GlassNavItem
+import com.kasho.app.ui.glass.GlassNavigationBar
+import com.kasho.app.ui.glass.LocalHazeState
+import com.kasho.app.ui.glass.LocalNavAnimatedScope
+import com.kasho.app.ui.glass.LocalSharedScope
+import dev.chrisbanes.haze.HazeState
+import dev.chrisbanes.haze.haze
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -102,7 +124,6 @@ fun KashoNavHost(startOnboarding: Boolean, pendingDestination: String?, onDestin
     val route = entry?.destination?.route
     val showBar = route in Routes.tabs
     var quickAdd by rememberSaveable { mutableStateOf(false) }
-    val haptics = com.kasho.app.ui.components.LocalHaptics.current
 
     androidx.compose.runtime.LaunchedEffect(pendingDestination, route) {
         if (pendingDestination != null && route != null && route != Routes.ONBOARDING) {
@@ -114,104 +135,99 @@ fun KashoNavHost(startOnboarding: Boolean, pendingDestination: String?, onDestin
         }
     }
 
-    Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
-        bottomBar = {
-            AnimatedVisibility(showBar, enter = slideInVertically { it } + fadeIn(), exit = slideOutVertically { it } + fadeOut()) {
-                NavigationBar(
-                    containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.97f),
-                    tonalElevation = 0.dp,
+    val hazeState = remember { HazeState() }
+    val navItems = tabs.map { GlassNavItem(it.route, stringResource(it.label), it.icon) }
+    SharedTransitionLayout {
+        CompositionLocalProvider(
+            LocalSharedScope provides this,
+            LocalHazeState provides hazeState,
+            // Default text/icon color (Scaffold used to provide it via its Surface).
+            androidx.compose.material3.LocalContentColor provides MaterialTheme.colorScheme.onBackground,
+        ) {
+            Box(Modifier.fillMaxSize()) {
+                // One lit backdrop for the whole app; its light drifts when the screen changes.
+                GlassBackdrop(lightKey = lightKeyFor(route), modifier = Modifier.haze(hazeState)) {
+                NavHost(
+                    navController = nav,
+                    startDestination = if (startOnboarding) Routes.ONBOARDING else Routes.HOME,
+                    modifier = Modifier.fillMaxSize(),
+                    enterTransition = { if (targetState.destination.route in Routes.tabs) fadeIn(tween(220)) + scaleIn(tween(220), initialScale = 0.985f) else slideInHorizontally(tween(260)) { it / 6 } + fadeIn(tween(260)) },
+                    exitTransition = { fadeOut(tween(180)) },
+                    popEnterTransition = { fadeIn(tween(220)) },
+                    popExitTransition = { if (initialState.destination.route in Routes.tabs) fadeOut(tween(180)) else slideOutHorizontally(tween(220)) { it / 6 } + fadeOut(tween(220)) },
                 ) {
-                    tabs.forEach { tab ->
-                        NavigationBarItem(
-                            selected = route == tab.route,
-                            onClick = { nav.navigateTab(tab.route) },
-                            modifier = Modifier.testTag("tab_${tab.route}"),
-                            icon = { Icon(tab.icon, contentDescription = null) },
-                            label = { Text(stringResource(tab.label), maxLines = 1) },
-                            colors = NavigationBarItemDefaults.colors(
-                                selectedIconColor = MaterialTheme.colorScheme.primary,
-                                selectedTextColor = MaterialTheme.colorScheme.primary,
-                                indicatorColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f),
-                            ),
+                    glassComposable(Routes.ONBOARDING) {
+                        OnboardingScreen(
+                            onDone = {
+                                nav.navigate(Routes.HOME) { popUpTo(Routes.ONBOARDING) { inclusive = true } }
+                            },
+                            onRestore = { nav.navigate(Routes.BACKUP) },
                         )
+                    }
+                    glassComposable(Routes.HOME) { HomeScreen(nav) }
+                    glassComposable(Routes.ACTIVITY) { ActivityScreen(nav) }
+                    glassComposable(Routes.DEBTS) { DebtsScreen(nav) }
+                    glassComposable(Routes.PLAN) { PlanScreen(nav) }
+                    glassComposable(Routes.REPORTS) { ReportsScreen(nav) }
+                    glassComposable(
+                        Routes.ENTRY,
+                        arguments = listOf(
+                            navArgument("type") { type = NavType.StringType; defaultValue = "EXPENSE" },
+                            navArgument("id") { type = NavType.LongType; defaultValue = 0L },
+                        ),
+                    ) { e ->
+                        EntryEditorScreen(nav, e.arguments?.getString("type") ?: "EXPENSE", e.arguments?.getLong("id") ?: 0L)
+                    }
+                    glassComposable(Routes.TRANSFER, arguments = listOf(navArgument("id") { type = NavType.LongType; defaultValue = 0L })) { e ->
+                        TransferEditorScreen(nav, e.arguments?.getLong("id") ?: 0L)
+                    }
+                    glassComposable(
+                        Routes.DEBT_EDIT,
+                        arguments = listOf(
+                            navArgument("id") { type = NavType.LongType; defaultValue = 0L },
+                            navArgument("direction") { type = NavType.StringType; defaultValue = "OWED_TO_ME" },
+                        ),
+                    ) { e ->
+                        DebtEditorScreen(nav, e.arguments?.getLong("id") ?: 0L, e.arguments?.getString("direction") ?: "OWED_TO_ME")
+                    }
+                    glassComposable(
+                        Routes.DEBT_DETAIL,
+                        arguments = listOf(
+                            navArgument("id") { type = NavType.LongType },
+                            navArgument("pay") { type = NavType.BoolType; defaultValue = false },
+                        ),
+                    ) { e ->
+                        DebtDetailScreen(nav, e.arguments?.getLong("id") ?: 0L, e.arguments?.getBoolean("pay") ?: false)
+                    }
+                    glassComposable(Routes.PAY_PICKER) { PaymentPickerScreen(nav) }
+                    glassComposable(Routes.SETTINGS) { SettingsScreen(nav) }
+                    glassComposable(Routes.WALLETS) { WalletsScreen(nav) }
+                    glassComposable(Routes.CATEGORIES) { CategoriesScreen(nav) }
+                    glassComposable(Routes.RATES) { RatesScreen(nav) }
+                    glassComposable(Routes.BACKUP) { BackupScreen(nav) }
+                    glassComposable(Routes.UPDATES) { UpdatesScreen(nav) }
+                    glassComposable(Routes.ABOUT) { AboutScreen(nav) }
+                }
+                }
+                AnimatedVisibility(
+                    showBar,
+                    modifier = Modifier.align(Alignment.BottomCenter),
+                    enter = slideInVertically { it } + fadeIn(),
+                    exit = slideOutVertically { it } + fadeOut(),
+                ) {
+                    GlassNavigationBar(navItems, route, onSelect = { nav.navigateTab(it) })
+                }
+                AnimatedVisibility(
+                    route == Routes.HOME || route == Routes.ACTIVITY,
+                    modifier = Modifier.align(Alignment.BottomEnd).navigationBarsPadding().padding(end = 20.dp, bottom = 104.dp),
+                    enter = scaleIn() + fadeIn(),
+                    exit = scaleOut() + fadeOut(),
+                ) {
+                    GlassFab(onClick = { quickAdd = true }, contentDescription = stringResource(R.string.quick_add)) {
+                        Icon(Icons.Filled.Add, contentDescription = null, modifier = Modifier.size(26.dp))
                     }
                 }
             }
-        },
-        floatingActionButton = {
-            if (route == Routes.HOME || route == Routes.ACTIVITY) {
-                FloatingActionButton(
-                    onClick = { haptics.tap(); quickAdd = true },
-                    containerColor = MaterialTheme.colorScheme.primary,
-                    contentColor = MaterialTheme.colorScheme.onPrimary,
-                    shape = RoundedCornerShape(20.dp),
-                ) {
-                    Icon(Icons.Filled.Add, contentDescription = stringResource(R.string.quick_add))
-                }
-            }
-        },
-    ) { padding ->
-        NavHost(
-            navController = nav,
-            startDestination = if (startOnboarding) Routes.ONBOARDING else Routes.HOME,
-            modifier = Modifier.padding(bottom = if (showBar) padding.calculateBottomPadding() else 0.dp),
-            enterTransition = { if (targetState.destination.route in Routes.tabs) fadeIn(tween(220)) else slideInHorizontally(tween(260)) { it / 6 } + fadeIn(tween(260)) },
-            exitTransition = { fadeOut(tween(180)) },
-            popEnterTransition = { fadeIn(tween(220)) },
-            popExitTransition = { if (initialState.destination.route in Routes.tabs) fadeOut(tween(180)) else slideOutHorizontally(tween(220)) { it / 6 } + fadeOut(tween(220)) },
-        ) {
-            composable(Routes.ONBOARDING) {
-                OnboardingScreen(
-                    onDone = {
-                        nav.navigate(Routes.HOME) { popUpTo(Routes.ONBOARDING) { inclusive = true } }
-                    },
-                    onRestore = { nav.navigate(Routes.BACKUP) },
-                )
-            }
-            composable(Routes.HOME) { HomeScreen(nav) }
-            composable(Routes.ACTIVITY) { ActivityScreen(nav) }
-            composable(Routes.DEBTS) { DebtsScreen(nav) }
-            composable(Routes.PLAN) { PlanScreen(nav) }
-            composable(Routes.REPORTS) { ReportsScreen(nav) }
-            composable(
-                Routes.ENTRY,
-                arguments = listOf(
-                    navArgument("type") { type = NavType.StringType; defaultValue = "EXPENSE" },
-                    navArgument("id") { type = NavType.LongType; defaultValue = 0L },
-                ),
-            ) { e ->
-                EntryEditorScreen(nav, e.arguments?.getString("type") ?: "EXPENSE", e.arguments?.getLong("id") ?: 0L)
-            }
-            composable(Routes.TRANSFER, arguments = listOf(navArgument("id") { type = NavType.LongType; defaultValue = 0L })) { e ->
-                TransferEditorScreen(nav, e.arguments?.getLong("id") ?: 0L)
-            }
-            composable(
-                Routes.DEBT_EDIT,
-                arguments = listOf(
-                    navArgument("id") { type = NavType.LongType; defaultValue = 0L },
-                    navArgument("direction") { type = NavType.StringType; defaultValue = "OWED_TO_ME" },
-                ),
-            ) { e ->
-                DebtEditorScreen(nav, e.arguments?.getLong("id") ?: 0L, e.arguments?.getString("direction") ?: "OWED_TO_ME")
-            }
-            composable(
-                Routes.DEBT_DETAIL,
-                arguments = listOf(
-                    navArgument("id") { type = NavType.LongType },
-                    navArgument("pay") { type = NavType.BoolType; defaultValue = false },
-                ),
-            ) { e ->
-                DebtDetailScreen(nav, e.arguments?.getLong("id") ?: 0L, e.arguments?.getBoolean("pay") ?: false)
-            }
-            composable(Routes.PAY_PICKER) { PaymentPickerScreen(nav) }
-            composable(Routes.SETTINGS) { SettingsScreen(nav) }
-            composable(Routes.WALLETS) { WalletsScreen(nav) }
-            composable(Routes.CATEGORIES) { CategoriesScreen(nav) }
-            composable(Routes.RATES) { RatesScreen(nav) }
-            composable(Routes.BACKUP) { BackupScreen(nav) }
-            composable(Routes.UPDATES) { UpdatesScreen(nav) }
-            composable(Routes.ABOUT) { AboutScreen(nav) }
         }
     }
 
@@ -234,11 +250,33 @@ fun NavHostController.navigateTab(route: String) {
     }
 }
 
+/** Each screen gets its own lighting so the backdrop's light drifts as you navigate. */
+private fun lightKeyFor(route: String?): Int = when {
+    route == null -> 0
+    route == Routes.HOME -> 0
+    route == Routes.ACTIVITY -> 1
+    route == Routes.DEBTS || route.startsWith("debt") || route == Routes.PAY_PICKER -> 2
+    route == Routes.PLAN -> 3
+    route == Routes.REPORTS -> 4
+    route.startsWith("settings") -> 1
+    else -> 3
+}
+
+/** NavHost destination that exposes its AnimatedVisibilityScope for shared-element transitions. */
+private fun NavGraphBuilder.glassComposable(
+    route: String,
+    arguments: List<NamedNavArgument> = emptyList(),
+    content: @Composable (NavBackStackEntry) -> Unit,
+) {
+    composable(route, arguments = arguments) { entry ->
+        CompositionLocalProvider(LocalNavAnimatedScope provides this) { content(entry) }
+    }
+}
+
 @Composable
 private fun QuickAddSheet(onDismiss: () -> Unit, onPick: (String) -> Unit) {
-    val state = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val colors = Kasho.colors
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = state, containerColor = MaterialTheme.colorScheme.surface) {
+    GlassBottomSheet(onDismissRequest = onDismiss) {
         Column(Modifier.padding(horizontal = 20.dp).padding(bottom = 24.dp).navigationBarsPadding()) {
             Text(stringResource(R.string.quick_add), style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(bottom = 12.dp))
             QuickOption(Icons.Filled.ArrowUpward, colors.expense, R.string.add_expense, R.string.add_expense_hint) { onPick(Routes.entry("EXPENSE")) }
@@ -252,12 +290,9 @@ private fun QuickAddSheet(onDismiss: () -> Unit, onPick: (String) -> Unit) {
 
 @Composable
 private fun QuickOption(icon: ImageVector, tint: androidx.compose.ui.graphics.Color, title: Int, hint: Int, onClick: () -> Unit) {
+    GlassCard(Modifier.fillMaxWidth().padding(vertical = 5.dp), onClick = onClick, padding = 12.dp, corner = 22.dp, elevation = 2.dp) {
     Row(
-        Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(18.dp))
-            .clickable(onClick = onClick)
-            .padding(vertical = 10.dp, horizontal = 6.dp),
+        Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         IconTile(icon, tint, size = 46.dp)
@@ -266,5 +301,6 @@ private fun QuickOption(icon: ImageVector, tint: androidx.compose.ui.graphics.Co
             Text(stringResource(title), style = MaterialTheme.typography.titleMedium)
             Text(stringResource(hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
+    }
     }
 }

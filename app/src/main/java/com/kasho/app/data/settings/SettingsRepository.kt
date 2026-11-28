@@ -28,6 +28,7 @@ data class AppSettings(
     val skippedVersion: String? = null,
     val defaultWalletId: Long? = null,
     val haptics: Boolean = true,
+    val reduceEffects: Boolean = false,
 )
 
 class SettingsRepository(private val context: Context) {
@@ -43,6 +44,7 @@ class SettingsRepository(private val context: Context) {
         val skipped = stringPreferencesKey("skipped_version")
         val defaultWallet = longPreferencesKey("default_wallet")
         val haptics = booleanPreferencesKey("haptics")
+        val reduceEffects = booleanPreferencesKey("reduce_effects")
     }
 
     val settings: Flow<AppSettings> = context.dataStore.data.map { p ->
@@ -57,6 +59,7 @@ class SettingsRepository(private val context: Context) {
             skippedVersion = p[Keys.skipped],
             defaultWalletId = p[Keys.defaultWallet],
             haptics = p[Keys.haptics] ?: true,
+            reduceEffects = p[Keys.reduceEffects] ?: false,
         )
     }
 
@@ -74,6 +77,7 @@ class SettingsRepository(private val context: Context) {
     suspend fun setDebtReminders(v: Boolean) = context.dataStore.edit { it[Keys.reminders] = v }
     suspend fun setAutoUpdateCheck(v: Boolean) = context.dataStore.edit { it[Keys.autoUpdate] = v }
     suspend fun setLastUpdateCheck(v: Long) = context.dataStore.edit { it[Keys.lastCheck] = v }
+    suspend fun setReduceEffects(v: Boolean) = context.dataStore.edit { it[Keys.reduceEffects] = v }
     suspend fun setHaptics(v: Boolean) = context.dataStore.edit { it[Keys.haptics] = v }
     suspend fun setDefaultWallet(id: Long) = context.dataStore.edit { it[Keys.defaultWallet] = id }
     suspend fun resetAll() = context.dataStore.edit { it.clear() }

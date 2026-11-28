@@ -4,6 +4,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performScrollToNode
@@ -106,6 +107,9 @@ class AppScreenshotTest {
         compose.onNodeWithText(name).performClick()
         compose.waitUntil(10_000) { compose.onAllNodesWithTag("record_payment").fetchSemanticsNodes().isNotEmpty() }
         shot("${prefix}_d2_detail")
+        compose.onAllNodesWithText(if (prefix.startsWith("ar")) "تسديد كامل" else "Settle in full")[0].performClick()
+        shot("${prefix}_d2b_confirm_dialog")
+        compose.onNodeWithText(if (prefix.startsWith("ar")) "إلغاء" else "Cancel").performClick(); compose.waitForIdle()
         compose.onAllNodes(androidx.compose.ui.test.hasScrollAction())[0].performScrollToNode(androidx.compose.ui.test.hasTestTag("detail_add_product"))
         shot("${prefix}_d3_detail_products")
         compose.onNodeWithTag("record_payment").let { }
@@ -130,6 +134,8 @@ class AppScreenshotTest {
         shot("${prefix}_d6_editor_products")
         compose.onAllNodes(androidx.compose.ui.test.hasScrollAction())[0].performScrollToNode(androidx.compose.ui.test.hasTestTag("debt_person"))
         shot("${prefix}_d7_editor_top")
+        compose.onAllNodesWithText(if (prefix.startsWith("ar")) "اليوم" else "Today")[0].performClick()
+        shot("${prefix}_d8_date_picker")
     }
 
     private fun backLabel(prefix: String) = if (prefix.startsWith("ar")) "رجوع" else "Back"

@@ -1,5 +1,7 @@
 package com.kasho.app.ui.screens.settings
 
+import com.kasho.app.ui.glass.*
+
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -21,16 +23,10 @@ import androidx.compose.material.icons.filled.Backup
 import androidx.compose.material.icons.filled.FileDownload
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Restore
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -52,7 +48,6 @@ import com.kasho.app.R
 import com.kasho.app.core.util.Dates
 import com.kasho.app.data.backup.BackupPayload
 import com.kasho.app.ui.components.ConfirmDialog
-import com.kasho.app.ui.components.GlassCard
 import com.kasho.app.ui.components.IconTile
 import com.kasho.app.ui.components.KashoBackground
 import com.kasho.app.ui.components.KashoTopBar
@@ -146,17 +141,17 @@ fun BackupScreen(nav: NavHostController) {
                 Text(stringResource(R.string.backup_explain), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 if (!fromOnboarding) {
                     ActionCard(Icons.Filled.Backup, stringResource(R.string.create_backup), stringResource(R.string.create_backup_hint)) {
-                        Button(onClick = { createDialog = true }, enabled = !busy, shape = RoundedCornerShape(14.dp)) { Text(stringResource(R.string.create_backup)) }
+                        GlassButton(onClick = { createDialog = true }, enabled = !busy, shape = RoundedCornerShape(14.dp)) { Text(stringResource(R.string.create_backup)) }
                     }
                 }
                 ActionCard(Icons.Filled.Restore, stringResource(R.string.restore_backup), stringResource(R.string.restore_backup_hint)) {
-                    OutlinedButton(onClick = { openLauncher.launch(arrayOf("*/*")) }, enabled = !busy, shape = RoundedCornerShape(14.dp)) {
+                    GlassSecondaryButton(onClick = { openLauncher.launch(arrayOf("*/*")) }, enabled = !busy, shape = RoundedCornerShape(14.dp)) {
                         Text(stringResource(R.string.choose_file))
                     }
                 }
                 if (!fromOnboarding) {
                     ActionCard(Icons.Filled.FileDownload, stringResource(R.string.export_csv), stringResource(R.string.export_csv_hint)) {
-                        OutlinedButton(
+                        GlassSecondaryButton(
                             onClick = { csvLauncher.launch("KASHO-all-${Dates.today()}.csv") },
                             enabled = !busy,
                             shape = RoundedCornerShape(14.dp),
@@ -236,7 +231,7 @@ private fun CreateBackupDialog(onDismiss: () -> Unit, onCreate: (CharArray?) -> 
     var error by remember { mutableStateOf<String?>(null) }
     val tooShort = stringResource(R.string.err_password_short)
     val mismatch = stringResource(R.string.err_password_mismatch)
-    AlertDialog(
+    GlassDialog(
         onDismissRequest = onDismiss,
         icon = { Icon(Icons.Filled.Lock, null) },
         title = { Text(stringResource(R.string.create_backup)) },
@@ -244,16 +239,16 @@ private fun CreateBackupDialog(onDismiss: () -> Unit, onCreate: (CharArray?) -> 
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(stringResource(R.string.protect_with_password), modifier = Modifier.weight(1f))
-                    Switch(protect, { protect = it; error = null })
+                    GlassSwitch(protect, { protect = it; error = null })
                 }
                 if (protect) {
-                    OutlinedTextField(
+                    GlassTextField(
                         pw, { pw = it; error = null }, label = { Text(stringResource(R.string.password)) }, singleLine = true,
                         visualTransformation = PasswordVisualTransformation(),
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                         shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth(),
                     )
-                    OutlinedTextField(
+                    GlassTextField(
                         pw2, { pw2 = it; error = null }, label = { Text(stringResource(R.string.confirm_password)) }, singleLine = true,
                         visualTransformation = PasswordVisualTransformation(),
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
@@ -267,7 +262,7 @@ private fun CreateBackupDialog(onDismiss: () -> Unit, onCreate: (CharArray?) -> 
             }
         },
         confirmButton = {
-            TextButton(onClick = {
+            GlassTextButton(onClick = {
                 when {
                     !protect -> { onCreate(null); onDismiss() }
                     pw.length < 6 -> error = tooShort
@@ -276,26 +271,26 @@ private fun CreateBackupDialog(onDismiss: () -> Unit, onCreate: (CharArray?) -> 
                 }
             }) { Text(stringResource(R.string.continue_label)) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
+        dismissButton = { GlassTextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
     )
 }
 
 @Composable
 private fun PasswordDialog(onDismiss: () -> Unit, onConfirm: (CharArray) -> Unit) {
     var pw by remember { mutableStateOf("") }
-    AlertDialog(
+    GlassDialog(
         onDismissRequest = onDismiss,
         icon = { Icon(Icons.Filled.Lock, null) },
         title = { Text(stringResource(R.string.backup_password_title)) },
         text = {
-            OutlinedTextField(
+            GlassTextField(
                 pw, { pw = it }, label = { Text(stringResource(R.string.password)) }, singleLine = true,
                 visualTransformation = PasswordVisualTransformation(),
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                 shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth(),
             )
         },
-        confirmButton = { TextButton(onClick = { onConfirm(pw.toCharArray()) }, enabled = pw.isNotEmpty()) { Text(stringResource(R.string.ok)) } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
+        confirmButton = { GlassTextButton(onClick = { onConfirm(pw.toCharArray()) }, enabled = pw.isNotEmpty()) { Text(stringResource(R.string.ok)) } },
+        dismissButton = { GlassTextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
     )
 }

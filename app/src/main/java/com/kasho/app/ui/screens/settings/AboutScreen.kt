@@ -1,5 +1,7 @@
 package com.kasho.app.ui.screens.settings
 
+import com.kasho.app.ui.glass.*
+
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -25,7 +27,6 @@ import androidx.compose.ui.unit.dp
 import androidx.navigation.NavHostController
 import com.kasho.app.BuildConfig
 import com.kasho.app.R
-import com.kasho.app.ui.components.GlassCard
 import com.kasho.app.ui.components.KashoBackground
 import com.kasho.app.ui.components.KashoTopBar
 

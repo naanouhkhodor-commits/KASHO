@@ -2,6 +2,8 @@
 
 package com.kasho.app.ui.screens.settings
 
+import com.kasho.app.ui.glass.*
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -21,12 +23,9 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Star
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -49,7 +48,6 @@ import com.kasho.app.domain.FinanceCalculator
 import com.kasho.app.ui.components.AmountInput
 import com.kasho.app.ui.components.AmountText
 import com.kasho.app.ui.components.CurrencyPickerDialog
-import com.kasho.app.ui.components.GlassCard
 import com.kasho.app.ui.components.IconTile
 import com.kasho.app.ui.components.KashoBackground
 import com.kasho.app.ui.components.KashoIcons
@@ -75,7 +73,7 @@ fun WalletsScreen(nav: NavHostController) {
     KashoBackground {
         Column(Modifier.fillMaxSize().statusBarsPadding()) {
             KashoTopBar(stringResource(R.string.wallets), onBack = { nav.popBackStack() }, actions = {
-                IconButton(onClick = { create = true }) { Icon(Icons.Filled.Add, stringResource(R.string.add_wallet)) }
+                GlassIconButton(onClick = { create = true }) { Icon(Icons.Filled.Add, stringResource(R.string.add_wallet)) }
             })
             LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 item {
@@ -150,7 +148,7 @@ private fun WalletDialog(
     var makeDefault by rememberSaveable { mutableStateOf(isDefault) }
     var pickCurrency by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf(false) }
-    AlertDialog(
+    GlassDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(if (existing == null) R.string.add_wallet else R.string.edit_wallet)) },
         text = {
@@ -164,12 +162,12 @@ private fun WalletDialog(
                 }
                 SelectChip(stringResource(R.string.default_wallet), makeDefault, { makeDefault = !makeDefault }, icon = Icons.Filled.Star)
                 if (onArchive != null && existing != null) {
-                    TextButton(onClick = { onArchive(); onDismiss() }) {
+                    GlassTextButton(onClick = { onArchive(); onDismiss() }) {
                         Text(stringResource(if (existing.archived) R.string.unarchive else R.string.archive))
                     }
                 }
                 if (onDelete != null) {
-                    TextButton(onClick = { onDelete(); onDismiss() }) {
+                    GlassTextButton(onClick = { onDelete(); onDismiss() }) {
                         Text(stringResource(R.string.delete_wallet), color = MaterialTheme.colorScheme.error)
                     }
                     Text(stringResource(R.string.delete_wallet_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -177,7 +175,7 @@ private fun WalletDialog(
             }
         },
         confirmButton = {
-            TextButton(onClick = {
+            GlassTextButton(onClick = {
                 val minor = if (opening.isBlank()) 0L else Money.parse(opening, currency)
                 if (name.isBlank() || minor == null) {
                     error = true
@@ -188,7 +186,7 @@ private fun WalletDialog(
                 }
             }) { Text(stringResource(R.string.save)) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
+        dismissButton = { GlassTextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
     )
     if (pickCurrency) CurrencyPickerDialog(currency, { currency = it }) { pickCurrency = false }
 }

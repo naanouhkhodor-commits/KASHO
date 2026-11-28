@@ -329,6 +329,8 @@
     <string name="record_in_wallet_lent">Lent money is taken from the wallet (not counted as an expense).</string>
     <string name="record_payment">Record payment</string>
     <string name="record_payment_hint">A partial or full payment of a debt</string>
+    <string name="reduce_effects">Reduce glass effects</string>
+    <string name="reduce_effects_hint">Lighter visuals for slower phones and longer battery</string>
     <string name="remaining">Remaining</string>
     <string name="remaining_amount">Remaining: %1$s</string>
     <string name="remove">Remove</string>

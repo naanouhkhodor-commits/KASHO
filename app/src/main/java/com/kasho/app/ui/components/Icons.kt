@@ -1,6 +1,7 @@
 package com.kasho.app.ui.components
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -90,10 +91,19 @@ object KashoIcons {
 /** Rounded tinted tile with an icon, used for categories, wallets and record types. */
 @Composable
 fun IconTile(icon: ImageVector, tint: Color, modifier: Modifier = Modifier, size: Dp = 42.dp) {
+    val shape = RoundedCornerShape(size * 0.34f)
     Box(
         modifier
             .size(size)
-            .background(tint.copy(alpha = 0.14f), RoundedCornerShape(size * 0.34f)),
+            .background(
+                androidx.compose.ui.graphics.Brush.linearGradient(listOf(tint.copy(alpha = 0.26f), tint.copy(alpha = 0.08f))),
+                shape,
+            )
+            .border(
+                0.75.dp,
+                androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.35f), tint.copy(alpha = 0.18f))),
+                shape,
+            ),
         contentAlignment = Alignment.Center,
     ) {
         Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(size * 0.5f))

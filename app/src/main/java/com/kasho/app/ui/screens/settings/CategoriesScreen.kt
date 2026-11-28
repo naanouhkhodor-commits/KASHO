@@ -1,5 +1,7 @@
 package com.kasho.app.ui.screens.settings
 
+import com.kasho.app.ui.glass.*
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -12,7 +14,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -34,7 +35,6 @@ import com.kasho.app.R
 import com.kasho.app.data.db.entity.CategoryEntity
 import com.kasho.app.data.db.entity.CategoryType
 import com.kasho.app.ui.components.ConfirmDialog
-import com.kasho.app.ui.components.GlassCard
 import com.kasho.app.ui.components.KashoBackground
 import com.kasho.app.ui.components.KashoIcons
 import com.kasho.app.ui.components.KashoTopBar
@@ -63,7 +63,7 @@ fun CategoriesScreen(nav: NavHostController) {
     KashoBackground {
         Column(Modifier.fillMaxSize().statusBarsPadding()) {
             KashoTopBar(stringResource(R.string.categories), onBack = { nav.popBackStack() }, actions = {
-                IconButton(onClick = { create = true }) { Icon(Icons.Filled.Add, stringResource(R.string.new_category)) }
+                GlassIconButton(onClick = { create = true }) { Icon(Icons.Filled.Add, stringResource(R.string.new_category)) }
             })
             LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 item { PillTabs(listOf(stringResource(R.string.expenses), stringResource(R.string.income)), tab, { tab = it }) }
@@ -77,7 +77,7 @@ fun CategoriesScreen(nav: NavHostController) {
                                 iconTint = Color(c.colorArgb),
                                 onClick = { edit = c },
                                 trailing = if (c.defaultKey != "other") {
-                                    { IconButton(onClick = { delete = c }) { Icon(Icons.Filled.DeleteOutline, stringResource(R.string.delete)) } }
+                                    { GlassIconButton(onClick = { delete = c }) { Icon(Icons.Filled.DeleteOutline, stringResource(R.string.delete)) } }
                                 } else {
                                     null
                                 },

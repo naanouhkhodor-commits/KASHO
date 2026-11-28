@@ -1,5 +1,7 @@
 package com.kasho.app.ui.screens.onboarding
 
+import com.kasho.app.ui.glass.*
+
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
@@ -21,10 +23,8 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -49,7 +49,6 @@ import com.kasho.app.data.db.entity.WalletEntity
 import com.kasho.app.ui.components.AmountInput
 import com.kasho.app.ui.components.CurrencyPickerDialog
 import com.kasho.app.ui.components.FieldSurface
-import com.kasho.app.ui.components.GlassCard
 import com.kasho.app.ui.components.KashoBackground
 import com.kasho.app.ui.components.KashoTextField
 import com.kasho.app.ui.components.Labels
@@ -99,12 +98,12 @@ fun OnboardingScreen(onDone: () -> Unit, onRestore: () -> Unit) {
                         { i -> AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags(if (i == 1) "ar" else "en")) },
                     )
                     Spacer(Modifier.height(16.dp))
-                    Button(
+                    GlassButton(
                         onClick = { step = 1 },
                         modifier = Modifier.fillMaxWidth().height(56.dp),
                         shape = RoundedCornerShape(18.dp),
                     ) { Text(stringResource(R.string.get_started), style = MaterialTheme.typography.titleMedium) }
-                    TextButton(onClick = onRestore) { Text(stringResource(R.string.restore_from_backup)) }
+                    GlassTextButton(onClick = onRestore) { Text(stringResource(R.string.restore_from_backup)) }
                 } else {
                     Spacer(Modifier.height(24.dp))
                     Text(stringResource(R.string.setup_title), style = MaterialTheme.typography.headlineMedium, textAlign = TextAlign.Center)
@@ -131,13 +130,13 @@ fun OnboardingScreen(onDone: () -> Unit, onRestore: () -> Unit) {
                     }
                     error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        TextButton(onClick = { step = 0 }, modifier = Modifier.height(56.dp)) { Text(stringResource(R.string.back)) }
-                        Button(
+                        GlassTextButton(onClick = { step = 0 }, modifier = Modifier.height(56.dp)) { Text(stringResource(R.string.back)) }
+                        GlassButton(
                             onClick = {
                                 val minor = if (opening.isBlank()) 0L else Money.parse(opening, currency)
                                 if (minor == null) {
                                     error = context.getString(R.string.err_amount)
-                                    return@Button
+                                    return@GlassButton
                                 }
                                 saving = true
                                 scope.launch {

@@ -1,5 +1,7 @@
 package com.kasho.app.ui.screens.settings
 
+import com.kasho.app.ui.glass.*
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -14,11 +16,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -42,7 +41,6 @@ import com.kasho.app.core.money.ExchangeRates
 import com.kasho.app.core.money.Money
 import com.kasho.app.core.money.MoneyFormatter
 import com.kasho.app.core.util.Dates
-import com.kasho.app.ui.components.GlassCard
 import com.kasho.app.ui.components.KashoBackground
 import com.kasho.app.ui.components.KashoTopBar
 import com.kasho.app.ui.components.Labels
@@ -143,7 +141,7 @@ private fun RateDialog(
         )
     }
     var error by remember { mutableStateOf(false) }
-    AlertDialog(
+    GlassDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.set_rate_for, currency.name)) },
         text = {
@@ -157,7 +155,7 @@ private fun RateDialog(
                         direction = new
                     },
                 )
-                OutlinedTextField(
+                GlassTextField(
                     value = text,
                     onValueChange = { text = it; error = false },
                     singleLine = true,
@@ -172,7 +170,7 @@ private fun RateDialog(
             }
         },
         confirmButton = {
-            TextButton(onClick = {
+            GlassTextButton(onClick = {
                 val v = parseRate(text)
                 if (v == null) {
                     error = true
@@ -182,7 +180,7 @@ private fun RateDialog(
                 }
             }) { Text(stringResource(R.string.save)) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
+        dismissButton = { GlassTextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
     )
 }
 

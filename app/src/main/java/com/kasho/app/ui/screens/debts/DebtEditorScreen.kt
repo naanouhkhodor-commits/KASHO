@@ -1,5 +1,8 @@
 package com.kasho.app.ui.screens.debts
 
+import com.kasho.app.ui.glass.*
+import com.kasho.app.ui.components.KashoBackground
+
 import android.Manifest
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -21,11 +24,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -192,7 +192,7 @@ fun DebtEditorScreen(nav: NavHostController, id: Long, directionArg: String) {
     }
     LaunchedEffect(form.error) { if (form.error != null) haptics.warning() }
 
-    DebtBackdrop {
+    KashoBackground {
         Column(Modifier.fillMaxSize().statusBarsPadding().imePadding()) {
             KashoTopBar(stringResource(if (id != 0L) R.string.edit_debt else R.string.new_debt), onBack = { nav.popBackStack() })
             if (!form.loaded) return@Column
@@ -215,7 +215,7 @@ fun DebtEditorScreen(nav: NavHostController, id: Long, directionArg: String) {
                 )
 
                 // 2. Person
-                LiquidCard(Modifier.fillMaxWidth()) {
+                GlassCard(Modifier.fillMaxWidth()) {
                     SectionTitle(stringResource(R.string.person))
                     Spacer(Modifier.height(8.dp))
                     GlassField(form.person, { v -> vm.update { it.copy(person = v) } }, stringResource(R.string.person_name), Modifier.testTag("debt_person"))
@@ -224,7 +224,7 @@ fun DebtEditorScreen(nav: NavHostController, id: Long, directionArg: String) {
                 }
 
                 // 3. Dates
-                LiquidCard(Modifier.fillMaxWidth()) {
+                GlassCard(Modifier.fillMaxWidth()) {
                     SectionTitle(stringResource(R.string.dates))
                     Spacer(Modifier.height(8.dp))
                     DateField(stringResource(R.string.debt_date), form.date, { v -> v?.let { vm.update { f -> f.copy(date = it) } } })
@@ -233,7 +233,7 @@ fun DebtEditorScreen(nav: NavHostController, id: Long, directionArg: String) {
                 }
 
                 // 4. Products
-                LiquidCard(Modifier.fillMaxWidth()) {
+                GlassCard(Modifier.fillMaxWidth()) {
                     SectionTitle(stringResource(R.string.products)) {
                         if (form.isNew) CurrencyChip(form.currency) { haptics.tap(); currencyDialog = true } else CurrencyChip(form.currency, null)
                     }
@@ -256,7 +256,7 @@ fun DebtEditorScreen(nav: NavHostController, id: Long, directionArg: String) {
                             ProductForm(form.currency, null, { vm.addLine(it); adding = false }, { adding = false })
                         }
                         if (!adding) {
-                            OutlinedButton(
+                            GlassSecondaryButton(
                                 onClick = { haptics.tap(); editingKey = null; adding = true },
                                 modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp).testTag("add_product"),
                                 shape = RoundedCornerShape(16.dp),
@@ -287,7 +287,7 @@ fun DebtEditorScreen(nav: NavHostController, id: Long, directionArg: String) {
                 }
 
                 // 5. Wallet
-                LiquidCard(Modifier.fillMaxWidth()) {
+                GlassCard(Modifier.fillMaxWidth()) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
                             Text(stringResource(R.string.record_in_wallet), style = MaterialTheme.typography.titleSmall)
@@ -297,7 +297,7 @@ fun DebtEditorScreen(nav: NavHostController, id: Long, directionArg: String) {
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
-                        Switch(form.affectsWallet, { v -> haptics.tap(); vm.update { it.copy(affectsWallet = v) } })
+                        GlassSwitch(form.affectsWallet, { v -> haptics.tap(); vm.update { it.copy(affectsWallet = v) } })
                     }
                     if (form.affectsWallet && d.activeWallets.size > 1) {
                         Spacer(Modifier.height(10.dp))
@@ -310,7 +310,7 @@ fun DebtEditorScreen(nav: NavHostController, id: Long, directionArg: String) {
                                 Text(stringResource(R.string.due_reminder), style = MaterialTheme.typography.titleSmall)
                                 Text(stringResource(R.string.due_reminder_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
-                            Switch(form.reminder, { v ->
+                            GlassSwitch(form.reminder, { v ->
                                 haptics.tap()
                                 vm.update { it.copy(reminder = v) }
                                 if (v && Build.VERSION.SDK_INT >= 33 && !Notifications.canPost(context)) {
@@ -333,7 +333,7 @@ fun DebtEditorScreen(nav: NavHostController, id: Long, directionArg: String) {
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 4.dp),
                 )
             }
-            Button(
+            GlassButton(
                 onClick = {
                     haptics.tap()
                     if (form.dueDate != null && form.reminder && Build.VERSION.SDK_INT >= 33 && !Notifications.canPost(context)) {
