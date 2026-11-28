@@ -31,8 +31,9 @@ class AppContainer(context: Context) {
     val rates = RateRepository(database)
     val wallets = WalletRepository(database)
     val categories = CategoryRepository(database)
-    val transactions = TransactionRepository(database, rates)
-    val debts = DebtRepository(database, rates)
+    private val pairProvider = com.kasho.app.data.repository.CurrencyPairProvider { settings.current().currencyPair }
+    val transactions = TransactionRepository(database, rates, pair = pairProvider)
+    val debts = DebtRepository(database, rates, pair = pairProvider)
     val budgets = BudgetRepository(database)
     val goals = GoalRepository(database)
     val backup = BackupManager(database, settings)
@@ -51,6 +52,11 @@ class AppContainer(context: Context) {
     ) { a, b ->
         FinanceData(a.a, a.b, a.c, a.d, b.a.first, b.a.second, b.b, b.c, b.d, products = b.a.third)
     }.stateIn(scope, SharingStarted.Eagerly, null)
+
+    /** Freezes rates for records that don't have a snapshot yet (after the v3 upgrade). */
+    suspend fun backfillSnapshots(): Int = runCatching {
+        com.kasho.app.data.repository.SnapshotBackfill.run(database, settings.current().currencyPair, rates.current())
+    }.getOrDefault(0)
 
     /** Deletes every record and settings, re-seeding built-in categories and pegged rates. */
     suspend fun resetAll() {

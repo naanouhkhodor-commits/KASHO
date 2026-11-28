@@ -68,6 +68,18 @@ data class TransactionEntity(
     val note: String? = null,
     val createdAt: Long,
     val updatedAt: Long,
+    /**
+     * Exchange-rate snapshot frozen when the record was saved (dual currency, DB v3):
+     * the primary ("base") and secondary currencies at that time, the rate from [currency]
+     * to each (BigDecimal string, "1 [currency] = rate"), and the converted amounts.
+     * Reports read these, so changing today's rates never rewrites history.
+     */
+    val baseCurrency: CurrencyCode? = null,
+    val baseRate: String? = null,
+    val baseAmountMinor: Long? = null,
+    val secondCurrency: CurrencyCode? = null,
+    val secondRate: String? = null,
+    val secondAmountMinor: Long? = null,
 )
 
 /**
@@ -95,6 +107,11 @@ data class DebtEntity(
     val reminderEnabled: Boolean = true,
     val createdAt: Long,
     val updatedAt: Long,
+    /** Rate snapshot from the debt currency, frozen when the debt was created (DB v3). */
+    val baseCurrency: CurrencyCode? = null,
+    val baseRate: String? = null,
+    val secondCurrency: CurrencyCode? = null,
+    val secondRate: String? = null,
 )
 
 /**
@@ -152,6 +169,11 @@ data class DebtPaymentEntity(
     val date: Long,
     val note: String? = null,
     val createdAt: Long,
+    /** Rate snapshot from the debt currency at the time of the payment (DB v3). */
+    val baseCurrency: CurrencyCode? = null,
+    val baseRate: String? = null,
+    val secondCurrency: CurrencyCode? = null,
+    val secondRate: String? = null,
 )
 
 /** Monthly spending limit. [categoryId] null = overall monthly budget. */

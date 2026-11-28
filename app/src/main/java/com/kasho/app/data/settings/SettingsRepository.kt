@@ -5,6 +5,7 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
@@ -29,7 +30,14 @@ data class AppSettings(
     val defaultWalletId: Long? = null,
     val haptics: Boolean = true,
     val reduceEffects: Boolean = false,
-)
+    /** Optional second display currency (dual currency). Null = single currency. */
+    val secondaryCurrency: CurrencyCode? = null,
+    /** Decimal places used to DISPLAY secondary amounts; null = the currency's own precision. */
+    val secondaryDecimals: Int? = null,
+) {
+    val currencyPair: com.kasho.app.domain.CurrencyPair
+        get() = com.kasho.app.domain.CurrencyPair(baseCurrency, secondaryCurrency?.takeIf { it != baseCurrency })
+}
 
 class SettingsRepository(private val context: Context) {
 
@@ -45,6 +53,8 @@ class SettingsRepository(private val context: Context) {
         val defaultWallet = longPreferencesKey("default_wallet")
         val haptics = booleanPreferencesKey("haptics")
         val reduceEffects = booleanPreferencesKey("reduce_effects")
+        val secondary = stringPreferencesKey("secondary_currency")
+        val secondaryDecimals = intPreferencesKey("secondary_decimals")
     }
 
     val settings: Flow<AppSettings> = context.dataStore.data.map { p ->
@@ -60,6 +70,8 @@ class SettingsRepository(private val context: Context) {
             defaultWalletId = p[Keys.defaultWallet],
             haptics = p[Keys.haptics] ?: true,
             reduceEffects = p[Keys.reduceEffects] ?: false,
+            secondaryCurrency = CurrencyCode.fromCode(p[Keys.secondary]),
+            secondaryDecimals = p[Keys.secondaryDecimals]?.takeIf { it in 0..3 },
         )
     }
 
@@ -77,6 +89,12 @@ class SettingsRepository(private val context: Context) {
     suspend fun setDebtReminders(v: Boolean) = context.dataStore.edit { it[Keys.reminders] = v }
     suspend fun setAutoUpdateCheck(v: Boolean) = context.dataStore.edit { it[Keys.autoUpdate] = v }
     suspend fun setLastUpdateCheck(v: Long) = context.dataStore.edit { it[Keys.lastCheck] = v }
+    suspend fun setSecondaryCurrency(c: CurrencyCode?) = context.dataStore.edit {
+        if (c == null) it.remove(Keys.secondary) else it[Keys.secondary] = c.name
+    }
+    suspend fun setSecondaryDecimals(d: Int?) = context.dataStore.edit {
+        if (d == null) it.remove(Keys.secondaryDecimals) else it[Keys.secondaryDecimals] = d
+    }
     suspend fun setReduceEffects(v: Boolean) = context.dataStore.edit { it[Keys.reduceEffects] = v }
     suspend fun setHaptics(v: Boolean) = context.dataStore.edit { it[Keys.haptics] = v }
     suspend fun setDefaultWallet(id: Long) = context.dataStore.edit { it[Keys.defaultWallet] = id }

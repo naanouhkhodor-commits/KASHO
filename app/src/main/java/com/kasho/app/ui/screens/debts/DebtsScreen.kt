@@ -129,8 +129,10 @@ fun DebtsScreen(nav: NavHostController) {
                         )
                         Spacer(Modifier.height(8.dp))
                         Text(stringResource(R.string.total_remaining), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        AmountText(
-                            if (direction == DebtDirection.OWED_TO_ME) totals.owedToMe else totals.iOwe, d.base,
+                        val sideTotal = if (direction == DebtDirection.OWED_TO_ME) totals.owedToMe else totals.iOwe
+                        val dualSide = com.kasho.app.ui.components.DualDisplay.from(d)
+                        com.kasho.app.ui.components.DualAmount(
+                            sideTotal, d.base, dualSide.current(sideTotal, d.base), dualSide,
                             style = MaterialTheme.typography.headlineMedium, color = accent, hidden = d.settings.hideBalances,
                         )
                         Spacer(Modifier.height(4.dp))
@@ -257,7 +259,12 @@ fun DebtCard(debt: DebtEntity, d: FinanceData, now: Long, onClick: () -> Unit) {
             StatusChip(status)
         }
         Spacer(Modifier.height(14.dp))
-        DebtFigures(summary, debt.currency, hidden = d.settings.hideBalances)
+        val dual = com.kasho.app.ui.components.DualDisplay.from(d)
+        DebtFigures(
+            summary, debt.currency, hidden = d.settings.hideBalances,
+            dual = dual.takeIf { it.enabled },
+            other = { m -> dual.frozen(m, debt.currency, debt.baseCurrency, debt.baseRate, debt.secondCurrency, debt.secondRate) },
+        )
         Spacer(Modifier.height(10.dp))
         KashoProgress(summary.fraction, color = if (summary.isSettled) Kasho.colors.income else MaterialTheme.colorScheme.primary, height = 5)
         if (debt.dueDate != null && !summary.isSettled) {

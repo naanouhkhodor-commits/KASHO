@@ -118,7 +118,7 @@ fun DonutChart(slices: List<Slice>, modifier: Modifier = Modifier, size: Dp = 15
         Box(
             Modifier
                 .size(size - thickness * 2 - 12.dp)
-                .glassSurface(androidx.compose.foundation.shape.CircleShape, com.kasho.app.ui.glass.GlassLevel.Surface, 0.dp),
+                .glassSurface(androidx.compose.foundation.shape.CircleShape, com.kasho.app.ui.glass.GlassLevel.Inset, 0.dp),
         )
         center()
     }

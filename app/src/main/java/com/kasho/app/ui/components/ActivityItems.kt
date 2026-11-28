@@ -51,6 +51,11 @@ data class ActivityItem(
     val debtDirection: DebtDirection?,
     /** Creation time; orders records saved on the same day (newest first). */
     val createdAt: Long = 0,
+    /** Frozen exchange-rate snapshot of the record (dual currency). */
+    val snapBase: CurrencyCode? = null,
+    val snapBaseRate: String? = null,
+    val snapSecond: CurrencyCode? = null,
+    val snapSecondRate: String? = null,
 )
 
 object ActivityBuilder {
@@ -81,6 +86,7 @@ object ActivityBuilder {
                 note = t.note,
                 debtDirection = null,
                 createdAt = t.createdAt,
+                snapBase = t.baseCurrency, snapBaseRate = t.baseRate, snapSecond = t.secondCurrency, snapSecondRate = t.secondRate,
             )
         }
         data.debts.forEach { d ->
@@ -90,6 +96,7 @@ object ActivityBuilder {
                 amountMinor = d.originalAmountMinor, currency = d.currency,
                 sign = if (d.direction == DebtDirection.OWED_TO_ME) -1 else 1,
                 date = d.date, note = d.note, debtDirection = d.direction, createdAt = d.createdAt,
+                snapBase = d.baseCurrency, snapBaseRate = d.baseRate, snapSecond = d.secondCurrency, snapSecondRate = d.secondRate,
             )
         }
         data.payments.forEach { p ->
@@ -100,6 +107,7 @@ object ActivityBuilder {
                 amountMinor = p.amountMinor, currency = d.currency,
                 sign = if (d.direction == DebtDirection.OWED_TO_ME) 1 else -1,
                 date = p.date, note = p.note, debtDirection = d.direction, createdAt = p.createdAt,
+                snapBase = p.baseCurrency, snapBaseRate = p.baseRate, snapSecond = p.secondCurrency, snapSecondRate = p.secondRate,
             )
         }
         out.sortWith(
@@ -163,13 +171,18 @@ fun ActivityRow(item: ActivityItem, data: FinanceData, hidden: Boolean, onClick:
             )
         }
         Spacer(Modifier.width(8.dp))
-        AmountText(
-            minor = if (item.kind == ActivityKind.EXPENSE || item.kind == ActivityKind.INCOME) item.sign * item.amountMinor else item.amountMinor,
+        val dual = DualDisplay.from(data)
+        val signed = if (item.kind == ActivityKind.EXPENSE || item.kind == ActivityKind.INCOME) item.sign * item.amountMinor else item.amountMinor
+        DualAmount(
+            minor = signed,
             currency = item.currency,
+            other = dual.frozen(signed, item.currency, item.snapBase, item.snapBaseRate, item.snapSecond, item.snapSecondRate),
+            dual = dual,
             style = MaterialTheme.typography.titleSmall,
             color = amountColor,
             showSign = item.kind == ActivityKind.INCOME,
             hidden = hidden,
+            alignEnd = true,
         )
     }
 }

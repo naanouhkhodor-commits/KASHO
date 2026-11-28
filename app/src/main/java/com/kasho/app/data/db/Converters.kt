@@ -9,4 +9,10 @@ class Converters {
 
     @TypeConverter
     fun stringToCurrency(s: String): CurrencyCode = CurrencyCode.valueOf(s)
+
+    @TypeConverter
+    fun nullableCurrencyToString(c: CurrencyCode?): String? = c?.name
+
+    @TypeConverter
+    fun stringToNullableCurrency(s: String?): CurrencyCode? = s?.let { CurrencyCode.fromCode(it) }
 }

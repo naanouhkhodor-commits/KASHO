@@ -79,7 +79,8 @@ fun WalletsScreen(nav: NavHostController) {
                 item {
                     GlassCard(Modifier.fillMaxWidth()) {
                         Text(stringResource(R.string.total_balance), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        AmountText(total.amount, d.base, style = MaterialTheme.typography.headlineSmall)
+                        val dualT = com.kasho.app.ui.components.DualDisplay.from(d)
+                        com.kasho.app.ui.components.DualAmount(total.amount, d.base, dualT.current(total.amount, d.base), dualT, style = MaterialTheme.typography.headlineSmall)
                         Text(stringResource(R.string.wallets_explain), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
@@ -103,7 +104,9 @@ fun WalletsScreen(nav: NavHostController) {
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
                             }
-                            AmountText(d.balances[w.id] ?: 0, w.currency, style = MaterialTheme.typography.titleMedium)
+                            val bal = d.balances[w.id] ?: 0
+                            val dual = com.kasho.app.ui.components.DualDisplay.from(d)
+                            com.kasho.app.ui.components.DualAmount(bal, w.currency, dual.current(bal, w.currency), dual, style = MaterialTheme.typography.titleMedium, alignEnd = true)
                         }
                     }
                 }

@@ -100,7 +100,7 @@ fun GlassCard(
     val scale = if (onClick != null) rememberPressScale(interaction, 0.985f) else 1f
     Column(
         modifier
-            .graphicsLayer { scaleX = scale; scaleY = scale }
+            .then(if (onClick != null) Modifier.graphicsLayer { scaleX = scale; scaleY = scale } else Modifier)
             .glassSurface(s, level, elevation, pressed = onClick != null && pressed)
             .then(
                 if (onClick != null) {
@@ -125,8 +125,8 @@ fun HeroCard(modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, conte
     val scale = if (onClick != null) rememberPressScale(interaction, 0.985f) else 1f
     Column(
         modifier
-            .graphicsLayer { scaleX = scale; scaleY = scale }
-            .shadow(Glass.elevation.high, shape, clip = false, ambientColor = k.heroEnd, spotColor = g.shadow)
+            .then(if (onClick != null) Modifier.graphicsLayer { scaleX = scale; scaleY = scale } else Modifier)
+            .glassShadow(shape, Glass.elevation.high, g.shadow)
             .clip(shape)
             .background(Brush.linearGradient(listOf(k.heroStart, k.heroEnd)), shape)
             .background(
@@ -278,8 +278,11 @@ fun GlassChip(
         modifier
             .heightIn(min = 40.dp)
             .graphicsLayer { scaleX = scale; scaleY = scale }
-            .glassSurface(shape, GlassLevel.Surface, if (selected) 4.dp else 0.dp, pressed, tint = if (selected) tint else null)
-            .then(if (selected) Modifier.border(1.dp, tint.copy(alpha = 0.55f), shape) else Modifier)
+            .glassSurface(
+                shape, GlassLevel.Surface, if (selected) 4.dp else 0.dp, pressed,
+                tint = if (selected) tint else null,
+                rim = if (selected) tint.copy(alpha = 0.6f) else null,
+            )
             .clickable(interaction, indication = null, role = Role.Button) { haptics.tap(); onClick() }
             .padding(horizontal = 14.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -338,7 +341,6 @@ fun GlassSwitch(checked: Boolean, onCheckedChange: ((Boolean) -> Unit)?, modifie
     val haptics = LocalHaptics.current
     val c = Glass.colors
     val thumbOffset by animateDpAsState(if (checked) 22.dp else 0.dp, spring(dampingRatio = 0.7f, stiffness = 600f), label = "thumb")
-    val accentAlpha by animateFloatAsState(if (checked) 1f else 0f, tween(180), label = "track")
     Box(
         modifier
             .size(width = 54.dp, height = 32.dp)
@@ -346,23 +348,21 @@ fun GlassSwitch(checked: Boolean, onCheckedChange: ((Boolean) -> Unit)?, modifie
             .toggleable(checked, enabled = enabled && onCheckedChange != null, role = Role.Switch) {
                 haptics.tap(); onCheckedChange?.invoke(it)
             }
-            .glassSurface(Glass.shapes.pill, GlassLevel.Surface, 0.dp, tint = MaterialTheme.colorScheme.onSurface),
+            .glassSurface(
+                Glass.shapes.pill,
+                if (checked) GlassLevel.Accent else GlassLevel.Surface,
+                0.dp,
+                tint = if (checked) null else MaterialTheme.colorScheme.onSurface,
+            ),
         contentAlignment = Alignment.CenterStart,
     ) {
-        Box(
-            Modifier
-                .matchParentSizeCompat()
-                .alpha(accentAlpha)
-                .glassSurface(Glass.shapes.pill, GlassLevel.Accent, 0.dp),
-        )
         Box(
             Modifier
                 .padding(3.dp)
                 .offset(x = thumbOffset)
                 .size(26.dp)
-                .shadow(4.dp, CircleShape, ambientColor = c.shadow, spotColor = c.shadow)
-                .background(Brush.verticalGradient(listOf(Color.White, Color(0xFFE6E7EA))), CircleShape)
-                .border(0.5.dp, Color.White.copy(alpha = 0.8f), CircleShape),
+                .glassShadow(CircleShape, 4.dp, c.shadow)
+                .background(Brush.verticalGradient(listOf(Color.White, Color(0xFFE6E7EA))), CircleShape),
         )
     }
 }
@@ -439,8 +439,7 @@ fun GlassProgress(fraction: Float, color: Color, modifier: Modifier = Modifier, 
             .fillMaxWidth()
             .height(height)
             .clip(Glass.shapes.pill)
-            .background(if (c.isDark) Color.Black.copy(alpha = 0.35f) else Color.Black.copy(alpha = 0.06f))
-            .border(0.5.dp, c.rimBottom, Glass.shapes.pill),
+            .background(if (c.isDark) Color.Black.copy(alpha = 0.35f) else Color.Black.copy(alpha = 0.06f)),
     ) {
         Box(
             Modifier
@@ -471,9 +470,7 @@ fun GlassChartContainer(
         Column(
             Modifier
                 .fillMaxWidth()
-                .clip(Glass.shapes.medium)
-                .background(if (c.isDark) Color.Black.copy(alpha = 0.22f) else Color.White.copy(alpha = 0.45f))
-                .border(0.5.dp, c.rimBottom, Glass.shapes.medium)
+                .glassSurface(Glass.shapes.medium, GlassLevel.Inset, 0.dp)
                 .padding(14.dp),
             content = content,
         )

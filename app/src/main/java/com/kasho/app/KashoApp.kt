@@ -15,6 +15,14 @@ class KashoApp : Application() {
         super.onCreate()
         container = AppContainer(this)
         Notifications.createChannels(this)
+        // Freeze exchange rates once for records that have no snapshot for the current currency
+        // pair (older records after the upgrade, or a newly chosen secondary currency).
+        container.scope.launch(kotlinx.coroutines.Dispatchers.IO) {
+            container.settings.settings
+                .map { it.onboardingDone to it.currencyPair }
+                .distinctUntilChanged()
+                .collect { (ready, _) -> if (ready) container.backfillSnapshots() }
+        }
         container.scope.launch {
             container.settings.settings
                 .map { it.debtReminders to it.autoUpdateCheck }

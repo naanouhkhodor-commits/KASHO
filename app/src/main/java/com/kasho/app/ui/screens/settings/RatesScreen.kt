@@ -123,7 +123,7 @@ fun RatesScreen(nav: NavHostController) {
 }
 
 @Composable
-private fun RateDialog(
+internal fun RateDialog(
     currency: CurrencyCode,
     base: CurrencyCode,
     rates: ExchangeRates,

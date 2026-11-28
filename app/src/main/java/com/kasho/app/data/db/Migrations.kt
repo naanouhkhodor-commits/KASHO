@@ -26,4 +26,30 @@ object Migrations {
             )
         }
     }
+
+    /**
+     * v2 -> v3: dual currency. Adds nullable exchange-rate snapshot columns; existing values are
+     * untouched. Old rows are filled once at app start by SnapshotBackfill with the rates that are
+     * current at that moment, and stay frozen afterwards.
+     */
+    val MIGRATION_2_3 = object : Migration(2, 3) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            listOf(
+                "ALTER TABLE `transactions` ADD COLUMN `baseCurrency` TEXT",
+                "ALTER TABLE `transactions` ADD COLUMN `baseRate` TEXT",
+                "ALTER TABLE `transactions` ADD COLUMN `baseAmountMinor` INTEGER",
+                "ALTER TABLE `transactions` ADD COLUMN `secondCurrency` TEXT",
+                "ALTER TABLE `transactions` ADD COLUMN `secondRate` TEXT",
+                "ALTER TABLE `transactions` ADD COLUMN `secondAmountMinor` INTEGER",
+                "ALTER TABLE `debts` ADD COLUMN `baseCurrency` TEXT",
+                "ALTER TABLE `debts` ADD COLUMN `baseRate` TEXT",
+                "ALTER TABLE `debts` ADD COLUMN `secondCurrency` TEXT",
+                "ALTER TABLE `debts` ADD COLUMN `secondRate` TEXT",
+                "ALTER TABLE `debt_payments` ADD COLUMN `baseCurrency` TEXT",
+                "ALTER TABLE `debt_payments` ADD COLUMN `baseRate` TEXT",
+                "ALTER TABLE `debt_payments` ADD COLUMN `secondCurrency` TEXT",
+                "ALTER TABLE `debt_payments` ADD COLUMN `secondRate` TEXT",
+            ).forEach(db::execSQL)
+        }
+    }
 }

@@ -98,6 +98,12 @@ interface TransactionDao {
     @Query("DELETE FROM transactions WHERE id = :id")
     suspend fun delete(id: Long)
 
+    @Query("SELECT * FROM transactions WHERE baseCurrency IS NULL OR secondCurrency IS NULL")
+    suspend fun withoutSnapshot(): List<TransactionEntity>
+
+    @Update
+    suspend fun updateAll(items: List<TransactionEntity>)
+
     @Query("SELECT COUNT(*) FROM transactions WHERE walletId = :walletId OR toWalletId = :walletId")
     suspend fun countForWallet(walletId: Long): Int
 
@@ -151,6 +157,18 @@ interface DebtDao {
 
     @Query("DELETE FROM debt_payments WHERE id = :id")
     suspend fun deletePayment(id: Long)
+
+    @Query("SELECT * FROM debts WHERE baseCurrency IS NULL OR secondCurrency IS NULL")
+    suspend fun debtsWithoutSnapshot(): List<DebtEntity>
+
+    @Query("SELECT * FROM debt_payments WHERE baseCurrency IS NULL OR secondCurrency IS NULL")
+    suspend fun paymentsWithoutSnapshot(): List<DebtPaymentEntity>
+
+    @Update
+    suspend fun updateDebts(items: List<DebtEntity>)
+
+    @Update
+    suspend fun updatePayments(items: List<DebtPaymentEntity>)
 
     @Query("UPDATE debt_payments SET amountMinor = :amount, walletAmountMinor = :walletAmount, date = :date, note = :note WHERE id = :id")
     suspend fun updatePayment(id: Long, amount: Long, walletAmount: Long?, date: Long, note: String?)

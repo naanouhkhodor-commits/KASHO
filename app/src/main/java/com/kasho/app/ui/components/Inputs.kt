@@ -66,6 +66,7 @@ import com.kasho.app.core.util.Dates
 import com.kasho.app.data.db.entity.CategoryEntity
 import com.kasho.app.data.db.entity.WalletEntity
 import com.kasho.app.ui.theme.Kasho
+import com.kasho.app.ui.glass.Glass
 import com.kasho.app.ui.glass.GlassButton
 import com.kasho.app.ui.glass.GlassCard
 import com.kasho.app.ui.glass.GlassChip
@@ -144,7 +145,7 @@ fun CurrencyChip(currency: CurrencyCode, onClick: (() -> Unit)?) {
     val haptics = LocalHaptics.current
     Row(
         Modifier
-            .glassSurface(RoundedCornerShape(50), GlassLevel.Surface, 2.dp, tint = MaterialTheme.colorScheme.primary)
+            .glassSurface(RoundedCornerShape(50), GlassLevel.Inset, 0.dp, tint = MaterialTheme.colorScheme.primary)
             .then(if (onClick != null) Modifier.clickable { haptics.tap(); onClick() } else Modifier)
             .padding(horizontal = 14.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -247,7 +248,7 @@ fun FieldSurface(modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, c
         modifier
             .fillMaxWidth()
             .heightIn(min = 60.dp)
-            .glassSurface(RoundedCornerShape(20.dp), GlassLevel.Surface, 0.dp)
+            .glassSurface(RoundedCornerShape(20.dp), GlassLevel.Inset, 0.dp, rim = if (Glass.colors.isDark) Glass.colors.rimTop else Glass.colors.rimBottom)
             .then(if (onClick != null) Modifier.clickable { haptics.tap(); onClick() } else Modifier)
             .padding(horizontal = 14.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,

@@ -67,6 +67,8 @@ fun OnboardingScreen(onDone: () -> Unit, onRestore: () -> Unit) {
     var walletName by rememberSaveable { mutableStateOf("") }
     var opening by rememberSaveable { mutableStateOf("") }
     var pickCurrency by remember { mutableStateOf(false) }
+    var secondary by rememberSaveable { mutableStateOf<CurrencyCode?>(null) }
+    var pickSecondary by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     var saving by remember { mutableStateOf(false) }
     val lang = AppCompatDelegate.getApplicationLocales().toLanguageTags().substringBefore('-')
@@ -120,6 +122,16 @@ fun OnboardingScreen(onDone: () -> Unit, onRestore: () -> Unit) {
                         FieldSurface(onClick = { pickCurrency = true }) {
                             Text("${currency.name} · ${stringResource(Labels.currencyName(currency))}", style = MaterialTheme.typography.bodyLarge)
                         }
+                        Spacer(Modifier.height(14.dp))
+                        Text(stringResource(R.string.secondary_currency_optional), style = MaterialTheme.typography.titleSmall)
+                        Text(stringResource(R.string.secondary_currency_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Spacer(Modifier.height(10.dp))
+                        FieldSurface(onClick = { pickSecondary = true }) {
+                            Text(
+                                secondary?.takeIf { it != currency }?.let { "${it.name} · ${stringResource(Labels.currencyName(it))}" } ?: stringResource(R.string.no_secondary),
+                                style = MaterialTheme.typography.bodyLarge,
+                            )
+                        }
                     }
                     GlassCard(Modifier.fillMaxWidth()) {
                         Text(stringResource(R.string.first_wallet), style = MaterialTheme.typography.titleSmall)
@@ -151,6 +163,7 @@ fun OnboardingScreen(onDone: () -> Unit, onRestore: () -> Unit) {
                                             ),
                                         )
                                         container.settings.completeOnboarding(currency, id)
+                                        container.settings.setSecondaryCurrency(secondary?.takeIf { it != currency })
                                     }.onSuccess { onDone() }
                                         .onFailure { error = Labels.error(context, it); saving = false }
                                 }
@@ -165,4 +178,5 @@ fun OnboardingScreen(onDone: () -> Unit, onRestore: () -> Unit) {
         }
     }
     if (pickCurrency) CurrencyPickerDialog(currency, { currency = it }) { pickCurrency = false }
+    if (pickSecondary) CurrencyPickerDialog(secondary ?: currency, { secondary = it.takeIf { c -> c != currency } }) { pickSecondary = false }
 }

@@ -151,7 +151,7 @@ fun KashoNavHost(startOnboarding: Boolean, pendingDestination: String?, onDestin
                     navController = nav,
                     startDestination = if (startOnboarding) Routes.ONBOARDING else Routes.HOME,
                     modifier = Modifier.fillMaxSize(),
-                    enterTransition = { if (targetState.destination.route in Routes.tabs) fadeIn(tween(220)) + scaleIn(tween(220), initialScale = 0.985f) else slideInHorizontally(tween(260)) { it / 6 } + fadeIn(tween(260)) },
+                    enterTransition = { if (targetState.destination.route in Routes.tabs) fadeIn(tween(220)) else slideInHorizontally(tween(260)) { it / 6 } + fadeIn(tween(260)) },
                     exitTransition = { fadeOut(tween(180)) },
                     popEnterTransition = { fadeIn(tween(220)) },
                     popExitTransition = { if (initialState.destination.route in Routes.tabs) fadeOut(tween(180)) else slideOutHorizontally(tween(220)) { it / 6 } + fadeOut(tween(220)) },
@@ -204,6 +204,7 @@ fun KashoNavHost(startOnboarding: Boolean, pendingDestination: String?, onDestin
                     glassComposable(Routes.WALLETS) { WalletsScreen(nav) }
                     glassComposable(Routes.CATEGORIES) { CategoriesScreen(nav) }
                     glassComposable(Routes.RATES) { RatesScreen(nav) }
+                    glassComposable(Routes.CURRENCIES) { com.kasho.app.ui.screens.settings.CurrenciesScreen(nav) }
                     glassComposable(Routes.BACKUP) { BackupScreen(nav) }
                     glassComposable(Routes.UPDATES) { UpdatesScreen(nav) }
                     glassComposable(Routes.ABOUT) { AboutScreen(nav) }

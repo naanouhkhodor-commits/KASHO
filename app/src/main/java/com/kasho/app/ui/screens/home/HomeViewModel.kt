@@ -42,6 +42,9 @@ data class DashboardState(
     val missing: Set<CurrencyCode>,
     val hidden: Boolean,
     val isEmpty: Boolean,
+    /** The month's income/expense in the secondary currency, from each record's frozen rate. */
+    val monthSummary2: FinanceCalculator.PeriodSummary? = null,
+    val secondary: CurrencyCode? = null,
 )
 
 class HomeViewModel(private val container: AppContainer) : ViewModel() {
@@ -87,6 +90,8 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
         val budget = overall?.let { FinanceCalculator.budgetProgress(it, d.transactions, range, d.rates) }
         val (breakdown, missingCats) = FinanceCalculator.categoryBreakdown(d.transactions, range, TransactionType.EXPENSE, base, d.rates)
         val daysElapsed = Dates.today().dayOfMonth.coerceAtLeast(1)
+        val secondary = d.settings.currencyPair.secondary
+        val summary2 = secondary?.let { FinanceCalculator.periodSummary(d.transactions, range, it, d.rates) }
         return DashboardState(
             data = d,
             base = base,
@@ -103,6 +108,8 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
             missing = total.missing + summary.missing + debts.missing + missingCats,
             hidden = d.settings.hideBalances,
             isEmpty = d.transactions.isEmpty() && d.debts.isEmpty(),
+            monthSummary2 = summary2,
+            secondary = secondary,
         )
     }
 }

@@ -47,6 +47,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.core.os.LocaleListCompat
@@ -120,17 +121,17 @@ fun SettingsScreen(nav: NavHostController) {
                         trailing = { GlassSwitch(s.haptics, { v -> scope.launch { container.settings.setHaptics(v) } }) },
                     )
                     ListRow(
-                        stringResource(R.string.base_currency),
-                        subtitle = "${s.baseCurrency.name} · ${stringResource(Labels.currencyName(s.baseCurrency))}",
+                        stringResource(R.string.currencies),
+                        subtitle = s.baseCurrency.name + (s.currencyPair.secondary?.let { " · $it" } ?: ""),
                         icon = Icons.Filled.Paid,
-                        onClick = { currencyDialog = true },
+                        onClick = { nav.navigate(Routes.CURRENCIES) },
+                        modifier = Modifier.testTag("settings_currencies"),
                     )
                 }
                 SectionHeader(stringResource(R.string.money))
                 GlassCard(Modifier.fillMaxWidth(), padding = 8.dp) {
                     ListRow(stringResource(R.string.wallets), subtitle = stringResource(R.string.wallets_hint), icon = Icons.Filled.AccountBalanceWallet, onClick = { nav.navigate(Routes.WALLETS) })
                     ListRow(stringResource(R.string.categories), subtitle = stringResource(R.string.categories_hint), icon = Icons.Filled.Category, onClick = { nav.navigate(Routes.CATEGORIES) })
-                    ListRow(stringResource(R.string.exchange_rates), subtitle = stringResource(R.string.exchange_rates_hint), icon = Icons.Filled.CurrencyExchange, onClick = { nav.navigate(Routes.RATES) })
                 }
                 SectionHeader(stringResource(R.string.data_and_privacy))
                 GlassCard(Modifier.fillMaxWidth(), padding = 8.dp) {
