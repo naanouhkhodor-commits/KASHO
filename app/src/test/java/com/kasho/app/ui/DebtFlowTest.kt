@@ -27,7 +27,6 @@ import com.kasho.app.ui.components.KashoHaptics
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -107,7 +106,7 @@ class DebtFlowTest {
         compose.onNode(hasTestTag("debt_total") and hasCleanText("$300.00")).assertExists()
 
         tag("save_debt").performClick(); settle()
-        awaitData { d -> d.debts.any { it.personName == "Karim" } }
+        awaitData { d -> d.debts.firstOrNull { it.personName == "Karim" }?.let { k -> d.productsByDebt[k.id]?.size == 2 } == true }
         val d = app.container.data.value!!
         val debt = d.debts.first { it.personName == "Karim" }
         assertEquals(DebtDirection.OWED_TO_ME, debt.direction)
@@ -131,14 +130,14 @@ class DebtFlowTest {
         awaitTag("product_form")
         type("product_price", "380")
         tag("product_save").performClick(); settle()
-        awaitData { it.debtById[id]!!.originalAmountMinor == 48_000L }
+        awaitData { it.debtById[id]!!.originalAmountMinor == 48_000L && it.productsByDebt[id]?.any { p -> p.totalPriceMinor == 38_000L } == true }
 
         // Delete only the charger, after confirmation.
         scrollList(hasText("Charger"))
         compose.onAllNodesWithContentDescription("Delete product")[2].performClick(); settle()
         compose.onNodeWithText("Delete product?").assertIsDisplayed()
         tag("confirm_button").performClick(); settle()
-        awaitData { it.debtById[id]!!.originalAmountMinor == 43_000L }
+        awaitData { it.debtById[id]!!.originalAmountMinor == 43_000L && it.productsByDebt[id]?.size == 2 }
         val names = app.container.data.value!!.productsByDebt[id]!!.map { it.productName }
         assertEquals(listOf("Phone", "Headphones"), names)
 
@@ -147,7 +146,7 @@ class DebtFlowTest {
         tag("detail_add_product").performClick(); settle()
         type("product_name", "Case"); type("product_qty", "2"); type("product_price", "10")
         tag("product_save").performClick(); settle()
-        awaitData { it.debtById[id]!!.originalAmountMinor == 45_000L }
+        awaitData { it.debtById[id]!!.originalAmountMinor == 45_000L && it.productsByDebt[id]?.size == 3 }
     }
 
     @Test fun paymentsAddEditRejectOverpayment() {
@@ -228,11 +227,11 @@ class DebtFlowTest {
         launch()
         runBlocking { app.container.settings.setHaptics(false) }
         awaitData { !it.settings.haptics }
+        settle() // let the UI recompose with the new setting before recording
         haptics.clear()
         tag("tab_debts").performClick(); settle()
         compose.onNodeWithText("Owed to me").performClick(); settle()
         tag("add_debt_fab").performClick(); settle()
-        assertTrue(haptics.isEmpty())
-        assertNull(null)
+        assertTrue("unexpected haptics: $haptics", haptics.isEmpty())
     }
 }
