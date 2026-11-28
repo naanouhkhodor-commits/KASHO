@@ -17,6 +17,7 @@ import com.kasho.app.data.db.entity.BudgetEntity
 import com.kasho.app.data.db.entity.CategoryEntity
 import com.kasho.app.data.db.entity.DebtEntity
 import com.kasho.app.data.db.entity.DebtPaymentEntity
+import com.kasho.app.data.db.entity.DebtProductEntity
 import com.kasho.app.data.db.entity.ExchangeRateEntity
 import com.kasho.app.data.db.entity.SavingsGoalEntity
 import com.kasho.app.data.db.entity.TransactionEntity
@@ -29,6 +30,7 @@ import com.kasho.app.data.db.entity.WalletEntity
         TransactionEntity::class,
         DebtEntity::class,
         DebtPaymentEntity::class,
+        DebtProductEntity::class,
         BudgetEntity::class,
         SavingsGoalEntity::class,
         ExchangeRateEntity::class,
@@ -47,14 +49,14 @@ abstract class KashoDatabase : RoomDatabase() {
     abstract fun rateDao(): RateDao
 
     companion object {
-        const val VERSION = 1
+        const val VERSION = 2
         const val NAME = "kasho.db"
 
         /**
          * Every schema change MUST bump [VERSION] and add an explicit Migration here.
          * Destructive migration is never enabled: user data must survive every update.
          */
-        val MIGRATIONS: Array<Migration> = arrayOf()
+        val MIGRATIONS: Array<Migration> = arrayOf(Migrations.MIGRATION_1_2)
 
         fun build(context: Context): KashoDatabase =
             Room.databaseBuilder(context.applicationContext, KashoDatabase::class.java, NAME)

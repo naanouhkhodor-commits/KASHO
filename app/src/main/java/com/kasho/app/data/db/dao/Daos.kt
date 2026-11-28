@@ -11,6 +11,7 @@ import com.kasho.app.data.db.entity.BudgetEntity
 import com.kasho.app.data.db.entity.CategoryEntity
 import com.kasho.app.data.db.entity.DebtEntity
 import com.kasho.app.data.db.entity.DebtPaymentEntity
+import com.kasho.app.data.db.entity.DebtProductEntity
 import com.kasho.app.data.db.entity.ExchangeRateEntity
 import com.kasho.app.data.db.entity.SavingsGoalEntity
 import com.kasho.app.data.db.entity.TransactionEntity
@@ -150,6 +151,43 @@ interface DebtDao {
 
     @Query("DELETE FROM debt_payments WHERE id = :id")
     suspend fun deletePayment(id: Long)
+
+    @Query("UPDATE debt_payments SET amountMinor = :amount, walletAmountMinor = :walletAmount, date = :date, note = :note WHERE id = :id")
+    suspend fun updatePayment(id: Long, amount: Long, walletAmount: Long?, date: Long, note: String?)
+
+    // ---- Products ----
+    @Query("SELECT * FROM debt_products ORDER BY debtId, sortOrder, id")
+    fun observeAllProducts(): Flow<List<DebtProductEntity>>
+
+    @Query("SELECT * FROM debt_products ORDER BY id")
+    suspend fun getAllProducts(): List<DebtProductEntity>
+
+    @Query("SELECT * FROM debt_products WHERE debtId = :debtId ORDER BY sortOrder, id")
+    suspend fun productsFor(debtId: Long): List<DebtProductEntity>
+
+    @Query("SELECT * FROM debt_products WHERE id = :id")
+    suspend fun getProduct(id: Long): DebtProductEntity?
+
+    @Query("SELECT COALESCE(SUM(totalPriceMinor), 0) FROM debt_products WHERE debtId = :debtId")
+    suspend fun productsTotal(debtId: Long): Long
+
+    @Query("SELECT COALESCE(MAX(sortOrder), -1) FROM debt_products WHERE debtId = :debtId")
+    suspend fun maxProductOrder(debtId: Long): Int
+
+    @Insert
+    suspend fun insertProduct(product: DebtProductEntity): Long
+
+    @Update
+    suspend fun updateProduct(product: DebtProductEntity)
+
+    @Query("DELETE FROM debt_products WHERE id = :id")
+    suspend fun deleteProduct(id: Long)
+
+    @Insert
+    suspend fun insertAllProducts(items: List<DebtProductEntity>)
+
+    @Query("DELETE FROM debt_products")
+    suspend fun clearProducts()
 
     @Query("SELECT COUNT(*) FROM debts WHERE walletId = :walletId")
     suspend fun countForWallet(walletId: Long): Int

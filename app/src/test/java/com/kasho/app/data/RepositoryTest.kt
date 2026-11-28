@@ -11,6 +11,7 @@ import com.kasho.app.data.db.entity.SavingsGoalEntity
 import com.kasho.app.data.db.entity.TransactionType
 import com.kasho.app.data.db.entity.WalletEntity
 import com.kasho.app.data.repository.KashoError
+import com.kasho.app.data.repository.ProductInput
 import com.kasho.app.domain.FinanceCalculator
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -103,17 +104,22 @@ class RepositoryTest : DbTestBase() {
         assertEquals(0L, s.income + s.expense)
     }
 
+    private fun debt(dir: DebtDirection, name: String, wallet: Long?, due: Long? = null) = DebtEntity(
+        direction = dir, personName = name, originalAmountMinor = 0, currency = USD,
+        walletId = wallet, date = 1, dueDate = due, createdAt = 0, updatedAt = 0,
+    )
+
+    private fun item(name: String, qty: Long, unit: Long) = ProductInput(name, qty * 1000, unit)
+
     @Test fun debtLifecycleWithPartialAndFullPayments() = runBlocking<Unit> {
         val w = wallet(opening = 100_000)
-        val id = debts.saveDebt(
-            DebtEntity(direction = DebtDirection.OWED_TO_ME, personName = "Ali", originalAmountMinor = 30_000, currency = USD,
-                walletId = w, date = 1, dueDate = 5, createdAt = 0, updatedAt = 0),
-        )
+        val id = debts.createDebt(debt(DebtDirection.OWED_TO_ME, "Ali", w, due = 5), listOf(item("Loan", 1, 30_000)))
         assertEquals(70_000L, balances()[w])
         debts.addPayment(id, 10_000, w, 2, "first")
         assertEquals(20_000L, 30_000L - db.debtDao().paidTotal(id))
         assertTrue(expectError { debts.addPayment(id, 25_000, w, 3, null) } is KashoError.PaymentExceedsRemaining)
-        assertTrue(expectError { debts.saveDebt(debts.get(id)!!.copy(originalAmountMinor = 5_000)) } is KashoError.OriginalBelowPaid)
+        val only = db.debtDao().productsFor(id).single()
+        assertTrue(expectError { debts.updateProduct(only.id, item("Loan", 1, 5_000)) } is KashoError.OriginalBelowPaid)
         debts.settle(id, w, 4)
         assertEquals(30_000L, db.debtDao().paidTotal(id))
         assertTrue(expectError { debts.addPayment(id, 1, w, 5, null) } is KashoError.DebtSettled)
@@ -121,24 +127,107 @@ class RepositoryTest : DbTestBase() {
         val s = FinanceCalculator.periodSummary(db.transactionDao().getAll(), 0L..100L, USD, rates.current())
         assertEquals(0L, s.income)
 
-        // Deleting a payment reopens the debt; deleting the debt cascades payments.
+        // Deleting a payment reopens the debt; deleting the debt cascades products and payments.
         val p = db.debtDao().paymentsFor(id).first()
         debts.deletePayment(p.id)
         assertTrue(db.debtDao().paidTotal(id) < 30_000L)
         debts.deleteDebt(id)
         assertEquals(0, db.debtDao().getAllPayments().size)
+        assertEquals(0, db.debtDao().getAllProducts().size)
         assertEquals(100_000L, balances()[w])
     }
 
     @Test fun borrowedMoneyAndRepayment() = runBlocking<Unit> {
         val w = wallet(opening = 0)
-        val id = debts.saveDebt(
-            DebtEntity(direction = DebtDirection.I_OWE, personName = "Bank loan", originalAmountMinor = 50_000, currency = USD,
-                walletId = w, date = 1, createdAt = 0, updatedAt = 0),
-        )
+        val id = debts.createDebt(debt(DebtDirection.I_OWE, "Bank loan", w), listOf(item("Loan", 1, 50_000)))
         assertEquals(50_000L, balances()[w])
         debts.addPayment(id, 20_000, w, 2, null)
         assertEquals(30_000L, balances()[w])
+    }
+
+    @Test fun debtWithManyProductsAddEditDelete() = runBlocking<Unit> {
+        val w = wallet(opening = 100_000)
+        // Ahmad: phone 1 x $250, headphones 2 x $25, charger 1 x $15 = $315
+        val id = debts.createDebt(
+            debt(DebtDirection.OWED_TO_ME, "Ahmad", w),
+            listOf(item("Phone", 1, 25_000), item("Headphones", 2, 2_500), item("Charger", 1, 1_500)),
+        )
+        val d0 = debts.get(id)!!
+        assertEquals(31_500L, d0.originalAmountMinor)
+        assertEquals(31_500L, d0.walletAmountMinor)
+        assertEquals(listOf("Phone", "Headphones", "Charger"), db.debtDao().productsFor(id).map { it.productName })
+        assertEquals(listOf(25_000L, 5_000L, 1_500L), db.debtDao().productsFor(id).map { it.totalPriceMinor })
+        assertEquals(100_000L - 31_500L, balances()[w])
+
+        // Add: case 3 x $4.99 = $14.97
+        val caseId = debts.addProduct(id, item("Case", 3, 499))
+        assertEquals(32_997L, debts.get(id)!!.originalAmountMinor)
+        // Edit: headphones become 1 x $30
+        val headphones = db.debtDao().productsFor(id).first { it.productName == "Headphones" }
+        debts.updateProduct(headphones.id, item("Headphones Pro", 1, 3_000))
+        assertEquals(25_000L + 3_000L + 1_500L + 1_497L, debts.get(id)!!.originalAmountMinor)
+        assertEquals("Headphones Pro", db.debtDao().getProduct(headphones.id)!!.productName)
+        // Delete only the selected product
+        debts.deleteProduct(caseId)
+        assertEquals(29_500L, debts.get(id)!!.originalAmountMinor)
+        assertEquals(3, db.debtDao().productsFor(id).size)
+        // The wallet follows the debt total (lent cash), never income/expense.
+        assertEquals(100_000L - 29_500L, balances()[w])
+
+        // Validation
+        assertTrue(expectError { debts.addProduct(id, ProductInput(" ", 1000, 100)) } is KashoError.NameRequired)
+        assertTrue(expectError { debts.addProduct(id, ProductInput("X", 0, 100)) } is KashoError.QuantityRequired)
+        assertTrue(expectError { debts.addProduct(id, ProductInput("X", 1000, 0)) } is KashoError.AmountRequired)
+        assertTrue(expectError { debts.createDebt(debt(DebtDirection.OWED_TO_ME, "Empty", w), emptyList()) } is KashoError.ProductRequired)
+
+        // The last product cannot be deleted (delete the debt instead).
+        db.debtDao().productsFor(id).drop(1).forEach { debts.deleteProduct(it.id) }
+        val last = db.debtDao().productsFor(id).single()
+        assertTrue(expectError { debts.deleteProduct(last.id) } is KashoError.LastProduct)
+    }
+
+    @Test fun fractionalQuantitiesAreExact() = runBlocking<Unit> {
+        val w = wallet()
+        // 1.5 kg x $3.33 = 4.995 -> $5.00 (HALF_EVEN on cents: 499.5 -> 500)
+        val id = debts.createDebt(debt(DebtDirection.OWED_TO_ME, "Sara", w), listOf(ProductInput("Cheese", 1_500, 333)))
+        assertEquals(500L, debts.get(id)!!.originalAmountMinor)
+    }
+
+    @Test fun multiplePaymentsEditAndDelete() = runBlocking<Unit> {
+        val w = wallet(opening = 0)
+        val id = debts.createDebt(debt(DebtDirection.OWED_TO_ME, "Omar", w), listOf(item("TV", 1, 40_000)))
+        val p1 = debts.addPayment(id, 10_000, w, 2, null)
+        val p2 = debts.addPayment(id, 15_000, w, 3, "cash")
+        assertEquals(25_000L, db.debtDao().paidTotal(id))
+        // Edit: the payment may grow up to remaining + its own amount
+        debts.updatePayment(p2, 30_000, 4, "updated")
+        assertEquals(40_000L, db.debtDao().paidTotal(id))
+        assertEquals("updated", db.debtDao().getPayment(p2)!!.note)
+        assertEquals(30_000L, db.debtDao().getPayment(p2)!!.walletAmountMinor)
+        assertTrue(expectError { debts.updatePayment(p1, 10_001, 2, null) } is KashoError.PaymentExceedsRemaining)
+        // Wallet: -400 lent, +100 +300 repaid
+        assertEquals(0L, balances()[w])
+        // A product total can't drop below what was already paid
+        val tv = db.debtDao().productsFor(id).single()
+        assertTrue(expectError { debts.updateProduct(tv.id, item("TV", 1, 39_999)) } is KashoError.OriginalBelowPaid)
+        debts.deletePayment(p1)
+        assertEquals(30_000L, db.debtDao().paidTotal(id))
+        assertEquals(-10_000L, balances()[w])
+    }
+
+    @Test fun editingDebtInfoKeepsProductsAndTotals() = runBlocking<Unit> {
+        val a = wallet("A")
+        val b = wallet("B")
+        val id = debts.createDebt(debt(DebtDirection.OWED_TO_ME, "Lina", a), listOf(item("Bag", 2, 4_000)))
+        debts.updateDebtInfo(debts.get(id)!!.copy(personName = "Lina K", phone = " 0123 ", walletId = b, note = "  "))
+        val d = debts.get(id)!!
+        assertEquals("Lina K", d.personName)
+        assertEquals("0123", d.phone)
+        assertNull(d.note)
+        assertEquals(8_000L, d.originalAmountMinor)
+        assertEquals(1, db.debtDao().productsFor(id).size)
+        assertEquals(0L, balances()[a])
+        assertEquals(-8_000L, balances()[b])
     }
 
     @Test fun walletRules() = runBlocking<Unit> {

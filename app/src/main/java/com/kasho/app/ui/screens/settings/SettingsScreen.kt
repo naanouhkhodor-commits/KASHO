@@ -29,6 +29,7 @@ import androidx.compose.material.icons.filled.Paid
 import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material.icons.filled.SystemUpdate
 import androidx.compose.material.icons.filled.VisibilityOff
+import androidx.compose.material.icons.filled.Vibration
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
@@ -106,6 +107,12 @@ fun SettingsScreen(nav: NavHostController) {
                         subtitle = stringResource(themeLabel(s.themeMode)),
                         icon = Icons.Filled.DarkMode,
                         onClick = { themeDialog = true },
+                    )
+                    ListRow(
+                        stringResource(R.string.haptics),
+                        subtitle = stringResource(R.string.haptics_hint),
+                        icon = Icons.Filled.Vibration,
+                        trailing = { Switch(s.haptics, { v -> scope.launch { container.settings.setHaptics(v) } }) },
                     )
                     ListRow(
                         stringResource(R.string.base_currency),

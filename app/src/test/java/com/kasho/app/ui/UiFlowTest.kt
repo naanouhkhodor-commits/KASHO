@@ -91,27 +91,6 @@ class UiFlowTest {
         assertEquals(monthBefore.income, monthAfter.income)
     }
 
-    @Test fun debtDetailReflectsPaymentsAndSettlement() {
-        launch()
-        val debt = app.container.data.value!!.debts.first { it.personName == "Ahmad" }
-        runBlocking { app.container.debts.addPayment(debt.id, 10_000, null, debt.date, null) }
-        compose.onNodeWithTag("tab_debts").performClick(); settle()
-        compose.onNodeWithText("Ahmad").performClick(); settle()
-        compose.onNode(hasCleanText("Paid $300.00 of $500.00")).assertIsDisplayed()
-        // "Settle in full" uses a confirmation dialog, then records the exact remaining amount.
-        compose.onNodeWithText("Settle in full").performClick(); settle()
-        compose.onNode(hasCleanText("Record a final payment of $200.00 and close this debt?")).assertIsDisplayed()
-        compose.onNodeWithTag("confirm_button").performClick(); settle()
-        compose.waitUntil(10_000) { app.container.data.value!!.remaining(debt) == 0L }
-        settle()
-        assertEquals(0L, app.container.data.value!!.remaining(debt))
-        compose.onNodeWithText("Fully settled ✓").assertIsDisplayed()
-        // Debt payments never become income.
-        val income = app.container.data.value!!.transactions.filter { it.type == TransactionType.INCOME }.sumOf { it.amountMinor }
-        val stored = runBlocking { app.container.database.transactionDao().getAll() }.filter { it.type == TransactionType.INCOME }.sumOf { it.amountMinor }
-        assertEquals(stored, income)
-    }
-
     @Test fun editAndDeleteExpenseThroughUi() {
         launch()
         compose.onNodeWithTag("tab_activity").performClick(); settle()

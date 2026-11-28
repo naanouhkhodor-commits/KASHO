@@ -4,6 +4,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performTextClearance
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -94,6 +99,45 @@ class AppScreenshotTest {
         tab("debts")
         compose.onNodeWithText("أحمد").performClick(); shot("ar_light_02_debt_detail")
     }
+
+
+    private fun debtTour(prefix: String, name: String, addDebt: String) {
+        tab("debts"); shot("${prefix}_d1_list")
+        compose.onNodeWithText(name).performClick()
+        compose.waitUntil(10_000) { compose.onAllNodesWithTag("record_payment").fetchSemanticsNodes().isNotEmpty() }
+        shot("${prefix}_d2_detail")
+        compose.onAllNodes(androidx.compose.ui.test.hasScrollAction())[0].performScrollToNode(androidx.compose.ui.test.hasTestTag("detail_add_product"))
+        shot("${prefix}_d3_detail_products")
+        compose.onNodeWithTag("record_payment").let { }
+        compose.onAllNodes(androidx.compose.ui.test.hasScrollAction())[0].performScrollToNode(androidx.compose.ui.test.hasTestTag("delete_debt"))
+        shot("${prefix}_d4_detail_bottom")
+        compose.onAllNodes(androidx.compose.ui.test.hasScrollAction())[0].performScrollToNode(androidx.compose.ui.test.hasTestTag("record_payment"))
+        compose.onNodeWithTag("record_payment").performClick()
+        shot("${prefix}_d5_payment_form")
+        compose.onNodeWithContentDescription(backLabel(prefix)).performClick(); compose.waitForIdle()
+        compose.onNodeWithTag("add_debt_fab").performClick()
+        compose.waitUntil(10_000) { compose.onAllNodesWithTag("debt_person").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithTag("debt_person").performTextInput(addDebt)
+        compose.onNodeWithTag("add_product").performScrollTo().performClick(); compose.waitForIdle()
+        compose.onNodeWithTag("product_name").performTextInput(if (prefix.startsWith("ar")) "هاتف" else "Phone")
+        compose.onNodeWithTag("product_price").performTextInput("250")
+        compose.onNodeWithTag("product_save").performScrollTo().performClick(); compose.waitForIdle()
+        compose.onNodeWithTag("add_product").performScrollTo().performClick(); compose.waitForIdle()
+        compose.onNodeWithTag("product_name").performTextInput(if (prefix.startsWith("ar")) "سماعات" else "Headphones")
+        compose.onNodeWithTag("product_qty").performTextClearance(); compose.onNodeWithTag("product_qty").performTextInput("2")
+        compose.onNodeWithTag("product_price").performTextInput("25")
+        compose.onNodeWithTag("product_form").performScrollTo()
+        shot("${prefix}_d6_editor_products")
+        compose.onAllNodes(androidx.compose.ui.test.hasScrollAction())[0].performScrollToNode(androidx.compose.ui.test.hasTestTag("debt_person"))
+        shot("${prefix}_d7_editor_top")
+    }
+
+    private fun backLabel(prefix: String) = if (prefix.startsWith("ar")) "رجوع" else "Back"
+
+    @Test fun debtsEnglishLight() { launch(); debtTour("en_light", "Ahmad", "Karim") }
+
+    @Test @Config(qualifiers = "ar-w400dp-h860dp-night-xhdpi") fun debtsArabicDark() { launch(arabic = true); debtTour("ar_dark", "أحمد", "كريم") }
+
 
     @Test fun onboarding() {
         launch(seed = false)

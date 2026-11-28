@@ -102,6 +102,7 @@ fun KashoNavHost(startOnboarding: Boolean, pendingDestination: String?, onDestin
     val route = entry?.destination?.route
     val showBar = route in Routes.tabs
     var quickAdd by rememberSaveable { mutableStateOf(false) }
+    val haptics = com.kasho.app.ui.components.LocalHaptics.current
 
     androidx.compose.runtime.LaunchedEffect(pendingDestination, route) {
         if (pendingDestination != null && route != null && route != Routes.ONBOARDING) {
@@ -141,7 +142,7 @@ fun KashoNavHost(startOnboarding: Boolean, pendingDestination: String?, onDestin
         floatingActionButton = {
             if (route == Routes.HOME || route == Routes.ACTIVITY) {
                 FloatingActionButton(
-                    onClick = { quickAdd = true },
+                    onClick = { haptics.tap(); quickAdd = true },
                     containerColor = MaterialTheme.colorScheme.primary,
                     contentColor = MaterialTheme.colorScheme.onPrimary,
                     shape = RoundedCornerShape(20.dp),

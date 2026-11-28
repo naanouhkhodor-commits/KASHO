@@ -16,6 +16,7 @@ import com.kasho.app.data.db.entity.DebtEntity
 import com.kasho.app.data.db.entity.TransactionType
 import com.kasho.app.data.db.entity.WalletEntity
 import com.kasho.app.data.repository.DebtRepository
+import com.kasho.app.data.repository.ProductInput
 import com.kasho.app.data.repository.RateRepository
 import com.kasho.app.data.repository.TransactionRepository
 import com.kasho.app.data.repository.WalletRepository
@@ -55,6 +56,15 @@ class PersistenceAndBackupTest {
         assertEquals(1, db.walletDao().getAll().size)
         assertEquals("Taxi", db.transactionDao().getAll().single().title)
         assertEquals(15, db.categoryDao().getAll().size) // seeding ran only once
+        // Debts with products survive a restart too.
+        val debtId = DebtRepository(db, RateRepository(db)).createDebt(
+            com.kasho.app.data.db.entity.DebtEntity(direction = DebtDirection.OWED_TO_ME, personName = "Ali", originalAmountMinor = 0, currency = USD, date = 1, createdAt = 0, updatedAt = 0),
+            listOf(ProductInput("Phone", 1000, 25_000), ProductInput("Case", 2000, 500)),
+        )
+        db.close()
+        db = open(name)
+        assertEquals(26_000L, db.debtDao().get(debtId)!!.originalAmountMinor)
+        assertEquals(listOf("Phone", "Case"), db.debtDao().productsFor(debtId).map { it.productName })
         db.close()
         context.deleteDatabase(name)
     }
@@ -66,13 +76,63 @@ class PersistenceAndBackupTest {
         migrationHelper.runMigrationsAndValidate("migration-test.db", KashoDatabase.VERSION, true, *KashoDatabase.MIGRATIONS).close()
     }
 
+    @Test fun migration1To2KeepsEveryDebtAndAddsOneProductLine() = runBlocking<Unit> {
+        val name = "migration-data.db"
+        context.deleteDatabase(name)
+        migrationHelper.createDatabase(name, 1).apply {
+            execSQL("INSERT INTO wallets (id, name, currency, initialBalanceMinor, iconKey, archived, sortOrder, createdAt) VALUES (1, 'Cash', 'USD', 100000, 'cash', 0, 0, 0)")
+            execSQL(
+                "INSERT INTO debts (id, direction, personName, phone, originalAmountMinor, currency, walletId, walletAmountMinor, date, dueDate, note, reminderEnabled, createdAt, updatedAt) " +
+                    "VALUES (7, 'OWED_TO_ME', 'Ahmad', NULL, 31500, 'USD', 1, 31500, 10, NULL, 'old', 1, 5, 5)",
+            )
+            execSQL("INSERT INTO debt_payments (id, debtId, amountMinor, walletId, walletAmountMinor, date, note, createdAt) VALUES (1, 7, 10000, 1, 10000, 20, NULL, 6)")
+            close()
+        }
+        migrationHelper.runMigrationsAndValidate(name, 2, true, *KashoDatabase.MIGRATIONS).close()
+
+        val db = open(name)
+        val debt = db.debtDao().get(7)!!
+        assertEquals(31_500L, debt.originalAmountMinor)
+        assertEquals("old", debt.note)
+        val product = db.debtDao().productsFor(7).single()
+        assertEquals("", product.productName) // shown as "Original amount"
+        assertEquals(1_000L, product.quantityMilli)
+        assertEquals(31_500L, product.unitPriceMinor)
+        assertEquals(31_500L, product.totalPriceMinor)
+        assertEquals(10_000L, db.debtDao().paidTotal(7))
+        // The migrated debt keeps working with the new product API.
+        val repo = DebtRepository(db, RateRepository(db))
+        repo.addProduct(7, ProductInput("Charger", 1000, 1_500))
+        assertEquals(33_000L, db.debtDao().get(7)!!.originalAmountMinor)
+        db.close()
+        context.deleteDatabase(name)
+    }
+
+    @Test fun oldBackupWithoutProductsRestoresOneLinePerDebt() = runBlocking<Unit> {
+        val json = """{"app":"KASHO","formatVersion":1,"dbVersion":1,"appVersion":"1.0.0","createdAt":1,"baseCurrency":"USD",
+            "wallets":[{"id":1,"name":"Cash","currency":"USD","initialBalanceMinor":0,"iconKey":"cash","archived":false,"sortOrder":0,"createdAt":0}],
+            "categories":[],"transactions":[],
+            "debts":[{"id":3,"direction":"I_OWE","personName":"Sami","originalAmountMinor":9000,"currency":"USD","date":1,"createdAt":2,"updatedAt":2}],
+            "payments":[{"id":1,"debtId":3,"amountMinor":4000,"date":2,"createdAt":3}],"budgets":[],"goals":[],"rates":[]}"""
+        val db = Room.inMemoryDatabaseBuilder(context, KashoDatabase::class.java).allowMainThreadQueries().build()
+        val m = BackupManager(db, null)
+        m.restore(m.parse(json.toByteArray(), null))
+        val p = db.debtDao().productsFor(3).single()
+        assertEquals(9_000L, p.totalPriceMinor)
+        assertEquals(4_000L, db.debtDao().paidTotal(3))
+        db.close()
+    }
+
     @Test fun backupRoundTripRestoresEverythingExactly() = runBlocking<Unit> {
         val src = open("backup-src.db").also { context.deleteDatabase("backup-src.db") }
         val rates = RateRepository(src)
         val w = WalletRepository(src).save(WalletEntity(name = "محفظة", currency = USD, initialBalanceMinor = 1_000, createdAt = 0))
         TransactionRepository(src, rates).saveEntry(0, TransactionType.INCOME, "راتب", 250_000, USD, w, null, 5, "ملاحظة")
         val debts = DebtRepository(src, rates)
-        val d = debts.saveDebt(DebtEntity(direction = DebtDirection.I_OWE, personName = "Sami", originalAmountMinor = 9_000, currency = USD, walletId = w, date = 1, createdAt = 0, updatedAt = 0))
+        val d = debts.createDebt(
+            DebtEntity(direction = DebtDirection.I_OWE, personName = "Sami", originalAmountMinor = 0, currency = USD, walletId = w, date = 1, createdAt = 0, updatedAt = 0),
+            listOf(ProductInput("هاتف", 1000, 6_000), ProductInput("شاحن", 2000, 1_500)),
+        )
         debts.addPayment(d, 4_000, w, 2, null)
 
         val manager = BackupManager(src, null)
@@ -88,6 +148,8 @@ class PersistenceAndBackupTest {
         assertEquals(src.transactionDao().getAll(), dst.transactionDao().getAll())
         assertEquals(src.debtDao().getAll(), dst.debtDao().getAll())
         assertEquals(src.debtDao().getAllPayments(), dst.debtDao().getAllPayments())
+        assertEquals(src.debtDao().getAllProducts(), dst.debtDao().getAllProducts())
+        assertEquals(2, dst.debtDao().getAllProducts().size)
         assertEquals(src.categoryDao().getAll(), dst.categoryDao().getAll())
         assertEquals(src.rateDao().getAll().toSet(), dst.rateDao().getAll().toSet())
         src.close(); dst.close()

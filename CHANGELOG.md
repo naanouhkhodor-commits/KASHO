@@ -1,7 +1,16 @@
 # Changelog
 
 All notable changes to KASHO. The release workflow publishes the section that
-matches the tag (e.g. `## [1.0.0]`) as the GitHub Release notes, which the app
+matches the tag (e.g. `## [1.1.0]
+- Debts redesigned with liquid-glass cards: clearer list, details page and editor, one-hand friendly.
+- Debts are now made of products: name, quantity and unit price, with automatic line and debt totals.
+- Edit or delete any product (with confirmation); totals, paid and remaining update instantly.
+- Payments can be edited and deleted; overpayments are refused with a clear message.
+- Debt list: search by name, sort by date or amount, and status (open, partly paid, settled, overdue).
+- Subtle haptic feedback, with an on/off switch in Settings.
+- Existing debts are kept: each one becomes a single "Original amount" product (database migration v1 → v2).
+
+## [1.0.0]`) as the GitHub Release notes, which the app
 shows in its update screen.
 
 ## [1.0.0]

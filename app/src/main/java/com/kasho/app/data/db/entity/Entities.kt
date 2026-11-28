@@ -71,7 +71,10 @@ data class TransactionEntity(
 )
 
 /**
- * A debt is NOT income or expense. When [walletId] is set, the initial cash movement
+ * A debt is NOT income or expense. [originalAmountMinor] is the debt total: the sum of its
+ * products (see [DebtProductEntity]). Paid and remaining amounts are always derived from
+ * the payments so they can never drift out of sync.
+ * When [walletId] is set, the initial cash movement
  * (lending money out / receiving borrowed money) is applied to that wallet using
  * [walletAmountMinor] (in the wallet currency).
  */
@@ -92,6 +95,38 @@ data class DebtEntity(
     val reminderEnabled: Boolean = true,
     val createdAt: Long,
     val updatedAt: Long,
+)
+
+/**
+ * One product line of a debt (e.g. "Phone 1 × $250"). The debt total
+ * ([DebtEntity.originalAmountMinor]) is always the sum of its products' [totalPriceMinor].
+ *
+ * [quantityMilli] is the quantity in thousandths (1000 = 1) so fractional quantities such
+ * as 1.5 kg stay exact. An empty [productName] marks the single line created by the
+ * v1 -> v2 migration for debts recorded before products existed.
+ */
+@Serializable
+@Entity(
+    tableName = "debt_products",
+    indices = [Index("debtId")],
+    foreignKeys = [
+        ForeignKey(
+            entity = DebtEntity::class,
+            parentColumns = ["id"],
+            childColumns = ["debtId"],
+            onDelete = ForeignKey.CASCADE,
+        ),
+    ],
+)
+data class DebtProductEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val debtId: Long,
+    val productName: String,
+    val quantityMilli: Long,
+    val unitPriceMinor: Long,
+    val totalPriceMinor: Long,
+    val sortOrder: Int = 0,
+    val createdAt: Long,
 )
 
 /** A payment against a debt, in the debt's currency. Optionally moves cash in a wallet. */

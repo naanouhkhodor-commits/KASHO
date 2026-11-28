@@ -44,11 +44,12 @@ class AppContainer(context: Context) {
         combine(settings.settings, wallets.wallets, categories.categories, transactions.transactions) { s, w, c, t ->
             Quad(s, w, c, t)
         },
-        combine(debts.debts, debts.payments, budgets.budgets, goals.goals, rates.rates) { d, p, b, g, r ->
-            Quint(d, p, b, g, r)
-        },
+        combine(
+            combine(debts.debts, debts.payments, debts.products) { d, p, pr -> Triple(d, p, pr) },
+            budgets.budgets, goals.goals, rates.rates,
+        ) { d, b, g, r -> Quad(d, b, g, r) },
     ) { a, b ->
-        FinanceData(a.a, a.b, a.c, a.d, b.a, b.b, b.c, b.d, b.e)
+        FinanceData(a.a, a.b, a.c, a.d, b.a.first, b.a.second, b.b, b.c, b.d, products = b.a.third)
     }.stateIn(scope, SharingStarted.Eagerly, null)
 
     /** Deletes every record and settings, re-seeding built-in categories and pegged rates. */
@@ -62,5 +63,4 @@ class AppContainer(context: Context) {
     }
 
     private data class Quad<A, B, C, D>(val a: A, val b: B, val c: C, val d: D)
-    private data class Quint<A, B, C, D, E>(val a: A, val b: B, val c: C, val d: D, val e: E)
 }
