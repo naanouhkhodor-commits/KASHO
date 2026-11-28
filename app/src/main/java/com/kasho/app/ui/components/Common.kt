@@ -41,6 +41,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -175,6 +176,7 @@ fun ConfirmDialog(
         confirmButton = {
             Button(
                 onClick = { onConfirm(); onDismiss() },
+                modifier = Modifier.testTag("confirm_button"),
                 colors = if (destructive) {
                     ButtonDefaults.buttonColors(containerColor = Kasho.colors.expense, contentColor = Color.White)
                 } else {

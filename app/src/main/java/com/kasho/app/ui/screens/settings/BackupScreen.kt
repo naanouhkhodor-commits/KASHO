@@ -200,7 +200,7 @@ fun BackupScreen(nav: NavHostController) {
                     if (r.isSuccess) {
                         report(true, context.getString(R.string.restore_done))
                         if (fromOnboarding) {
-                            nav.navigate(Routes.HOME) { popUpTo(0) { inclusive = true } }
+                            nav.navigate(Routes.HOME) { popUpTo(nav.graph.id) { inclusive = true } }
                         }
                     } else {
                         report(false, Labels.error(context, r.exceptionOrNull()!!))

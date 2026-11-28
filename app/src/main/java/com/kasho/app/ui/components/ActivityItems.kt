@@ -49,6 +49,8 @@ data class ActivityItem(
     val date: Long,
     val note: String?,
     val debtDirection: DebtDirection?,
+    /** Creation time; orders records saved on the same day (newest first). */
+    val createdAt: Long = 0,
 )
 
 object ActivityBuilder {
@@ -78,6 +80,7 @@ object ActivityBuilder {
                 date = t.date,
                 note = t.note,
                 debtDirection = null,
+                createdAt = t.createdAt,
             )
         }
         data.debts.forEach { d ->
@@ -86,7 +89,7 @@ object ActivityBuilder {
                 title = d.personName, categoryId = null, walletId = d.walletId, toWalletId = null,
                 amountMinor = d.originalAmountMinor, currency = d.currency,
                 sign = if (d.direction == DebtDirection.OWED_TO_ME) -1 else 1,
-                date = d.date, note = d.note, debtDirection = d.direction,
+                date = d.date, note = d.note, debtDirection = d.direction, createdAt = d.createdAt,
             )
         }
         data.payments.forEach { p ->
@@ -96,10 +99,14 @@ object ActivityBuilder {
                 title = d.personName, categoryId = null, walletId = p.walletId, toWalletId = null,
                 amountMinor = p.amountMinor, currency = d.currency,
                 sign = if (d.direction == DebtDirection.OWED_TO_ME) 1 else -1,
-                date = p.date, note = p.note, debtDirection = d.direction,
+                date = p.date, note = p.note, debtDirection = d.direction, createdAt = p.createdAt,
             )
         }
-        out.sortWith(compareByDescending<ActivityItem> { it.date }.thenByDescending { it.key })
+        out.sortWith(
+            compareByDescending<ActivityItem> { it.date }
+                .thenByDescending { it.createdAt }
+                .thenByDescending { it.recordId },
+        )
         return out
     }
 }

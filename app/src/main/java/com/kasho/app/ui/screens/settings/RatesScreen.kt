@@ -86,8 +86,14 @@ fun RatesScreen(nav: NavHostController) {
                             Column(Modifier.weight(1f)) {
                                 Text("${c.name} · ${stringResource(Labels.currencyName(c))}", style = MaterialTheme.typography.titleSmall)
                                 if (rate != null) {
+                                    // Show tiny rates inverted (1 USD = 89,500 LBP reads better than 0.000011).
+                                    val line = if (rate < BigDecimal("0.01")) {
+                                        "1 ${base.name} = ${MoneyFormatter.formatRate(BigDecimal.ONE.divide(rate, ExchangeRates.MC))} ${c.name}"
+                                    } else {
+                                        "1 ${c.name} = ${MoneyFormatter.formatRate(rate)} ${base.name}"
+                                    }
                                     Text(
-                                        "1 ${c.name} = ${MoneyFormatter.formatRate(rate)} ${base.name}",
+                                        line,
                                         style = MaterialTheme.typography.bodySmall.copy(textDirection = TextDirection.Ltr),
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     )

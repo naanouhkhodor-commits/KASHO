@@ -1,0 +1,121 @@
+name: Release
+
+# Push a tag like v1.2.0 to build, test, sign and publish a new version.
+# The in-app updater reads the latest GitHub Release of this repository.
+on:
+  push:
+    tags: ["v*.*.*"]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version to release (e.g. 1.2.0). A tag v<version> is created on the selected commit."
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Resolve version
+        id: version
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            VERSION="${{ github.event.inputs.version }}"
+          else
+            VERSION="${GITHUB_REF_NAME#v}"
+          fi
+          VERSION="${VERSION#v}"
+          if ! echo "$VERSION" | grep -Eq '^[0-9]+\.[0-9]{1,2}\.[0-9]{1,2}$'; then
+            echo "::error::Version must be MAJOR.MINOR.PATCH with MINOR/PATCH < 100 (got '$VERSION')"; exit 1
+          fi
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "tag=v$VERSION" >> "$GITHUB_OUTPUT"
+
+      - name: Check signing secrets
+        env:
+          KEYSTORE_B64: ${{ secrets.KASHO_KEYSTORE_BASE64 }}
+          STORE_PW: ${{ secrets.KASHO_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KASHO_KEY_ALIAS }}
+          KEY_PW: ${{ secrets.KASHO_KEY_PASSWORD }}
+        run: |
+          # Updates only install when every release is signed with the SAME key.
+          # Never fall back to a temporary key.
+          for v in KEYSTORE_B64 STORE_PW KEY_ALIAS KEY_PW; do
+            if [ -z "${!v}" ]; then
+              echo "::error::Missing signing secret ($v). See README › Release signing."; exit 1
+            fi
+          done
+
+      - name: Decode keystore
+        env:
+          KEYSTORE_B64: ${{ secrets.KASHO_KEYSTORE_BASE64 }}
+        run: |
+          echo "$KEYSTORE_B64" | base64 --decode > "$RUNNER_TEMP/kasho-release.jks"
+          echo "KASHO_KEYSTORE_PATH=$RUNNER_TEMP/kasho-release.jks" >> "$GITHUB_ENV"
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Test
+        run: ./gradlew --no-daemon testDebugUnitTest -Pkasho.versionName=${{ steps.version.outputs.version }}
+
+      - name: Build signed release APK
+        env:
+          KASHO_KEYSTORE_PASSWORD: ${{ secrets.KASHO_KEYSTORE_PASSWORD }}
+          KASHO_KEY_ALIAS: ${{ secrets.KASHO_KEY_ALIAS }}
+          KASHO_KEY_PASSWORD: ${{ secrets.KASHO_KEY_PASSWORD }}
+        run: ./gradlew --no-daemon assembleRelease -Pkasho.versionName=${{ steps.version.outputs.version }}
+
+      - name: Verify signature, checksum
+        id: apk
+        run: |
+          VERSION="${{ steps.version.outputs.version }}"
+          SRC=$(ls app/build/outputs/apk/release/*.apk | head -n1)
+          mkdir -p dist
+          APK="dist/KASHO-$VERSION.apk"
+          cp "$SRC" "$APK"
+          APKSIGNER=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -n1)
+          "$APKSIGNER" verify --verbose --print-certs "$APK" | tee dist/signature.txt
+          (cd dist && sha256sum "KASHO-$VERSION.apk" > "KASHO-$VERSION.apk.sha256")
+          cat dist/*.sha256
+          echo "file=$APK" >> "$GITHUB_OUTPUT"
+
+      - name: Release notes
+        run: |
+          TAG="${{ steps.version.outputs.tag }}"
+          PREV=$(git tag --list 'v*' --sort=-v:refname | grep -v "^$TAG$" | head -n1 || true)
+          {
+            # Prefer the matching section of CHANGELOG.md, fall back to commit messages.
+            if [ -f CHANGELOG.md ] && grep -q "^## \[${{ steps.version.outputs.version }}\]" CHANGELOG.md; then
+              awk -v v="## [${{ steps.version.outputs.version }}]" 'index($0,v)==1{f=1;next} /^## \[/{f=0} f' CHANGELOG.md
+            elif [ -n "$PREV" ]; then
+              git log --no-merges --pretty='- %s' "$PREV..HEAD"
+            else
+              git log --no-merges --pretty='- %s' -n 30
+            fi
+            echo
+            echo "SHA-256: \`$(cut -d' ' -f1 dist/*.sha256)\`"
+          } > dist/NOTES.md
+          cat dist/NOTES.md
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.version.outputs.tag }}
+          name: KASHO ${{ steps.version.outputs.version }}
+          body_path: dist/NOTES.md
+          target_commitish: ${{ github.sha }}
+          files: |
+            dist/KASHO-${{ steps.version.outputs.version }}.apk
+            dist/KASHO-${{ steps.version.outputs.version }}.apk.sha256

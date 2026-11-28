@@ -19,7 +19,9 @@ class KashoApp : Application() {
             container.settings.settings
                 .map { it.debtReminders to it.autoUpdateCheck }
                 .distinctUntilChanged()
-                .collect { (reminders, updates) -> WorkScheduler.schedule(this@KashoApp, reminders, updates) }
+                .collect { (reminders, updates) ->
+                    runCatching { WorkScheduler.schedule(this@KashoApp, reminders, updates) }
+                }
         }
     }
 }

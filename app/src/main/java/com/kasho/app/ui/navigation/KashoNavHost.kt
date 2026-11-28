@@ -52,6 +52,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavGraph.Companion.findStartDestination
@@ -124,6 +125,7 @@ fun KashoNavHost(startOnboarding: Boolean, pendingDestination: String?, onDestin
                         NavigationBarItem(
                             selected = route == tab.route,
                             onClick = { nav.navigateTab(tab.route) },
+                            modifier = Modifier.testTag("tab_${tab.route}"),
                             icon = { Icon(tab.icon, contentDescription = null) },
                             label = { Text(stringResource(tab.label), maxLines = 1) },
                             colors = NavigationBarItemDefaults.colors(

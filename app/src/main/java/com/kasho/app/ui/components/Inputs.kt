@@ -49,6 +49,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -81,6 +84,7 @@ fun AmountInput(
     accent: Color = MaterialTheme.colorScheme.onSurface,
     label: String = stringResource(R.string.amount),
     isError: Boolean = false,
+    errorText: String? = null,
 ) {
     GlassCard(modifier.fillMaxWidth(), padding = 16.dp) {
         Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -93,7 +97,11 @@ fun AmountInput(
                         .filter { it.isDigit() || it == '.' || it == ',' }
                     if (cleaned.length <= 18) onValueChange(cleaned)
                 },
-                modifier = Modifier.weight(1f).padding(vertical = 6.dp),
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(vertical = 6.dp)
+                    .testTag("amount_input")
+                    .semantics { contentDescription = label },
                 textStyle = MaterialTheme.typography.displaySmall.copy(
                     color = if (isError) MaterialTheme.colorScheme.error else accent,
                     textDirection = TextDirection.Ltr,
@@ -114,6 +122,9 @@ fun AmountInput(
                 },
             )
             CurrencyChip(currency, onCurrencyClick)
+        }
+        if (isError && errorText != null) {
+            Text(errorText, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
         }
     }
 }

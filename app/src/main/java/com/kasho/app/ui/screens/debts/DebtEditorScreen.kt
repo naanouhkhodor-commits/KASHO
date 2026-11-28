@@ -235,7 +235,13 @@ fun DebtEditorScreen(nav: NavHostController, id: Long, directionArg: String) {
                     }
                 }
                 KashoTextField(form.note, { v -> vm.update { it.copy(note = v) } }, stringResource(R.string.note_optional), singleLine = false)
-                form.error?.let { Text(Labels.error(context, it), color = MaterialTheme.colorScheme.error) }
+            }
+            form.error?.let {
+                Text(
+                    Labels.error(context, it),
+                    color = MaterialTheme.colorScheme.error,
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 4.dp),
+                )
             }
             Button(
                 onClick = {

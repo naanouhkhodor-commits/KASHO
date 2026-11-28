@@ -235,18 +235,19 @@ private fun Stat(
     icon: androidx.compose.ui.graphics.vector.ImageVector,
     hidden: Boolean,
 ) {
-    Row(
+    // Label row + full-width amount line, so large amounts fit even on narrow phones.
+    Column(
         modifier
             .background(tint.copy(alpha = 0.08f), RoundedCornerShape(18.dp))
             .padding(12.dp),
-        verticalAlignment = Alignment.CenterVertically,
     ) {
-        IconTile(icon, tint, size = 32.dp)
-        Spacer(Modifier.width(10.dp))
-        Column {
-            Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            AmountText(amount, currency, style = MaterialTheme.typography.titleSmall, hidden = hidden)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            IconTile(icon, tint, size = 26.dp)
+            Spacer(Modifier.width(8.dp))
+            Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
         }
+        Spacer(Modifier.height(8.dp))
+        AmountText(amount, currency, style = MaterialTheme.typography.titleMedium, hidden = hidden)
     }
 }
 

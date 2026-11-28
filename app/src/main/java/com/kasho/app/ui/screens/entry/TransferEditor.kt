@@ -205,7 +205,13 @@ fun TransferEditorScreen(nav: NavHostController, id: Long) {
                 }
                 DateField(stringResource(R.string.date), form.date, { it?.let(vm::setDate) })
                 KashoTextField(form.note, vm::setNote, stringResource(R.string.note_optional), singleLine = false)
-                form.error?.let { Text(Labels.error(context, it), color = MaterialTheme.colorScheme.error) }
+            }
+            form.error?.let {
+                Text(
+                    Labels.error(context, it),
+                    color = MaterialTheme.colorScheme.error,
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 4.dp),
+                )
             }
             val title = stringResource(R.string.transfer)
             Button(

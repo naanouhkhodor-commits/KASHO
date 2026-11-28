@@ -35,7 +35,7 @@ val hasReleaseSigning = releaseStoreFile != null && file(releaseStoreFile).exist
 // Repository used by the in-app updater (GitHub Releases).
 val updateRepo: String = (project.findProperty("kasho.updateRepo") as String?)
     ?: System.getenv("GITHUB_REPOSITORY")?.takeIf { it.isNotBlank() }
-    ?: "naanouhkhodor-commits/kasho"
+    ?: "naanouhkhodor-commits/KASHO"
 
 android {
     namespace = "com.kasho.app"
@@ -50,6 +50,8 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField("String", "UPDATE_REPO", "\"$updateRepo\"")
         vectorDrawables { useSupportLibrary = true }
+        // Only ship the languages KASHO is translated into.
+        resourceConfigurations += setOf("en", "ar")
     }
 
     signingConfigs {
@@ -101,7 +103,10 @@ android {
             isReturnDefaultValues = true
             all { test ->
                 System.getenv("ROBOLECTRIC_REPO")?.let { test.systemProperty("robolectric.dependency.repo.url", it) }
-                test.maxHeapSize = "2g"
+                test.maxHeapSize = "3g"
+                // Screenshots are only written when explicitly requested (UI review).
+                if (System.getenv("KASHO_SCREENSHOTS") != null) test.systemProperty("roborazzi.test.record", "true")
+                test.systemProperty("roborazzi.output.dir", "${rootProject.projectDir}/docs/screenshots")
             }
         }
     }
@@ -142,6 +147,7 @@ dependencies {
     implementation(libs.androidx.compose.material.icons)
     implementation(libs.androidx.compose.animation)
     debugImplementation(libs.androidx.compose.ui.tooling)
+    debugImplementation(libs.androidx.compose.ui.test.manifest)
 
     implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.androidx.lifecycle.viewmodel.compose)
@@ -162,4 +168,8 @@ dependencies {
     testImplementation(libs.androidx.test.core)
     testImplementation(libs.androidx.test.junit)
     testImplementation(libs.androidx.room.testing)
+    testImplementation(platform(libs.androidx.compose.bom))
+    testImplementation(libs.androidx.compose.ui.test.junit4)
+    testImplementation(libs.roborazzi)
+    testImplementation(libs.roborazzi.compose)
 }

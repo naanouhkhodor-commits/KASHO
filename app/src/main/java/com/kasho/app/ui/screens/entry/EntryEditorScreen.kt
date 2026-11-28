@@ -119,6 +119,7 @@ fun EntryEditorScreen(nav: NavHostController, typeArg: String, id: Long) {
                     onCurrencyClick = { currencyDialog = true },
                     accent = accent,
                     isError = form.amountError,
+                    errorText = stringResource(R.string.err_amount),
                 )
                 val wallet = form.walletId?.let { d.walletById[it] }
                 if (wallet != null && wallet.currency != form.currency) {
@@ -157,18 +158,21 @@ fun EntryEditorScreen(nav: NavHostController, typeArg: String, id: Long) {
                     WalletPicker(d.wallets.filter { !it.archived || it.id == form.walletId }, form.walletId, vm::setWallet)
                 }
                 KashoTextField(value = form.note, onValueChange = vm::setNote, label = stringResource(R.string.note_optional), singleLine = false)
-                form.error?.takeIf { it !is KashoError.AmountRequired || form.amount.isNotEmpty() }?.let {
-                    Text(Labels.error(context, it), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
-                }
-                if (form.amountError && form.amount.isEmpty()) {
-                    Text(stringResource(R.string.err_amount), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
-                }
                 Spacer(Modifier.height(8.dp))
+            }
+            // Errors sit right above the Save button so they are always visible.
+            form.error?.takeIf { !(it is KashoError.AmountRequired && form.amountError) }?.let {
+                Text(
+                    Labels.error(context, it),
+                    color = MaterialTheme.colorScheme.error,
+                    style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 4.dp),
+                )
             }
             Button(
                 onClick = { vm.save { cid -> Labels.categoryName(context, cid?.let { d.categoryById[it] }) } },
                 enabled = !form.saving,
-                modifier = Modifier.fillMaxWidth().padding(16.dp).navigationBarsPadding().height(56.dp),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp).navigationBarsPadding().height(56.dp),
                 shape = RoundedCornerShape(18.dp),
             ) {
                 Text(stringResource(R.string.save), style = MaterialTheme.typography.titleMedium)
