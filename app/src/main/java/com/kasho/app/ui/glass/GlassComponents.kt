@@ -206,8 +206,9 @@ fun GlassSecondaryButton(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     shape: Shape? = null,
+    contentPadding: PaddingValues = PaddingValues(horizontal = 18.dp, vertical = 10.dp),
     content: @Composable RowScope.() -> Unit,
-) = GlassButton(onClick, modifier, enabled, GlassButtonVariant.Secondary, shape, content = content)
+) = GlassButton(onClick, modifier, enabled, GlassButtonVariant.Secondary, shape, contentPadding = contentPadding, content = content)
 
 @Composable
 fun GlassTextButton(
@@ -235,6 +236,7 @@ fun GlassIconButton(
     size: Dp = 40.dp,
     tint: Color? = null,
     haptic: HapticEvent? = HapticEvent.TAP,
+    level: GlassLevel = GlassLevel.Surface,
     content: @Composable () -> Unit,
 ) {
     val haptics = LocalHaptics.current
@@ -246,7 +248,7 @@ fun GlassIconButton(
             .size(size)
             .graphicsLayer { scaleX = scale; scaleY = scale }
             .alpha(if (enabled) 1f else 0.4f)
-            .glassSurface(CircleShape, GlassLevel.Surface, 2.dp, pressed, tint = tint)
+            .glassSurface(CircleShape, level, 2.dp, pressed, tint = if (level == GlassLevel.Accent) null else tint)
             .clickable(interaction, indication = null, enabled = enabled, role = Role.Button) {
                 haptic?.let { haptics.perform(it) }
                 onClick()
@@ -417,9 +419,9 @@ fun GlassTextField(
         shape = shape ?: Glass.shapes.medium,
         textStyle = textStyle,
         colors = OutlinedTextFieldDefaults.colors(
-            unfocusedContainerColor = c.fillTop,
+            unfocusedContainerColor = c.insetFill, // fields sit inside glass cards: a calm well, not a second milky layer
             focusedContainerColor = c.fillStrongTop,
-            errorContainerColor = c.fillTop,
+            errorContainerColor = c.insetFill,
             disabledContainerColor = c.fillBottom,
             unfocusedBorderColor = if (c.isDark) c.rimTop else c.rimBottom,
             focusedBorderColor = MaterialTheme.colorScheme.primary,

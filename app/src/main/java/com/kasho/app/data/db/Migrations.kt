@@ -64,6 +64,13 @@ object Migrations {
         }
     }
 
+    /** v4 -> v5: payments remember how they were paid (cash, Whish Money, OMT, bank, other). Nullable, no data changes. */
+    val MIGRATION_4_5 = object : Migration(4, 5) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL("ALTER TABLE `debt_payments` ADD COLUMN `method` TEXT")
+        }
+    }
+
     /** Products without a date take their debt's date (used by the migration and after a restore). */
     const val FILL_PRODUCT_DATES =
         "UPDATE `debt_products` SET `date` = COALESCE((SELECT `date` FROM `debts` WHERE `debts`.`id` = `debt_products`.`debtId`), `createdAt`) WHERE `date` = 0"

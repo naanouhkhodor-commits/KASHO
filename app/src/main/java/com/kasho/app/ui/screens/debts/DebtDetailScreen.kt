@@ -1,5 +1,11 @@
+@file:OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+
 package com.kasho.app.ui.screens.debts
 
+import androidx.compose.foundation.layout.size
+import androidx.compose.material.icons.automirrored.filled.OpenInNew
+import androidx.compose.material.icons.automirrored.filled.Chat
+import com.kasho.app.domain.PaymentMethod
 import com.kasho.app.ui.glass.*
 import com.kasho.app.ui.components.KashoBackground
 
@@ -78,7 +84,6 @@ private sealed interface Confirm {
     data class DeleteProduct(val id: Long, val name: String) : Confirm
     data class DeletePayment(val id: Long) : Confirm
     data object DeleteDebt : Confirm
-    data object Settle : Confirm
 }
 
 @Composable
@@ -91,9 +96,11 @@ fun DebtDetailScreen(nav: NavHostController, id: Long, openPayment: Boolean) {
     val scope = rememberCoroutineScope()
     val haptics = LocalHaptics.current
 
-    var addingProduct by rememberSaveable { mutableStateOf(false) }
     var editingProduct by rememberSaveable { mutableStateOf<Long?>(null) }
     var payForm by rememberSaveable { mutableStateOf(openPayment) }
+    // "Settle in full" opens the same payment form with the whole remaining amount filled in,
+    // so the person still picks how it was paid (cash, Whish Money, OMT…).
+    var payFull by rememberSaveable { mutableStateOf(false) }
     var editingPayment by rememberSaveable { mutableStateOf<Long?>(null) }
     var confirm by remember { mutableStateOf<Confirm?>(null) }
     var productError by remember { mutableStateOf<String?>(null) }
@@ -132,7 +139,7 @@ fun DebtDetailScreen(nav: NavHostController, id: Long, openPayment: Boolean) {
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 // ---- Person ----
-                item { PersonCard(debt, d, status) }
+                item { PersonCard(debt, d, status, summary.remaining) }
 
                 // ---- Totals + payment actions ----
                 item {
@@ -152,12 +159,12 @@ fun DebtDetailScreen(nav: NavHostController, id: Long, openPayment: Boolean) {
                             Spacer(Modifier.height(14.dp))
                             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                                 GlassButton(
-                                    onClick = { haptics.tap(); editingPayment = null; payForm = true },
+                                    onClick = { haptics.tap(); editingPayment = null; payFull = false; payForm = true },
                                     modifier = Modifier.weight(1f).heightIn(min = 46.dp).testTag("record_payment"),
                                     shape = RoundedCornerShape(16.dp),
                                 ) { Text(stringResource(R.string.record_payment), maxLines = 1) }
                                 GlassSecondaryButton(
-                                    onClick = { haptics.tap(); confirm = Confirm.Settle },
+                                    onClick = { haptics.tap(); editingPayment = null; payFull = true; payForm = true },
                                     modifier = Modifier.weight(1f).heightIn(min = 46.dp),
                                     shape = RoundedCornerShape(16.dp),
                                 ) { Text(stringResource(R.string.settle_full)) }
@@ -176,51 +183,25 @@ fun DebtDetailScreen(nav: NavHostController, id: Long, openPayment: Boolean) {
                 if (payForm && editingPayment == null && !summary.isSettled) {
                     item {
                         PaymentForm(
-                            debt = debt, d = d, remaining = summary.remaining, existing = null,
+                            debt = debt, d = d, remaining = summary.remaining, existing = null, prefillFull = payFull,
                             onCancel = { payForm = false },
-                            onSave = { amount, walletId, date, note, setError ->
-                                run(success = { haptics.medium(); payForm = false }, onError = setError) {
-                                    container.debts.addPayment(debt.id, amount, walletId, Dates.toEpochMillis(date), note)
+                            onSave = { amount, walletId, date, note, method, setError ->
+                                run(success = { if (amount == summary.remaining) haptics.success() else haptics.medium(); payForm = false }, onError = setError) {
+                                    container.debts.addPayment(debt.id, amount, walletId, Dates.toEpochMillis(date), note, method)
                                 }
                             },
                         )
                     }
                 }
 
-                // ---- Products ----
+                // ---- Products: one box, one line per product, add line at the bottom ----
+                item { SectionTitle(stringResource(R.string.products) + " (${products.size})") }
                 item {
-                    SectionTitle(
-                        stringResource(R.string.products) + " (${products.size})",
-                    ) {
-                        GlassTextButton(onClick = { haptics.tap(); editingProduct = null; productError = null; addingProduct = true }, modifier = Modifier.testTag("detail_add_product")) {
-                            Icon(Icons.Filled.Add, null)
-                            Spacer(Modifier.width(4.dp))
-                            Text(stringResource(R.string.add_product))
-                        }
-                    }
-                }
-                if (addingProduct) {
-                    item {
-                        ProductForm(
-                            debt.currency, null,
-                            dual = dual, other = debtOther,
-                            onSave = { p ->
-                                run(success = { addingProduct = false; productError = null }, onError = { productError = it }) {
-                                    container.debts.addProduct(debt.id, ProductInput(p.name, p.quantityMilli, p.unitPriceMinor, Dates.toEpochMillis(p.date)))
-                                }
-                            },
-                            onCancel = { addingProduct = false; productError = null },
-                            externalError = productError,
-                        )
-                    }
-                }
-                item {
-                    // All products in ONE box: one line each, separated by thin dividers.
                     GlassCard(Modifier.fillMaxWidth().testTag("products_box"), padding = 12.dp) {
                         products.forEachIndexed { i, p ->
                             if (editingProduct == p.id) {
+                                if (i > 0) Spacer(Modifier.height(6.dp))
                                 ProductForm(
-                                    dual = dual, other = debtOther,
                                     currency = debt.currency,
                                     initial = ProductDraft(
                                         p.productName.ifBlank { context.getString(R.string.product_original_amount) }, p.quantityMilli, p.unitPriceMinor,
@@ -234,19 +215,34 @@ fun DebtDetailScreen(nav: NavHostController, id: Long, openPayment: Boolean) {
                                     onCancel = { editingProduct = null; productError = null },
                                     externalError = productError,
                                 )
+                                Spacer(Modifier.height(6.dp))
                             } else {
                                 ProductRow(
                                     p.productName, p.quantityMilli, p.unitPriceMinor, p.totalPriceMinor, debt.currency,
                                     other = debtOther(p.totalPriceMinor), dual = dual,
-                                    onEdit = { addingProduct = false; productError = null; editingProduct = p.id },
+                                    onEdit = { productError = null; editingProduct = p.id },
                                     onDelete = { confirm = Confirm.DeleteProduct(p.id, p.productName) },
                                     date = Dates.toLocalDate(if (p.date != 0L) p.date else debt.date),
                                     showDivider = i > 0,
                                 )
                             }
                         }
+                        if (editingProduct == null) {
+                            Spacer(Modifier.height(8.dp))
+                            ProductForm(
+                                currency = debt.currency,
+                                initial = null,
+                                onSave = { draft ->
+                                    run(success = { productError = null }, onError = { productError = it }) {
+                                        container.debts.addProduct(debt.id, ProductInput(draft.name, draft.quantityMilli, draft.unitPriceMinor, Dates.toEpochMillis(draft.date)))
+                                    }
+                                },
+                                onCancel = null,
+                                externalError = productError,
+                            )
+                        }
                         Spacer(Modifier.height(10.dp))
-                        Row(Modifier.padding(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Row(Modifier.padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                             Text(stringResource(R.string.products_total), style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
                             Text(MoneyFormatter.format(summary.total, debt.currency), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
                         }
@@ -257,7 +253,7 @@ fun DebtDetailScreen(nav: NavHostController, id: Long, openPayment: Boolean) {
                 item {
                     SectionTitle(stringResource(R.string.payment_history) + " (${payments.size})") {
                         if (!summary.isSettled) {
-                            GlassTextButton(onClick = { haptics.tap(); editingPayment = null; payForm = true }) {
+                            GlassTextButton(onClick = { haptics.tap(); editingPayment = null; payFull = false; payForm = true }) {
                                 Icon(Icons.Filled.Add, null)
                                 Spacer(Modifier.width(4.dp))
                                 Text(stringResource(R.string.record_payment))
@@ -280,9 +276,9 @@ fun DebtDetailScreen(nav: NavHostController, id: Long, openPayment: Boolean) {
                             PaymentForm(
                                 debt = debt, d = d, remaining = summary.remaining + p.amountMinor, existing = p,
                                 onCancel = { editingPayment = null },
-                                onSave = { amount, _, date, note, setError ->
+                                onSave = { amount, _, date, note, method, setError ->
                                     run(success = { haptics.medium(); editingPayment = null }, onError = setError) {
-                                        container.debts.updatePayment(p.id, amount, Dates.toEpochMillis(date), note)
+                                        container.debts.updatePayment(p.id, amount, Dates.toEpochMillis(date), note, method)
                                     }
                                 },
                             )
@@ -345,24 +341,12 @@ fun DebtDetailScreen(nav: NavHostController, id: Long, openPayment: Boolean) {
             onConfirm = { run(success = { haptics.warning() }) { container.debts.deleteDebt(debt.id) } },
             onDismiss = { confirm = null },
         )
-        Confirm.Settle -> ConfirmDialog(
-            title = stringResource(R.string.settle_full),
-            text = stringResource(R.string.settle_confirm, MoneyFormatter.format(summary.remaining, debt.currency)),
-            confirmLabel = stringResource(R.string.settle_full),
-            destructive = false,
-            onConfirm = {
-                run(success = { haptics.success() }) {
-                    container.debts.settle(debt.id, debt.walletId ?: d.settings.defaultWalletId, Dates.toEpochMillis(Dates.today()))
-                }
-            },
-            onDismiss = { confirm = null },
-        )
         null -> Unit
     }
 }
 
 @Composable
-private fun PersonCard(debt: DebtEntity, d: FinanceData, status: DebtMath.Status) {
+private fun PersonCard(debt: DebtEntity, d: FinanceData, status: DebtMath.Status, remaining: Long) {
     val context = LocalContext.current
     val haptics = LocalHaptics.current
     GlassCard(Modifier.fillMaxWidth(), padding = 18.dp) {
@@ -392,17 +376,40 @@ private fun PersonCard(debt: DebtEntity, d: FinanceData, status: DebtMath.Status
         debt.note?.let { InfoLine(stringResource(R.string.note), it) }
         debt.phone?.let { phone ->
             Spacer(Modifier.height(10.dp))
-            GlassSecondaryButton(
-                onClick = {
-                    haptics.tap()
-                    runCatching { context.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:$phone"))) }
-                },
-                shape = RoundedCornerShape(16.dp),
-                modifier = Modifier.heightIn(min = 48.dp),
-            ) {
-                Icon(Icons.Filled.Call, null)
-                Spacer(Modifier.width(8.dp))
-                Text(phone, style = MaterialTheme.typography.labelLarge.copy(textDirection = TextDirection.Ltr))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                GlassSecondaryButton(
+                    onClick = {
+                        haptics.tap()
+                        runCatching { context.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:$phone"))) }
+                    },
+                    shape = RoundedCornerShape(14.dp),
+                    modifier = Modifier.weight(1f).heightIn(min = 42.dp),
+                    contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 10.dp, vertical = 8.dp),
+                ) {
+                    Icon(Icons.Filled.Call, null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text(phone, style = MaterialTheme.typography.labelLarge.copy(textDirection = TextDirection.Ltr), maxLines = 1)
+                }
+                // WhatsApp: opens a chat with a ready-to-send reminder (the user presses send).
+                val whatsappGreen = Color(0xFF1FA855)
+                GlassSecondaryButton(
+                    onClick = {
+                        haptics.tap()
+                        val msg = if (remaining > 0) {
+                            context.getString(R.string.whatsapp_reminder, debt.personName, MoneyFormatter.format(remaining, debt.currency))
+                        } else {
+                            context.getString(R.string.whatsapp_settled, debt.personName)
+                        }
+                        ExternalApps.openWhatsApp(context, phone, msg)
+                    },
+                    shape = RoundedCornerShape(14.dp),
+                    modifier = Modifier.heightIn(min = 42.dp).testTag("whatsapp_button"),
+                    contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+                ) {
+                    Icon(Icons.AutoMirrored.Filled.Chat, null, tint = whatsappGreen, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text(stringResource(R.string.whatsapp), color = whatsappGreen, maxLines = 1)
+                }
             }
         }
     }
@@ -435,6 +442,7 @@ private fun PaymentRow(p: DebtPaymentEntity, debt: DebtEntity, d: FinanceData, o
                 }
                 Text(
                     Labels.date(context, Dates.toLocalDate(p.date)) +
+                        (PaymentMethod.fromCode(p.method)?.let { " · " + stringResource(methodLabel(it)) } ?: "") +
                         (p.walletId?.let { d.walletById[it]?.name }?.let { " · $it" } ?: "") +
                         (p.note?.let { " · $it" } ?: ""),
                     style = MaterialTheme.typography.bodySmall,
@@ -448,7 +456,20 @@ private fun PaymentRow(p: DebtPaymentEntity, debt: DebtEntity, d: FinanceData, o
     }
 }
 
-/** Inline payment form (new or edit). Larger than remaining is refused with a clear message. */
+/** Label of a payment method. */
+fun methodLabel(m: PaymentMethod): Int = when (m) {
+    PaymentMethod.CASH -> R.string.method_cash
+    PaymentMethod.WHISH -> R.string.method_whish
+    PaymentMethod.OMT -> R.string.method_omt
+    PaymentMethod.BANK -> R.string.method_bank
+    PaymentMethod.OTHER -> R.string.method_other
+}
+
+/**
+ * Inline payment form (new or edit): amount (with a one-tap "Full amount"), how it was paid
+ * (cash, Whish Money, OMT, bank transfer, other — with a button to open the payment app),
+ * date and wallet. Larger than remaining is refused with a clear message.
+ */
 @Composable
 private fun PaymentForm(
     debt: DebtEntity,
@@ -456,45 +477,91 @@ private fun PaymentForm(
     remaining: Long,
     existing: DebtPaymentEntity?,
     onCancel: () -> Unit,
-    onSave: (amount: Long, walletId: Long?, date: LocalDate, note: String?, setError: (String) -> Unit) -> Unit,
+    onSave: (amount: Long, walletId: Long?, date: LocalDate, note: String?, method: String, setError: (String) -> Unit) -> Unit,
+    prefillFull: Boolean = false,
 ) {
     val haptics = LocalHaptics.current
     val context = LocalContext.current
-    var amount by rememberSaveable(existing?.id) { mutableStateOf(existing?.let { Money.toPlainInput(it.amountMinor, debt.currency) } ?: "") }
+    var amount by rememberSaveable(existing?.id, prefillFull) {
+        mutableStateOf(
+            existing?.let { Money.toPlainInput(it.amountMinor, debt.currency) }
+                ?: if (prefillFull) Money.toPlainInput(remaining, debt.currency) else "",
+        )
+    }
+    var method by rememberSaveable(existing?.id) { mutableStateOf(existing?.method ?: PaymentMethod.CASH.code) }
     var date by remember(existing?.id) { mutableStateOf(existing?.let { Dates.toLocalDate(it.date) } ?: Dates.today()) }
     var note by rememberSaveable(existing?.id) { mutableStateOf(existing?.note ?: "") }
     var affectsWallet by rememberSaveable { mutableStateOf(true) }
     var walletId by rememberSaveable { mutableStateOf(debt.walletId ?: d.settings.defaultWalletId ?: d.activeWallets.firstOrNull()?.id) }
     var error by remember { mutableStateOf<String?>(null) }
+    var info by remember { mutableStateOf<String?>(null) }
     val owedToMe = debt.direction == DebtDirection.OWED_TO_ME
+    val selected = PaymentMethod.fromCode(method) ?: PaymentMethod.CASH
 
-    GlassCard(Modifier.fillMaxWidth().testTag("payment_form"), corner = 22.dp) {
-        Text(
-            stringResource(if (existing == null) R.string.record_payment else R.string.edit_payment),
-            style = MaterialTheme.typography.titleSmall,
-            color = MaterialTheme.colorScheme.primary,
-        )
-        Text(
-            stringResource(R.string.remaining_amount, MoneyFormatter.format(remaining, debt.currency)),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        Spacer(Modifier.height(10.dp))
-        GlassField(
-            amount, { amount = it; error = null }, stringResource(R.string.amount), Modifier.testTag("payment_amount"),
-            keyboardType = KeyboardType.Decimal, ltr = true, suffix = debt.currency.name, isError = error != null,
-        )
+    GlassCard(Modifier.fillMaxWidth().testTag("payment_form"), corner = 20.dp, padding = 14.dp) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                stringResource(if (existing == null) R.string.record_payment else R.string.edit_payment),
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.weight(1f),
+            )
+            Text(
+                stringResource(R.string.remaining_amount, MoneyFormatter.format(remaining, debt.currency)),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
         Spacer(Modifier.height(8.dp))
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            GlassField(
+                amount, { amount = it; error = null }, stringResource(R.string.amount), Modifier.weight(1f).testTag("payment_amount"),
+                keyboardType = KeyboardType.Decimal, ltr = true, suffix = debt.currency.name, isError = error != null,
+            )
+            SelectChip(
+                stringResource(R.string.full_amount),
+                Money.parse(amount, debt.currency) == remaining,
+                { haptics.tap(); amount = Money.toPlainInput(remaining, debt.currency); error = null },
+                modifier = Modifier.testTag("pay_full"),
+            )
+        }
         com.kasho.app.ui.screens.entry.ConversionPreview(
             amount, debt.currency, d,
             existing?.let { listOf(it.baseCurrency?.name, it.baseRate, it.secondCurrency?.name, it.secondRate) },
         )
+        Spacer(Modifier.height(8.dp))
+        Text(stringResource(R.string.payment_method), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Spacer(Modifier.height(6.dp))
-        SelectChip(stringResource(R.string.pay_full_remaining), false, { haptics.tap(); amount = Money.toPlainInput(remaining, debt.currency); error = null })
-        Spacer(Modifier.height(10.dp))
+        androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            PaymentMethod.entries.forEach { m ->
+                SelectChip(
+                    stringResource(methodLabel(m)), m == selected,
+                    { haptics.tap(); method = m.code; info = null },
+                    modifier = Modifier.testTag("method_${m.code}"),
+                )
+            }
+        }
+        if (selected.appKeyword != null) {
+            Spacer(Modifier.height(8.dp))
+            val name = stringResource(methodLabel(selected))
+            GlassSecondaryButton(
+                onClick = {
+                    haptics.tap()
+                    if (!ExternalApps.openPaymentApp(context, selected)) info = context.getString(R.string.app_not_installed, name)
+                },
+                modifier = Modifier.fillMaxWidth().heightIn(min = 40.dp).testTag("open_payment_app"),
+                shape = RoundedCornerShape(14.dp),
+            ) {
+                Icon(Icons.AutoMirrored.Filled.OpenInNew, null, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(6.dp))
+                Text(stringResource(R.string.open_app, name))
+            }
+            info?.let { Text(it, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp)) }
+        }
+        Spacer(Modifier.height(8.dp))
         DateField(stringResource(R.string.date), date, { it?.let { v -> date = v } })
         if (existing == null) {
-            Spacer(Modifier.height(10.dp))
+            Spacer(Modifier.height(6.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     stringResource(if (owedToMe) R.string.add_to_wallet else R.string.take_from_wallet),
@@ -507,12 +574,12 @@ private fun PaymentForm(
                 WalletPicker(d.activeWallets, walletId, { haptics.tap(); walletId = it })
             }
         }
-        Spacer(Modifier.height(10.dp))
+        Spacer(Modifier.height(8.dp))
         GlassField(note, { note = it }, stringResource(R.string.note_optional))
         error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 6.dp)) }
         Spacer(Modifier.height(10.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            GlassTextButton(onClick = { haptics.tap(); onCancel() }, modifier = Modifier.weight(1f).heightIn(min = 48.dp)) { Text(stringResource(R.string.cancel)) }
+            GlassTextButton(onClick = { haptics.tap(); onCancel() }, modifier = Modifier.weight(1f).heightIn(min = 42.dp)) { Text(stringResource(R.string.cancel)) }
             GlassButton(
                 onClick = {
                     val minor = Money.parse(amount, debt.currency)
@@ -522,13 +589,12 @@ private fun PaymentForm(
                             haptics.warning()
                             error = context.getString(R.string.err_payment_exceeds_with, MoneyFormatter.format(remaining, debt.currency))
                         }
-                        else -> onSave(minor, if (affectsWallet) walletId else null, date, note) { error = it }
+                        else -> onSave(minor, if (affectsWallet) walletId else null, date, note, method) { error = it }
                     }
                 },
-                modifier = Modifier.weight(1f).heightIn(min = 48.dp).testTag("payment_save"),
-                shape = RoundedCornerShape(16.dp),
+                modifier = Modifier.weight(1f).heightIn(min = 42.dp).testTag("payment_save"),
+                shape = RoundedCornerShape(14.dp),
             ) { Text(stringResource(R.string.save)) }
         }
     }
 }
-

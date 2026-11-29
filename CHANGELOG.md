@@ -4,6 +4,16 @@ All notable changes to KASHO. The release workflow publishes the section that
 matches the tag (e.g. `## [1.0.0]`) as the GitHub Release notes, which the app
 shows in its update screen.
 
+## [1.6.0]
+- Debts: adding a product is now one simple line — name · price · date · + — at the bottom of the products box, always ready. Editing a product uses the same line in place.
+- Products show just their date (and the quantity only when it isn't 1).
+- Payment methods: every payment records how it was paid — Cash, Whish Money, OMT Pay, Bank transfer or Other — and the method is shown in the payment history.
+- "Open Whish Money" / "Open OMT Pay" button in the payment form (opens the app if installed, otherwise its Google Play page).
+- "Settle in full" opens the payment form with the full remaining amount already filled in, so you can choose the payment method; a "Full amount" button is also in the form.
+- WhatsApp button on every debt with a phone number: opens a chat with a ready reminder of the remaining amount (you press send).
+- Cleaner colors in dark mode: less haze, clearer glass and calmer text fields.
+- Safe database upgrade (v4 → v5): one column added for the payment method; nothing deleted.
+
 ## [1.5.0]
 - Debts: all of a debt's products now sit together in one box, one line each, separated by thin dividers.
 - Every product has its own date ("Date taken"), shown next to its quantity and price. New products default to today (or to the debt's date while creating a debt) and the date can be changed when adding or editing a product.

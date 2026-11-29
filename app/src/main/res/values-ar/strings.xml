@@ -21,6 +21,7 @@
     <string name="amount">المبلغ</string>
     <string name="amount_received">المبلغ المستلم</string>
     <string name="app">التطبيق</string>
+    <string name="app_not_installed">تطبيق %1$s غير مثبّت — سيتم فتح Google Play.</string>
     <string name="appearance">المظهر</string>
     <string name="archive">أرشفة المحفظة</string>
     <string name="archived">مؤرشفة</string>
@@ -220,6 +221,7 @@
     <string name="filter_transfers">التحويلات</string>
     <string name="first_wallet">محفظتك الأولى</string>
     <string name="from_wallet">من</string>
+    <string name="full_amount">المبلغ كامل</string>
     <string name="fully_settled">مسدد بالكامل ✓</string>
     <string name="general">عام</string>
     <string name="get_started">ابدأ الآن</string>
@@ -249,6 +251,11 @@
     <string name="list_separator">، </string>
     <string name="manage_debt">إدارة الدين</string>
     <string name="manage_wallets">إدارة المحافظ</string>
+    <string name="method_bank">تحويل بنكي</string>
+    <string name="method_cash">نقداً</string>
+    <string name="method_omt">OMT Pay</string>
+    <string name="method_other">أخرى</string>
+    <string name="method_whish">Whish Money</string>
     <string name="missing_rates_warning">بعض المبالغ غير محتسبة لعدم وجود سعر صرف: %1$s</string>
     <string name="money">المال</string>
     <string name="month_summary">ملخص الشهر</string>
@@ -280,6 +287,7 @@
     <string name="no_goals_title">لا توجد أهداف ادخار</string>
     <string name="no_open_debts">لا توجد ديون مفتوحة</string>
     <string name="no_payments_yet">لم يتم تسجيل أي دفعات بعد.</string>
+    <string name="no_phone">أضف رقم هاتف لهذا الدين أولاً.</string>
     <string name="no_releases_yet">لم يتم العثور على إصدار منشور.</string>
     <string name="no_results_message">جرّب بحثاً أو فلتراً آخر.</string>
     <string name="no_results_title">لا توجد نتائج مطابقة</string>
@@ -292,6 +300,7 @@
     <string name="ok">موافق</string>
     <string name="onboarding_intro">تابع مصاريفك ودخلك وديونك في ثوانٍ. خاص، يعمل دون إنترنت، ودقيق.</string>
     <string name="open">مفتوحة</string>
+    <string name="open_app">فتح %1$s</string>
     <string name="opening_balance">الرصيد الافتتاحي</string>
     <string name="optional_title_hint">اختياري — يُستخدم اسم التصنيف إذا ترك فارغاً</string>
     <string name="others">أخرى</string>
@@ -300,12 +309,14 @@
     <string name="owed_to_me">ديون لي</string>
     <string name="owed_to_me_explain">الأموال التي يجب أن أحصل عليها من الآخرين.</string>
     <string name="owes_you">مستحق لك</string>
+    <string name="paid_via">عبر %1$s</string>
     <string name="password">كلمة المرور</string>
     <string name="password_warning">إذا نسيت كلمة المرور فلن يمكن فتح النسخة.</string>
     <string name="pay_full_remaining">دفع كامل المبلغ المتبقي</string>
     <string name="payment">دفعة</string>
     <string name="payment_history">سجل الدفعات</string>
     <string name="payment_made_label">دفعة مسددة</string>
+    <string name="payment_method">طريقة الدفع</string>
     <string name="payment_needs_debt">أضف ديناً أولاً ثم سجّل الدفعات عليه.</string>
     <string name="payment_received_label">دفعة مستلمة</string>
     <string name="period">الفترة</string>
@@ -338,6 +349,7 @@
     <string name="pp_store_title">ما يحفظه KASHO</string>
     <string name="pp_updated">آخر تحديث: 29 نوفمبر 2026</string>
     <string name="previous">السابق</string>
+    <string name="price">السعر</string>
     <string name="primary_currency">العملة الأصلية</string>
     <string name="privacy_policy">سياسة الخصوصية</string>
     <string name="privacy_text">بياناتك لا تغادر هذا الهاتف</string>
@@ -450,6 +462,7 @@
     <string name="type">النوع</string>
     <string name="unarchive">إلغاء الأرشفة</string>
     <string name="unit_price">سعر القطعة</string>
+    <string name="unit_price_for_qty">سعر القطعة · الكمية %1$s</string>
     <string name="unprotected_warning">بدون كلمة مرور يمكن لأي شخص لديه الملف قراءة بياناتك.</string>
     <string name="up_to_date">لديك أحدث إصدار ✓</string>
     <string name="update_available_text">الإصدار %1$s جاهز للتنزيل.</string>
@@ -472,6 +485,9 @@
     <string name="wallets_explain">لكل محفظة عملتها الخاصة. التحويلات بين المحافظ لا تؤثر على الدخل أو المصاريف.</string>
     <string name="wallets_hint">النقد، الحسابات المصرفية، البطاقات</string>
     <string name="whats_new">ما الجديد</string>
+    <string name="whatsapp">واتساب</string>
+    <string name="whatsapp_reminder">مرحباً %1$s، تذكير لطيف: المبلغ المتبقي %2$s. شكراً لك!</string>
+    <string name="whatsapp_settled">مرحباً %1$s، شكراً لك! تم تسديد الحساب بالكامل.</string>
     <string name="withdraw">سحب</string>
     <string name="yearly">سنوي</string>
     <string name="yesterday">أمس</string>

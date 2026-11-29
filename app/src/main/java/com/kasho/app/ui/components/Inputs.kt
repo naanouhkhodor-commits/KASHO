@@ -217,26 +217,29 @@ fun DateField(
         }
     }
     if (open) {
-        // The Material date picker works in UTC midnight millis; convert explicitly.
-        val state = rememberDatePickerState(
-            initialSelectedDateMillis = (date ?: Dates.today()).atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli(),
+        GlassDatePickerDialog(date ?: Dates.today(), onPick = { onDateChange(it); open = false }, onDismiss = { open = false })
+    }
+}
+
+/** Glass date picker dialog shared by every date field. */
+@Composable
+fun GlassDatePickerDialog(date: LocalDate, onPick: (LocalDate) -> Unit, onDismiss: () -> Unit) {
+    // The Material date picker works in UTC midnight millis; convert explicitly.
+    val state = rememberDatePickerState(
+        initialSelectedDateMillis = date.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli(),
+    )
+    GlassPanelDialog(onDismissRequest = onDismiss, maxWidth = 420.dp, outerPadding = 8.dp, innerPadding = 6.dp) {
+        DatePicker(
+            state = state,
+            showModeToggle = false,
+            colors = DatePickerDefaults.colors(containerColor = Color.Transparent),
+            modifier = Modifier.heightIn(max = 520.dp),
         )
-        GlassPanelDialog(onDismissRequest = { open = false }, maxWidth = 420.dp, outerPadding = 8.dp, innerPadding = 6.dp) {
-            DatePicker(
-                state = state,
-                showModeToggle = false,
-                colors = DatePickerDefaults.colors(containerColor = Color.Transparent),
-                modifier = Modifier.heightIn(max = 520.dp),
-            )
-            Row(Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)) {
-                GlassTextButton(onClick = { open = false }) { Text(stringResource(R.string.cancel)) }
-                GlassButton(onClick = {
-                    state.selectedDateMillis?.let {
-                        onDateChange(Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC).toLocalDate())
-                    }
-                    open = false
-                }) { Text(stringResource(R.string.ok)) }
-            }
+        Row(Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)) {
+            GlassTextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) }
+            GlassButton(onClick = {
+                state.selectedDateMillis?.let { onPick(Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC).toLocalDate()) } ?: onDismiss()
+            }) { Text(stringResource(R.string.ok)) }
         }
     }
 }
