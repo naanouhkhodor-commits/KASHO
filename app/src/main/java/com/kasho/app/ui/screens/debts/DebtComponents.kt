@@ -1,5 +1,13 @@
 package com.kasho.app.ui.screens.debts
 
+import com.kasho.app.ui.components.GlassDatePickerDialog
+import androidx.compose.material.icons.filled.CalendarMonth
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
 import com.kasho.app.ui.components.Labels
 import com.kasho.app.ui.components.DateField
@@ -207,7 +215,11 @@ fun ProductRow(
         Column(Modifier.weight(1f)) {
             Text(productName(name), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium, maxLines = 2, overflow = TextOverflow.Ellipsis)
             Text(
-                listOfNotNull(date?.let { Labels.date(context, it) }, quantityTimesPrice(quantityMilli, unitPriceMinor, currency)).joinToString("  ·  "),
+                listOfNotNull(
+                    date?.let { Labels.date(context, it) },
+                    // "1 × price" adds nothing: only show the quantity when it isn't 1.
+                    quantityTimesPrice(quantityMilli, unitPriceMinor, currency).takeIf { quantityMilli != 1_000L },
+                ).joinToString("  ·  "),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
@@ -235,91 +247,139 @@ fun ProductRow(
 data class ProductDraft(val name: String, val quantityMilli: Long, val unitPriceMinor: Long, val date: LocalDate = Dates.today())
 
 /**
- * Inline glass form to add or edit a product (no pop-up windows: one-handed friendly).
- * Shows the line total live: quantity × unit price.
+ * One-line product composer: name · price · date · ✓ — nothing else.
+ * Used to add a product and to edit one in place. The quantity is kept as it was
+ * (1 for new products); the price is the unit price, so a line total is quantity × price.
  */
 @Composable
 fun ProductForm(
     currency: CurrencyCode,
     initial: ProductDraft?,
     onSave: (ProductDraft) -> Unit,
-    onCancel: () -> Unit,
+    onCancel: (() -> Unit)?,
     externalError: String? = null,
-    dual: DualDisplay? = null,
-    other: ((Long) -> OtherAmount?)? = null,
+    @Suppress("UNUSED_PARAMETER") dual: DualDisplay? = null,
+    @Suppress("UNUSED_PARAMETER") other: ((Long) -> OtherAmount?)? = null,
     /** Date proposed for a new product (today by default). */
     defaultDate: LocalDate = Dates.today(),
 ) {
     val haptics = LocalHaptics.current
-    var name by rememberSaveable(initial) { mutableStateOf(initial?.name ?: "") }
+    // A new composer resets after each add; an edit starts from the product's values.
+    var resetKey by remember { mutableStateOf(0) }
+    var name by rememberSaveable(initial, resetKey) { mutableStateOf(initial?.name ?: "") }
+    var price by rememberSaveable(initial, resetKey) { mutableStateOf(initial?.let { Money.toPlainInput(it.unitPriceMinor, currency) } ?: "") }
     var dateDay by rememberSaveable(initial) { mutableStateOf((initial?.date ?: defaultDate).toEpochDay()) }
-    var qty by rememberSaveable(initial) { mutableStateOf(initial?.let { DebtMath.formatQuantity(it.quantityMilli) } ?: "1") }
-    var price by rememberSaveable(initial) { mutableStateOf(initial?.let { Money.toPlainInput(it.unitPriceMinor, currency) } ?: "") }
-    var error by rememberSaveable(initial) { mutableStateOf<Int?>(null) }
-    val qtyMilli = DebtMath.parseQuantity(qty)
-    val priceMinor = Money.parse(price, currency)
-    val lineTotal = if (qtyMilli != null && priceMinor != null) runCatching { DebtMath.lineTotal(qtyMilli, priceMinor, currency) }.getOrNull() else null
+    var error by rememberSaveable(initial, resetKey) { mutableStateOf<Int?>(null) }
+    val qtyMilli = initial?.quantityMilli ?: 1_000L
 
-    GlassCard(Modifier.fillMaxWidth().testTag("product_form"), padding = 12.dp, corner = 20.dp) {
-        Text(
-            stringResource(if (initial == null) R.string.add_product else R.string.edit_product),
-            style = MaterialTheme.typography.titleSmall,
-            color = MaterialTheme.colorScheme.primary,
-        )
-        Spacer(Modifier.height(10.dp))
-        GlassField(name, { name = it; error = null }, stringResource(R.string.product_name), Modifier.testTag("product_name"), isError = error == R.string.err_product_name)
-        Spacer(Modifier.height(10.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            GlassField(
-                qty, { qty = it; error = null }, stringResource(R.string.quantity), Modifier.weight(0.8f).testTag("product_qty"),
-                keyboardType = KeyboardType.Decimal, ltr = true, isError = error == R.string.err_quantity,
-            )
-            GlassField(
-                price, { price = it; error = null }, stringResource(R.string.unit_price), Modifier.weight(1.2f).testTag("product_price"),
-                keyboardType = KeyboardType.Decimal, ltr = true, suffix = currency.name, isError = error == R.string.err_amount,
-            )
+    fun submit() {
+        val priceMinor = Money.parse(price, currency)
+        val total = priceMinor?.let { runCatching { DebtMath.lineTotal(qtyMilli, it, currency) }.getOrNull() }
+        error = when {
+            name.isBlank() -> R.string.err_product_name
+            priceMinor == null || priceMinor <= 0 || total == null || total <= 0 -> R.string.err_amount
+            else -> null
         }
-        Spacer(Modifier.height(8.dp))
-        DateField(stringResource(R.string.product_date), LocalDate.ofEpochDay(dateDay), { it?.let { d -> dateDay = d.toEpochDay() } }, Modifier.testTag("product_date"))
-        Spacer(Modifier.height(8.dp))
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(stringResource(R.string.product_total), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
-            Column(horizontalAlignment = Alignment.End) {
-                Text(lineTotal?.let { MoneyFormatter.format(it, currency) } ?: "—", style = MaterialTheme.typography.titleMedium)
-                val o = lineTotal?.let { other?.invoke(it) }
-                if (o != null && dual != null) {
-                    Text(dual.format(o), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        if (error != null) {
+            haptics.warning()
+        } else {
+            haptics.medium()
+            onSave(ProductDraft(name.trim(), qtyMilli, priceMinor!!, LocalDate.ofEpochDay(dateDay)))
+            if (initial == null) resetKey++
+        }
+    }
+
+    Column(Modifier.fillMaxWidth().testTag("product_form")) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            LineField(
+                name, { name = it; error = null }, stringResource(R.string.product_name),
+                Modifier.weight(1.35f).testTag("product_name"), isError = error == R.string.err_product_name,
+            )
+            LineField(
+                price, { price = it; error = null }, stringResource(R.string.price),
+                Modifier.weight(1f).testTag("product_price"), isError = error == R.string.err_amount, number = true,
+            )
+            CompactDateButton(LocalDate.ofEpochDay(dateDay), { dateDay = it.toEpochDay() }, Modifier.testTag("product_date"))
+            GlassIconButton(
+                onClick = { submit() },
+                modifier = Modifier.testTag("product_save"),
+                size = 40.dp,
+                level = GlassLevel.Accent,
+                haptic = null,
+            ) {
+                Icon(
+                    if (initial == null) Icons.Filled.Add else Icons.Filled.Check,
+                    contentDescription = stringResource(if (initial == null) R.string.add else R.string.save),
+                    tint = Glass.colors.onAccent,
+                    modifier = Modifier.size(20.dp),
+                )
+            }
+            if (onCancel != null) {
+                GlassIconButton(onClick = { haptics.tap(); onCancel() }, size = 34.dp, haptic = null) {
+                    Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.cancel), modifier = Modifier.size(16.dp))
                 }
             }
         }
         val shownError = error?.let { stringResource(it) } ?: externalError
         if (shownError != null) {
-            Text(shownError, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 6.dp))
+            Text(shownError, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(top = 4.dp, start = 4.dp))
         }
-        Spacer(Modifier.height(10.dp))
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            GlassTextButton(onClick = { haptics.tap(); onCancel() }, modifier = Modifier.weight(1f).heightIn(min = 42.dp)) {
-                Text(stringResource(R.string.cancel))
-            }
-            GlassButton(
-                onClick = {
-                    error = when {
-                        name.isBlank() -> R.string.err_product_name
-                        qtyMilli == null -> R.string.err_quantity
-                        priceMinor == null || priceMinor <= 0 || lineTotal == null || lineTotal <= 0 -> R.string.err_amount
-                        else -> null
-                    }
-                    if (error != null) {
-                        haptics.warning()
-                    } else {
-                        haptics.medium()
-                        onSave(ProductDraft(name.trim(), qtyMilli!!, priceMinor!!, LocalDate.ofEpochDay(dateDay)))
-                    }
-                },
-                modifier = Modifier.weight(1f).heightIn(min = 42.dp).testTag("product_save"),
-                shape = RoundedCornerShape(14.dp),
-            ) { Text(stringResource(if (initial == null) R.string.add else R.string.save)) }
+        if (initial != null && initial.quantityMilli != 1_000L) {
+            Text(
+                stringResource(R.string.unit_price_for_qty, DebtMath.formatQuantity(initial.quantityMilli)),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(top = 4.dp, start = 4.dp),
+            )
         }
+    }
+}
+
+/** Compact single-line text field with a placeholder instead of a floating label. */
+@Composable
+private fun LineField(
+    value: String,
+    onValueChange: (String) -> Unit,
+    placeholder: String,
+    modifier: Modifier,
+    isError: Boolean,
+    number: Boolean = false,
+) {
+    GlassTextField(
+        value = value,
+        onValueChange = { v -> onValueChange(if (number) Money.normalizeDigits(v).filter { it.isDigit() || it == '.' || it == ',' || it == '٫' } else v) },
+        placeholder = { Text(placeholder, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyMedium) },
+        modifier = modifier.heightIn(min = 48.dp),
+        singleLine = true,
+        isError = isError,
+        shape = RoundedCornerShape(14.dp),
+        keyboardOptions = KeyboardOptions(
+            keyboardType = if (number) KeyboardType.Decimal else KeyboardType.Text,
+            imeAction = ImeAction.Next,
+        ),
+        textStyle = if (number) MaterialTheme.typography.bodyMedium.copy(textDirection = TextDirection.Ltr) else MaterialTheme.typography.bodyMedium,
+    )
+}
+
+/** Small date button (calendar icon + short date) that opens the date picker. */
+@Composable
+fun CompactDateButton(date: LocalDate, onChange: (LocalDate) -> Unit, modifier: Modifier = Modifier) {
+    var open by remember { mutableStateOf(false) }
+    val locale = LocalConfiguration.current.locales[0]
+    val label = remember(date, locale) { date.format(java.time.format.DateTimeFormatter.ofPattern("d MMM", locale)) }
+    Column(
+        modifier
+            .clip(RoundedCornerShape(14.dp))
+            .glassSurface(RoundedCornerShape(14.dp), GlassLevel.Inset, 0.dp)
+            .clickable(role = Role.Button) { open = true }
+            .padding(horizontal = 8.dp, vertical = 6.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Icon(Icons.Filled.CalendarMonth, contentDescription = stringResource(R.string.product_date), tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(16.dp))
+        Text(label, style = MaterialTheme.typography.labelSmall, maxLines = 1)
+    }
+    if (open) {
+        GlassDatePickerDialog(date, onPick = { onChange(it); open = false }, onDismiss = { open = false })
     }
 }
 

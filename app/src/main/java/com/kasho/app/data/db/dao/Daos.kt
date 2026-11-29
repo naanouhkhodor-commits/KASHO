@@ -170,8 +170,8 @@ interface DebtDao {
     @Update
     suspend fun updatePayments(items: List<DebtPaymentEntity>)
 
-    @Query("UPDATE debt_payments SET amountMinor = :amount, walletAmountMinor = :walletAmount, date = :date, note = :note WHERE id = :id")
-    suspend fun updatePayment(id: Long, amount: Long, walletAmount: Long?, date: Long, note: String?)
+    @Query("UPDATE debt_payments SET amountMinor = :amount, walletAmountMinor = :walletAmount, date = :date, note = :note, method = :method WHERE id = :id")
+    suspend fun updatePayment(id: Long, amount: Long, walletAmount: Long?, date: Long, note: String?, method: String?)
 
     // ---- Products ----
     @Query("SELECT * FROM debt_products ORDER BY debtId, sortOrder, id")

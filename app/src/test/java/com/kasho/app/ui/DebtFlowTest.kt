@@ -87,14 +87,12 @@ class DebtFlowTest {
         awaitTag("debt_person")
         type("debt_person", "Karim")
 
-        tag("add_product").performScrollTo().performClick(); settle()
-        type("product_name", "Phone"); type("product_qty", "1"); type("product_price", "250")
+        // One line per product: name · price · date · +
+        type("product_name", "Phone"); type("product_price", "250")
         tag("product_save").performScrollTo().performClick(); settle()
-        tag("add_product").performScrollTo().performClick(); settle()
-        type("product_name", "Headphones"); type("product_qty", "2"); type("product_price", "25")
+        type("product_name", "Headphones"); type("product_price", "50")
         tag("product_save").performScrollTo().performClick(); settle()
-        tag("add_product").performScrollTo().performClick(); settle()
-        type("product_name", "Charger"); type("product_qty", "1"); type("product_price", "15")
+        type("product_name", "Charger"); type("product_price", "15")
         tag("product_save").performScrollTo().performClick(); settle()
 
         tag("debt_total").performScrollTo()
@@ -141,10 +139,9 @@ class DebtFlowTest {
         val names = app.container.data.value!!.productsByDebt[id]!!.map { it.productName }
         assertEquals(listOf("Phone", "Headphones"), names)
 
-        // Add a product from the details page.
-        scrollList(hasTestTag("detail_add_product"))
-        tag("detail_add_product").performClick(); settle()
-        type("product_name", "Case"); type("product_qty", "2"); type("product_price", "10")
+        // Add a product from the details page: the add line sits at the bottom of the products box.
+        scrollList(hasTestTag("product_form"))
+        type("product_name", "Case"); type("product_price", "20")
         tag("product_save").performScrollTo().performClick(); settle()
         awaitData { it.debtById[id]!!.originalAmountMinor == 45_000L && it.productsByDebt[id]?.size == 3 }
         // The new product carries today's date (the form's default), and all products sit in one box.
@@ -222,9 +219,15 @@ class DebtFlowTest {
         compose.onNodeWithText("Sami").performClick(); settle()
         awaitTag("record_payment")
         val id = app.container.data.value!!.debts.first { it.personName == "Sami" }.id
+        // Settle in full opens the payment form with the whole remaining amount; pick Whish Money.
         compose.onNodeWithText("Settle in full").performClick(); settle()
-        tag("confirm_button").performClick(); settle()
+        awaitTag("payment_form")
+        tag("method_WHISH").performScrollTo().performClick(); settle()
+        tag("open_payment_app").assertExists()
+        tag("payment_save").performScrollTo().performClick(); settle()
         awaitData { it.debtSummary(it.debtById[id]!!).isSettled }
+        val pay = app.container.data.value!!.payments.filter { it.debtId == id }.maxBy { it.id }
+        assertEquals(com.kasho.app.domain.PaymentMethod.WHISH.code, pay.method)
         assertTrue(HapticEvent.SUCCESS in haptics)
     }
 

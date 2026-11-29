@@ -10,6 +10,19 @@
     <!-- Merged in by WorkManager but unused: KASHO never runs foreground work (no setForeground). -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" tools:node="remove" />
 
+    <!-- Lets the debt screen find an installed payment app (Whish Money, OMT…) by name to open it.
+         Only launchable apps are visible; nothing is read from them. -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LAUNCHER" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="market" />
+        </intent>
+    </queries>
+
     <application
         android:name=".KashoApp"
         android:allowBackup="false"

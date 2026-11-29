@@ -179,6 +179,8 @@ data class DebtPaymentEntity(
     val baseRate: String? = null,
     val secondCurrency: CurrencyCode? = null,
     val secondRate: String? = null,
+    /** How it was paid (DB v5): a [com.kasho.app.domain.PaymentMethod] code; null = not recorded. */
+    val method: String? = null,
 )
 
 /** Monthly spending limit. [categoryId] null = overall monthly budget. */

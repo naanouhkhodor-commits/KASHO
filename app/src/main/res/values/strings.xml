@@ -22,6 +22,7 @@
     <string name="amount_received">Amount received</string>
     <string name="app">App</string>
     <string name="app_name" translatable="false">KASHO</string>
+    <string name="app_not_installed">%1$s isn\'t installed — opening Google Play.</string>
     <string name="appearance">Appearance</string>
     <string name="archive">Archive wallet</string>
     <string name="archived">Archived</string>
@@ -221,6 +222,7 @@
     <string name="filter_transfers">Transfers</string>
     <string name="first_wallet">Your first wallet</string>
     <string name="from_wallet">From</string>
+    <string name="full_amount">Full amount</string>
     <string name="fully_settled">Fully settled ✓</string>
     <string name="general">General</string>
     <string name="get_started">Get started</string>
@@ -250,6 +252,11 @@
     <string name="list_separator">, </string>
     <string name="manage_debt">Manage debt</string>
     <string name="manage_wallets">Manage wallets</string>
+    <string name="method_bank">Bank transfer</string>
+    <string name="method_cash">Cash</string>
+    <string name="method_omt">OMT Pay</string>
+    <string name="method_other">Other</string>
+    <string name="method_whish">Whish Money</string>
     <string name="missing_rates_warning">Some amounts aren\'t included because these rates are missing: %1$s</string>
     <string name="money">Money</string>
     <string name="month_summary">Month summary</string>
@@ -281,6 +288,7 @@
     <string name="no_goals_title">No savings goals</string>
     <string name="no_open_debts">No open debts</string>
     <string name="no_payments_yet">No payments recorded yet.</string>
+    <string name="no_phone">Add a phone number to this debt first.</string>
     <string name="no_releases_yet">No published release was found.</string>
     <string name="no_results_message">Try another search or filter.</string>
     <string name="no_results_title">No matching records</string>
@@ -293,6 +301,7 @@
     <string name="ok">OK</string>
     <string name="onboarding_intro">Track expenses, income and debts in seconds. Private, offline and accurate.</string>
     <string name="open">Open</string>
+    <string name="open_app">Open %1$s</string>
     <string name="opening_balance">Opening balance</string>
     <string name="optional_title_hint">Optional — the category name is used if empty</string>
     <string name="others">Others</string>
@@ -301,12 +310,14 @@
     <string name="owed_to_me">Owed to me</string>
     <string name="owed_to_me_explain">Money others must pay back to you.</string>
     <string name="owes_you">Owes you</string>
+    <string name="paid_via">via %1$s</string>
     <string name="password">Password</string>
     <string name="password_warning">If you forget this password the backup can\'t be opened.</string>
     <string name="pay_full_remaining">Pay the full remaining amount</string>
     <string name="payment">Payment</string>
     <string name="payment_history">Payment history</string>
     <string name="payment_made_label">Payment made</string>
+    <string name="payment_method">Payment method</string>
     <string name="payment_needs_debt">Add a debt first, then record payments against it.</string>
     <string name="payment_received_label">Payment received</string>
     <string name="period">Period</string>
@@ -339,6 +350,7 @@
     <string name="pp_store_title">What KASHO stores</string>
     <string name="pp_updated">Last updated: 29 November 2026</string>
     <string name="previous">Previous</string>
+    <string name="price">Price</string>
     <string name="primary_currency">Primary currency</string>
     <string name="privacy_policy">Privacy policy</string>
     <string name="privacy_text">Your data never leaves this phone</string>
@@ -451,6 +463,7 @@
     <string name="type">Type</string>
     <string name="unarchive">Restore from archive</string>
     <string name="unit_price">Unit price</string>
+    <string name="unit_price_for_qty">Price per item · quantity %1$s</string>
     <string name="unprotected_warning">Without a password anyone with the file can read your data.</string>
     <string name="up_to_date">You have the latest version ✓</string>
     <string name="update_available_text">Version %1$s is ready to download.</string>
@@ -473,6 +486,9 @@
     <string name="wallets_explain">Each wallet keeps its own currency. Transfers between wallets don\'t affect income or expenses.</string>
     <string name="wallets_hint">Cash, bank accounts, cards</string>
     <string name="whats_new">What\'s new</string>
+    <string name="whatsapp">WhatsApp</string>
+    <string name="whatsapp_reminder">Hello %1$s, a friendly reminder: the remaining amount is %2$s. Thank you!</string>
+    <string name="whatsapp_settled">Hello %1$s, thank you! Your account is fully settled.</string>
     <string name="withdraw">Withdraw</string>
     <string name="yearly">Yearly</string>
     <string name="yesterday">Yesterday</string>

@@ -382,7 +382,7 @@ class DebtRepository(
     }
 
     /** Records a partial (or full) payment. Rejects payments larger than the remaining amount. */
-    suspend fun addPayment(debtId: Long, amountMinor: Long, walletId: Long?, date: Long, note: String?): Long =
+    suspend fun addPayment(debtId: Long, amountMinor: Long, walletId: Long?, date: Long, note: String?, method: String? = null): Long =
         db.withTransaction {
             if (amountMinor <= 0) throw KashoError.AmountRequired
             val debt = dao.get(debtId) ?: throw KashoError.NotFound
@@ -399,6 +399,7 @@ class DebtRepository(
                         date = date,
                         note = note?.trim()?.ifBlank { null },
                         createdAt = clock.now(),
+                        method = method,
                     ),
                     CurrencyMath.snapshot(debt.currency, pair.get(), rates.current()),
                 ),
@@ -406,22 +407,22 @@ class DebtRepository(
         }
 
     /** Edits a payment; the new amount may use what this payment already covered. */
-    suspend fun updatePayment(paymentId: Long, amountMinor: Long, date: Long, note: String?) = db.withTransaction {
+    suspend fun updatePayment(paymentId: Long, amountMinor: Long, date: Long, note: String?, method: String? = null) = db.withTransaction {
         if (amountMinor <= 0) throw KashoError.AmountRequired
         val p = dao.getPayment(paymentId) ?: throw KashoError.NotFound
         val debt = dao.get(p.debtId) ?: throw KashoError.NotFound
         val available = debt.originalAmountMinor - dao.paidTotal(debt.id) + p.amountMinor
         if (amountMinor > available) throw KashoError.PaymentExceedsRemaining
         val walletAmount = if (amountMinor == p.amountMinor) p.walletAmountMinor else walletAmountFor(p.walletId, amountMinor, debt.currency)
-        dao.updatePayment(paymentId, amountMinor, walletAmount, date, note?.trim()?.ifBlank { null })
+        dao.updatePayment(paymentId, amountMinor, walletAmount, date, note?.trim()?.ifBlank { null }, method ?: p.method)
     }
 
     /** Pays the full remaining amount. */
-    suspend fun settle(debtId: Long, walletId: Long?, date: Long): Long = db.withTransaction {
+    suspend fun settle(debtId: Long, walletId: Long?, date: Long, method: String? = null): Long = db.withTransaction {
         val debt = dao.get(debtId) ?: throw KashoError.NotFound
         val remaining = debt.originalAmountMinor - dao.paidTotal(debtId)
         if (remaining <= 0) throw KashoError.DebtSettled
-        addPayment(debtId, remaining, walletId, date, null)
+        addPayment(debtId, remaining, walletId, date, null, method)
     }
 
     suspend fun deletePayment(id: Long) = dao.deletePayment(id)

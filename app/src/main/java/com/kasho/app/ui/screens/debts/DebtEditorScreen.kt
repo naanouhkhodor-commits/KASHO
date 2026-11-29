@@ -173,7 +173,6 @@ fun DebtEditorScreen(nav: NavHostController, id: Long, directionArg: String) {
     val context = LocalContext.current
     val haptics = LocalHaptics.current
     var currencyDialog by remember { mutableStateOf(false) }
-    var adding by remember { mutableStateOf(false) }
     var editingKey by remember { mutableStateOf<Long?>(null) }
     var deleteKey by remember { mutableStateOf<Long?>(null) }
     val notifPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
@@ -244,40 +243,25 @@ fun DebtEditorScreen(nav: NavHostController, id: Long, directionArg: String) {
                         // All products in one list inside this box, each with its own date.
                         form.lines.forEachIndexed { i, line ->
                             if (editingKey == line.key) {
-                                ProductForm(
-                                    form.currency, line.draft, { vm.editLine(line.key, it); editingKey = null }, { editingKey = null },
-                                    dual = newDual, other = { m -> newDual.current(m, form.currency) },
-                                )
+                                if (i > 0) Spacer(Modifier.height(6.dp))
+                                ProductForm(form.currency, line.draft, { vm.editLine(line.key, it); editingKey = null }, { editingKey = null })
+                                Spacer(Modifier.height(6.dp))
                             } else {
                                 val lt = runCatching { DebtMath.lineTotal(line.draft.quantityMilli, line.draft.unitPriceMinor, form.currency) }.getOrDefault(0)
                                 ProductRow(
                                     line.draft.name, line.draft.quantityMilli, line.draft.unitPriceMinor, lt, form.currency,
                                     other = newDual.current(lt, form.currency), dual = newDual,
-                                    onEdit = { adding = false; editingKey = line.key },
+                                    onEdit = { editingKey = line.key },
                                     onDelete = { deleteKey = line.key },
                                     date = line.draft.date,
                                     showDivider = i > 0,
                                 )
                             }
                         }
-                        Spacer(Modifier.height(8.dp))
-                        Reveal(adding) {
-                            ProductForm(
-                                form.currency, null, { vm.addLine(it); adding = false }, { adding = false },
-                                dual = newDual, other = { m -> newDual.current(m, form.currency) },
-                                defaultDate = form.date,
-                            )
-                        }
-                        if (!adding) {
-                            GlassSecondaryButton(
-                                onClick = { haptics.tap(); editingKey = null; adding = true },
-                                modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp).testTag("add_product"),
-                                shape = RoundedCornerShape(16.dp),
-                            ) {
-                                Icon(Icons.Filled.Add, null)
-                                Spacer(Modifier.padding(4.dp))
-                                Text(stringResource(R.string.add_product))
-                            }
+                        // Always-visible add line: name · price · date · +
+                        if (editingKey == null) {
+                            Spacer(Modifier.height(8.dp))
+                            ProductForm(form.currency, null, { vm.addLine(it) }, null, defaultDate = form.date)
                         }
                         Spacer(Modifier.height(12.dp))
                         Row(verticalAlignment = Alignment.CenterVertically) {

@@ -173,6 +173,37 @@ class PersistenceAndBackupTest {
         context.deleteDatabase(name)
     }
 
+    @Test fun migration4To5AddsPaymentMethodAndKeepsPayments() = runBlocking<Unit> {
+        val name = "migration-v5.db"
+        context.deleteDatabase(name)
+        migrationHelper.createDatabase(name, 4).apply {
+            execSQL(
+                "INSERT INTO debts (id, direction, personName, phone, originalAmountMinor, currency, walletId, walletAmountMinor, date, dueDate, note, reminderEnabled, createdAt, updatedAt, baseCurrency, baseRate, secondCurrency, secondRate) " +
+                    "VALUES (7, 'OWED_TO_ME', 'Ahmad', '+96170123456', 50000, 'USD', NULL, NULL, 10, NULL, NULL, 1, 5, 5, NULL, NULL, NULL, NULL)",
+            )
+            execSQL("INSERT INTO debt_products (id, debtId, productName, quantityMilli, unitPriceMinor, totalPriceMinor, sortOrder, createdAt, date) VALUES (1, 7, 'Phone', 1000, 50000, 50000, 0, 5, 10)")
+            execSQL("INSERT INTO debt_payments (id, debtId, amountMinor, walletId, walletAmountMinor, date, note, createdAt) VALUES (1, 7, 20000, NULL, NULL, 20, 'first', 6)")
+            close()
+        }
+        migrationHelper.runMigrationsAndValidate(name, 5, true, *KashoDatabase.MIGRATIONS).close()
+        val db = open(name)
+        val p = db.debtDao().getPayment(1)!!
+        assertEquals(20_000L, p.amountMinor)
+        assertEquals("first", p.note)
+        assertEquals(null, p.method)
+        // New payments remember their method; editing without a method keeps it.
+        val debts = DebtRepository(db, RateRepository(db))
+        val id = debts.addPayment(7, 10_000, null, 30, null, com.kasho.app.domain.PaymentMethod.WHISH.code)
+        assertEquals("WHISH", db.debtDao().getPayment(id)!!.method)
+        debts.updatePayment(id, 12_000, 30, null)
+        assertEquals("WHISH", db.debtDao().getPayment(id)!!.method)
+        debts.settle(7, null, 40, com.kasho.app.domain.PaymentMethod.OMT.code)
+        assertEquals(50_000L, db.debtDao().paidTotal(7))
+        assertEquals("OMT", db.debtDao().getAllPayments().maxBy { it.id }.method)
+        db.close()
+        context.deleteDatabase(name)
+    }
+
     @Test fun productsKeepTheirOwnDate() = runBlocking<Unit> {
         val db = Room.inMemoryDatabaseBuilder(context, KashoDatabase::class.java).allowMainThreadQueries().build()
         val debts = DebtRepository(db, RateRepository(db))
