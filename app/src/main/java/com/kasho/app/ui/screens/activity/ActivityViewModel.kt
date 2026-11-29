@@ -21,7 +21,8 @@ import kotlinx.coroutines.flow.update
 import java.time.LocalDate
 import java.time.YearMonth
 
-enum class TypeFilter { ALL, EXPENSE, INCOME, DEBT, PAYMENT, TRANSFER }
+/** KASHO manages spending: wallet transfers are not listed (their records are kept). */
+enum class TypeFilter { ALL, EXPENSE, INCOME, DEBT, PAYMENT }
 enum class PeriodFilter { ALL, THIS_MONTH, LAST_MONTH, THIS_YEAR, CUSTOM }
 
 data class ActivityFilters(
@@ -82,9 +83,8 @@ class ActivityViewModel(container: AppContainer) : ViewModel() {
                 TypeFilter.INCOME -> item.kind == ActivityKind.INCOME
                 TypeFilter.DEBT -> item.kind == ActivityKind.DEBT
                 TypeFilter.PAYMENT -> item.kind == ActivityKind.PAYMENT
-                TypeFilter.TRANSFER -> item.kind == ActivityKind.TRANSFER
             }
-            typeOk &&
+            typeOk && item.kind != ActivityKind.TRANSFER &&
                 (range == null || item.date in range) &&
                 (f.categoryId == null || item.categoryId == f.categoryId) &&
                 (q.isEmpty() || matches(item, q, d, names))

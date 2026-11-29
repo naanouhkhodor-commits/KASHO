@@ -4,6 +4,12 @@ All notable changes to KASHO. The release workflow publishes the section that
 matches the tag (e.g. `## [1.0.0]`) as the GitHub Release notes, which the app
 shows in its update screen.
 
+## [1.10.0]
+- KASHO is now centred on managing your spending: wallets and balances are gone from the screens.
+- Home opens with "Spent this month" (and the budget left) instead of the total balance.
+- No wallet setup in onboarding, no wallet row in Settings, no wallet line or "add to wallet balance" switch on debts and payments, and wallet transfers are no longer listed in Activity.
+- Debts, payments and all settings work exactly as before. Nothing is deleted: older wallet records and transfers stay safely in your data.
+
 ## [1.9.0]
 - New: Settings › Customize appearance — full control over how KASHO looks, with a live preview. Nothing changes until you tap Apply; Cancel throws the changes away.
 - Text size: slider (85 %–135 %) plus Small / Medium / Large / Extra large. Applies to every text in the app; buttons grow with the text instead of cutting it.

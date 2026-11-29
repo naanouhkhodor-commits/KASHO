@@ -172,6 +172,7 @@ class DebtFlowTest {
         scrollList(hasText("Payment history (2)"))
         val newest = app.container.data.value!!.payments.filter { it.debtId == id }.maxBy { it.date * 1000 + it.id }
         assertEquals(5_000L, newest.amountMinor)
+        scrollList(androidx.compose.ui.test.hasContentDescription("Edit payment"))
         compose.onAllNodesWithContentDescription("Edit payment")[0].performClick(); settle()
         awaitTag("payment_amount")
         type("payment_amount", "80")
@@ -179,7 +180,7 @@ class DebtFlowTest {
         awaitData { it.paidByDebt[id] == 28_000L }
 
         // Delete it again
-        scrollList(hasText("Payment history (2)"))
+        scrollList(androidx.compose.ui.test.hasContentDescription("Delete payment"))
         compose.onAllNodesWithContentDescription("Delete payment")[0].performClick(); settle()
         tag("confirm_button").performClick(); settle()
         awaitData { it.paidByDebt[id] == 20_000L }

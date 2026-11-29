@@ -379,7 +379,6 @@ private fun PersonCard(debt: DebtEntity, d: FinanceData, status: DebtMath.Status
                 if (status == DebtMath.Status.OVERDUE) Kasho.colors.expense else null,
             )
         }
-        debt.walletId?.let { w -> d.walletById[w]?.let { InfoLine(stringResource(R.string.wallet), it.name) } }
         debt.note?.let { InfoLine(stringResource(R.string.note), it) }
         debt.phone?.let { phone ->
             Spacer(Modifier.height(10.dp))
@@ -453,7 +452,6 @@ private fun PaymentRow(p: DebtPaymentEntity, debt: DebtEntity, d: FinanceData, o
                 Text(
                     Labels.date(context, Dates.toLocalDate(p.date)) +
                         (PaymentMethod.fromCode(p.method)?.let { " · " + stringResource(methodLabel(it)) } ?: "") +
-                        (p.walletId?.let { d.walletById[it]?.name }?.let { " · $it" } ?: "") +
                         (p.note?.let { " · $it" } ?: ""),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -600,17 +598,6 @@ private fun PaymentForm(
         }
         Spacer(Modifier.height(8.dp))
         DateField(stringResource(R.string.date), date, { it?.let { v -> date = v } })
-        if (existing == null) {
-            Spacer(Modifier.height(6.dp))
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    stringResource(if (owedToMe) R.string.add_to_wallet else R.string.take_from_wallet),
-                    style = MaterialTheme.typography.bodyMedium,
-                    modifier = Modifier.weight(1f),
-                )
-                GlassSwitch(affectsWallet, { haptics.tap(); affectsWallet = it })
-            }
-        }
         Spacer(Modifier.height(8.dp))
         GlassField(note, { note = it }, stringResource(R.string.note_optional))
         error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 6.dp)) }
@@ -626,7 +613,7 @@ private fun PaymentForm(
                             haptics.warning()
                             error = context.getString(R.string.err_payment_exceeds_with, MoneyFormatter.format(remaining, debt.currency))
                         }
-                        else -> onSave(minor, if (affectsWallet) walletId else null, date, note, method) { error = it }
+                        else -> onSave(minor, null, date, note, method) { error = it } // spending app: payments don't move a wallet
                     }
                 },
                 modifier = Modifier.weight(1f).heightIn(min = 42.dp).testTag("payment_save"),

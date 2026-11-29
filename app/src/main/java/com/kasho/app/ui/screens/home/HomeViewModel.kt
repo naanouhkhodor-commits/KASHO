@@ -111,7 +111,7 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
             topCategoryId = breakdown.firstOrNull()?.categoryId,
             topCategoryAmount = breakdown.firstOrNull()?.amount ?: 0,
             dailyAverage = summary.expense / daysElapsed,
-            recent = ActivityBuilder.build(d).take(5),
+            recent = ActivityBuilder.build(d).filter { it.kind != com.kasho.app.ui.components.ActivityKind.TRANSFER }.take(5),
             missing = total.missing + summary.missing + debts.missing + missingCats,
             hidden = d.settings.hideBalances,
             isEmpty = d.transactions.isEmpty() && d.debts.isEmpty(),

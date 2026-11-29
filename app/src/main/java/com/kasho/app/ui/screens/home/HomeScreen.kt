@@ -1,5 +1,6 @@
 package com.kasho.app.ui.screens.home
 
+import androidx.compose.material.icons.filled.ShoppingCart
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
@@ -108,7 +109,7 @@ fun HomeScreen(nav: NavHostController) {
                 }
             }
 
-            item { BalanceCard(s) { nav.navigate(Routes.WALLETS) } }
+            item { SpendingHero(s) { nav.navigateTab(Routes.REPORTS) } }
             item { TodayCard(s, onOpen = { nav.navigate(Routes.TODAY) }) }
 
             if (s.missing.isNotEmpty()) {
@@ -177,25 +178,34 @@ fun HomeScreen(nav: NavHostController) {
     }
 }
 
+/** KASHO is about spending: the hero shows what was spent this month (and the budget left). */
 @Composable
-private fun BalanceCard(s: DashboardState, onClick: () -> Unit) {
-    HeroCard(Modifier.fillMaxWidth(), onClick = onClick) {
+private fun SpendingHero(s: DashboardState, onClick: () -> Unit) {
+    val context = LocalContext.current
+    HeroCard(Modifier.fillMaxWidth().testTag("home_spending"), onClick = onClick) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(stringResource(R.string.total_balance), style = MaterialTheme.typography.labelLarge, color = Color.White.copy(alpha = 0.75f), modifier = Modifier.weight(1f))
-            Icon(Icons.Filled.AccountBalanceWallet, contentDescription = null, tint = Color.White.copy(alpha = 0.7f), modifier = Modifier.size(20.dp))
+            Text(stringResource(R.string.spent_this_month), style = MaterialTheme.typography.labelLarge, color = Color.White.copy(alpha = 0.75f), modifier = Modifier.weight(1f))
+            Icon(Icons.Filled.ShoppingCart, contentDescription = null, tint = Color.White.copy(alpha = 0.7f), modifier = Modifier.size(20.dp))
         }
         Spacer(Modifier.height(10.dp))
-        AmountText(s.totalBalance, s.base, style = MaterialTheme.typography.displaySmall, color = Color.White, hidden = s.hidden)
+        AmountText(s.monthSummary.expense, s.base, style = MaterialTheme.typography.displaySmall, color = Color.White, hidden = s.hidden)
         val dual = DualDisplay.from(s.data)
-        dual.current(s.totalBalance, s.base)?.takeIf { !s.hidden }?.let {
+        s.monthSummary2?.let { m -> s.secondary?.let { OtherAmount(m.expense, it) } }?.takeIf { !s.hidden }?.let {
             Text(dual.format(it), style = MaterialTheme.typography.titleSmall, color = Color.White.copy(alpha = 0.78f))
         }
         Spacer(Modifier.height(14.dp))
-        val count = s.data.activeWallets.size
+        val b = s.budget
         Text(
-            if (count > 1) LocalContext.current.resources.getQuantityString(R.plurals.wallets_count, count, count) + " · " + s.base.name else s.base.name,
+            when {
+                s.hidden -> Labels.month(context, s.month)
+                b != null -> stringResource(
+                    if (b.isOver) R.string.budget_over_by else R.string.budget_left,
+                    com.kasho.app.core.money.MoneyFormatter.format(kotlin.math.abs(b.remaining), b.budget.currency),
+                )
+                else -> Labels.month(context, s.month)
+            },
             style = MaterialTheme.typography.labelMedium,
-            color = Color.White.copy(alpha = 0.7f),
+            color = Color.White.copy(alpha = 0.75f),
         )
     }
 }
