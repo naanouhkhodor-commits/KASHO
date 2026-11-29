@@ -26,6 +26,8 @@ data class AppSettings(
     val debtReminders: Boolean = true,
     val autoUpdateCheck: Boolean = true,
     val lastUpdateCheck: Long = 0,
+    /** When the user last made a backup (saved or shared); 0 = never. */
+    val lastBackupAt: Long = 0,
     val skippedVersion: String? = null,
     val defaultWalletId: Long? = null,
     val haptics: Boolean = true,
@@ -53,6 +55,7 @@ class SettingsRepository(private val context: Context) {
         val reminders = booleanPreferencesKey("debt_reminders")
         val autoUpdate = booleanPreferencesKey("auto_update_check")
         val lastCheck = longPreferencesKey("last_update_check")
+        val lastBackup = longPreferencesKey("last_backup_at")
         val skipped = stringPreferencesKey("skipped_version")
         val defaultWallet = longPreferencesKey("default_wallet")
         val haptics = booleanPreferencesKey("haptics")
@@ -72,6 +75,7 @@ class SettingsRepository(private val context: Context) {
             debtReminders = p[Keys.reminders] ?: true,
             autoUpdateCheck = p[Keys.autoUpdate] ?: true,
             lastUpdateCheck = p[Keys.lastCheck] ?: 0,
+            lastBackupAt = p[Keys.lastBackup] ?: 0,
             skippedVersion = p[Keys.skipped],
             defaultWalletId = p[Keys.defaultWallet],
             haptics = p[Keys.haptics] ?: true,
@@ -97,6 +101,7 @@ class SettingsRepository(private val context: Context) {
     suspend fun setDebtReminders(v: Boolean) = context.dataStore.edit { it[Keys.reminders] = v }
     suspend fun setAutoUpdateCheck(v: Boolean) = context.dataStore.edit { it[Keys.autoUpdate] = v }
     suspend fun setLastUpdateCheck(v: Long) = context.dataStore.edit { it[Keys.lastCheck] = v }
+    suspend fun setLastBackupAt(v: Long) = context.dataStore.edit { it[Keys.lastBackup] = v }
     suspend fun setSecondaryCurrency(c: CurrencyCode?) = context.dataStore.edit {
         if (c == null) it.remove(Keys.secondary) else it[Keys.secondary] = c.name
     }

@@ -4,6 +4,11 @@ All notable changes to KASHO. The release workflow publishes the section that
 matches the tag (e.g. `## [1.0.0]`) as the GitHub Release notes, which the app
 shows in its update screen.
 
+## [1.11.0]
+- Backups to Google Drive and more: "Save to…" opens Android's file picker, where Google Drive, OneDrive, Dropbox, your phone or SD card appear (when their app is installed). "Share…" sends the backup file to any app — Drive, WhatsApp, e-mail. Restore reads a backup from the same places.
+- The backup screen shows when you made your last backup.
+- Debts: new PDF statement (PDF button at the top of a debt). It lists the person, dates, every product with its date and price, the debt total / paid / remaining, and every payment with its method and note. Share it (WhatsApp, Drive, e-mail…) or save it. Works offline, in Arabic and English, and long debts continue on extra pages.
+
 ## [1.10.0]
 - KASHO is now centred on managing your spending: wallets and balances are gone from the screens.
 - Home opens with "Spent this month" (and the budget left) instead of the total balance.

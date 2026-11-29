@@ -1,5 +1,8 @@
 package com.kasho.app.ui.screens.settings
 
+import androidx.compose.foundation.layout.width
+import androidx.compose.ui.platform.testTag
+import androidx.compose.material.icons.filled.CloudUpload
 import com.kasho.app.ui.glass.*
 
 import android.net.Uri
@@ -97,7 +100,28 @@ fun BackupScreen(nav: NavHostController) {
             }
             pw?.fill('\u0000')
             busy = false
+            if (r.isSuccess) container.settings.setLastBackupAt(System.currentTimeMillis())
             report(r.isSuccess, context.getString(if (r.isSuccess) R.string.backup_done else R.string.err_backup_write))
+        }
+    }
+
+    /** Share the backup file with any app: Google Drive, WhatsApp, e-mail, Files… */
+    fun shareBackup(pw: CharArray?) = scope.launch {
+        busy = true
+        val file = withContext(Dispatchers.IO) {
+            runCatching {
+                val bytes = container.backup.export(BuildConfig.VERSION_NAME, pw)
+                com.kasho.app.data.export.ShareFiles.newFile(context, "KASHO-backup-${Dates.today()}.kasho").also { it.writeBytes(bytes) }
+            }.getOrNull()
+        }
+        pw?.fill('\u0000')
+        busy = false
+        if (file == null) {
+            report(false, context.getString(R.string.err_backup_write))
+        } else {
+            container.settings.setLastBackupAt(System.currentTimeMillis())
+            runCatching { com.kasho.app.data.export.ShareFiles.share(context, file, "application/octet-stream", context.getString(R.string.share_backup)) }
+            report(true, context.getString(R.string.backup_shared))
         }
     }
 
@@ -139,6 +163,21 @@ fun BackupScreen(nav: NavHostController) {
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 Text(stringResource(R.string.backup_explain), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                // Cloud: the Android file picker lists Google Drive, OneDrive, Dropbox… when their app is installed.
+                GlassCard(Modifier.fillMaxWidth().testTag("cloud_hint"), padding = 12.dp) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Filled.CloudUpload, null, tint = MaterialTheme.colorScheme.primary)
+                        Spacer(Modifier.width(10.dp))
+                        Text(stringResource(R.string.cloud_backup_hint), style = MaterialTheme.typography.bodySmall)
+                    }
+                }
+                val last = data?.settings?.lastBackupAt ?: 0L
+                Text(
+                    if (last > 0) stringResource(R.string.last_backup, Labels.date(context, Dates.toLocalDate(last))) else stringResource(R.string.no_backup_yet),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = if (last > 0) MaterialTheme.colorScheme.onSurfaceVariant else Kasho.colors.warning,
+                    modifier = Modifier.testTag("last_backup"),
+                )
                 if (!fromOnboarding) {
                     ActionCard(Icons.Filled.Backup, stringResource(R.string.create_backup), stringResource(R.string.create_backup_hint)) {
                         GlassButton(onClick = { createDialog = true }, enabled = !busy, shape = RoundedCornerShape(14.dp)) { Text(stringResource(R.string.create_backup)) }
@@ -168,10 +207,14 @@ fun BackupScreen(nav: NavHostController) {
     }
 
     if (createDialog) {
-        CreateBackupDialog(onDismiss = { createDialog = false }) { password ->
-            pendingProtected = password != null
-            pendingPassword = password
-            createLauncher.launch("KASHO-backup-${Dates.today()}.kasho")
+        CreateBackupDialog(onDismiss = { createDialog = false }) { password, share ->
+            if (share) {
+                shareBackup(password)
+            } else {
+                pendingProtected = password != null
+                pendingPassword = password
+                createLauncher.launch("KASHO-backup-${Dates.today()}.kasho")
+            }
         }
     }
     if (askPassword) {
@@ -224,7 +267,7 @@ private fun ActionCard(icon: androidx.compose.ui.graphics.vector.ImageVector, ti
 }
 
 @Composable
-private fun CreateBackupDialog(onDismiss: () -> Unit, onCreate: (CharArray?) -> Unit) {
+private fun CreateBackupDialog(onDismiss: () -> Unit, onCreate: (CharArray?, Boolean) -> Unit) {
     var protect by remember { mutableStateOf(true) }
     var pw by remember { mutableStateOf("") }
     var pw2 by remember { mutableStateOf("") }
@@ -262,14 +305,19 @@ private fun CreateBackupDialog(onDismiss: () -> Unit, onCreate: (CharArray?) -> 
             }
         },
         confirmButton = {
-            GlassTextButton(onClick = {
+            // Two destinations: pick a place (Google Drive, OneDrive, phone…) or share to any app.
+            fun go(share: Boolean) {
                 when {
-                    !protect -> { onCreate(null); onDismiss() }
+                    !protect -> { onCreate(null, share); onDismiss() }
                     pw.length < 6 -> error = tooShort
                     pw != pw2 -> error = mismatch
-                    else -> { onCreate(pw.toCharArray()); onDismiss() }
+                    else -> { onCreate(pw.toCharArray(), share); onDismiss() }
                 }
-            }) { Text(stringResource(R.string.continue_label)) }
+            }
+            Column(horizontalAlignment = Alignment.End) {
+                GlassTextButton(onClick = { go(false) }, modifier = Modifier.testTag("backup_save_to")) { Text(stringResource(R.string.save_to_drive_files)) }
+                GlassTextButton(onClick = { go(true) }, modifier = Modifier.testTag("backup_share")) { Text(stringResource(R.string.share_backup)) }
+            }
         },
         dismissButton = { GlassTextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
     )

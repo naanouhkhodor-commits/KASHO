@@ -2,6 +2,13 @@
 
 package com.kasho.app.ui.screens.debts
 
+import com.kasho.app.ui.glass.GlassIconButton
+import androidx.compose.foundation.layout.Box
+import com.kasho.app.data.export.ShareFiles
+import com.kasho.app.data.export.DebtPdf
+import androidx.compose.material.icons.filled.SaveAlt
+import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.filled.PictureAsPdf
 import com.kasho.app.ui.appearance.Tokens
 import androidx.compose.material.icons.filled.PriceCheck
 import androidx.compose.material.icons.filled.MoreHoriz
@@ -138,9 +145,54 @@ fun DebtDetailScreen(nav: NavHostController, id: Long, openPayment: Boolean) {
         }
     }
 
+    // ---- PDF statement: share (Drive, WhatsApp, e-mail…) or save to a chosen place ----
+    val rtl = androidx.compose.ui.platform.LocalLayoutDirection.current == androidx.compose.ui.unit.LayoutDirection.Rtl
+    var pdfMenu by remember { mutableStateOf(false) }
+    val pdfName = "KASHO-" + debt.personName.replace(Regex("[^\\p{L}\\p{N}]+"), "-").trim('-').ifEmpty { "debt" } + "-${Dates.today()}.pdf"
+    val savePdf = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.CreateDocument("application/pdf"),
+    ) { uri ->
+        if (uri != null) scope.launch {
+            val ok = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                runCatching { context.contentResolver.openOutputStream(uri)?.use { DebtPdf.write(context, debt, products, payments, rtl, it) } }.isSuccess
+            }
+            message = context.getString(if (ok) R.string.pdf_saved else R.string.err_backup_write)
+            if (ok) haptics.success() else haptics.warning()
+        }
+    }
+    fun sharePdf() = scope.launch {
+        val file = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            runCatching {
+                ShareFiles.newFile(context, pdfName).also { f -> f.outputStream().use { DebtPdf.write(context, debt, products, payments, rtl, it) } }
+            }.getOrNull()
+        }
+        if (file == null) message = context.getString(R.string.err_backup_write)
+        else runCatching { ShareFiles.share(context, file, "application/pdf", context.getString(R.string.share_pdf)) }
+    }
+
     KashoBackground {
         Column(Modifier.fillMaxSize().statusBarsPadding()) {
-            KashoTopBar(debt.personName, onBack = { nav.popBackStack() })
+            KashoTopBar(debt.personName, onBack = { nav.popBackStack() }, actions = {
+                Box {
+                    GlassIconButton(onClick = { haptics.tap(); pdfMenu = true }, modifier = Modifier.padding(end = 8.dp).testTag("debt_pdf")) {
+                        Icon(Icons.Filled.PictureAsPdf, contentDescription = stringResource(R.string.pdf_statement), modifier = Modifier.size(20.dp))
+                    }
+                    com.kasho.app.ui.glass.GlassMenu(pdfMenu, { pdfMenu = false }) {
+                        androidx.compose.material3.DropdownMenuItem(
+                            text = { Text(stringResource(R.string.share_pdf)) },
+                            leadingIcon = { Icon(Icons.Filled.Share, null) },
+                            onClick = { pdfMenu = false; sharePdf() },
+                            modifier = Modifier.testTag("pdf_share"),
+                        )
+                        androidx.compose.material3.DropdownMenuItem(
+                            text = { Text(stringResource(R.string.save_pdf)) },
+                            leadingIcon = { Icon(Icons.Filled.SaveAlt, null) },
+                            onClick = { pdfMenu = false; savePdf.launch(pdfName) },
+                            modifier = Modifier.testTag("pdf_save"),
+                        )
+                    }
+                }
+            })
             LazyColumn(
                 contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 40.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),

@@ -38,6 +38,7 @@
     <string name="backup_hint">حفظ أو استعادة جميع بياناتك</string>
     <string name="backup_password_title">كلمة مرور النسخة</string>
     <string name="backup_restore">النسخ الاحتياطي والاستعادة</string>
+    <string name="backup_shared">النسخة جاهزة — اختر أين تريد إرسالها.</string>
     <string name="base_currency">العملة الأساسية</string>
     <string name="base_currency_hint">تُعرض المجاميع والتقارير بهذه العملة، ويمكنك تسجيل أي عملة.</string>
     <string name="base_currency_is">العملة الأساسية: %1$s</string>
@@ -80,6 +81,7 @@
     <string name="choose_file">اختيار ملف النسخة</string>
     <string name="clear">مسح</string>
     <string name="close">إغلاق</string>
+    <string name="cloud_backup_hint">احفظ على Google Drive أو OneDrive أو Dropbox أو الهاتف: تظهر في القائمة عند تثبيت تطبيقها. ويمكنك أيضاً مشاركة الملف مع أي تطبيق.</string>
     <string name="color">اللون</string>
     <string name="color_background">الخلفية</string>
     <string name="color_border">الحدود والإطارات</string>
@@ -275,6 +277,7 @@
     <string name="lang_english">English</string>
     <string name="lang_system">لغة النظام</string>
     <string name="language">اللغة</string>
+    <string name="last_backup">آخر نسخة احتياطية: %1$s</string>
     <string name="last_checked">آخر تحقق %1$s</string>
     <string name="later">لاحقاً</string>
     <string name="left">المتبقي</string>
@@ -308,6 +311,7 @@
     <string name="new_transfer">تحويل جديد</string>
     <string name="new_version_available">يتوفر إصدار جديد</string>
     <string name="next">التالي</string>
+    <string name="no_backup_yet">لا توجد نسخة احتياطية بعد — أنشئ واحدة لحماية بياناتك.</string>
     <string name="no_budget_hint">لا توجد ميزانية شهرية بعد. اضغط لتحديدها.</string>
     <string name="no_budget_message">حدّد سقفاً للإنفاق الشهري واعرف المتبقي بنظرة واحدة.</string>
     <string name="no_budget_title">لا توجد ميزانية</string>
@@ -354,6 +358,11 @@
     <string name="payment_method">طريقة الدفع</string>
     <string name="payment_needs_debt">أضف ديناً أولاً ثم سجّل الدفعات عليه.</string>
     <string name="payment_received_label">دفعة مستلمة</string>
+    <string name="pdf_footer">أُنشئ بواسطة KASHO — أموالك. تحت سيطرتك.</string>
+    <string name="pdf_generated">أُنشئ في %1$s</string>
+    <string name="pdf_saved">تم حفظ ملف PDF.</string>
+    <string name="pdf_statement">كشف PDF</string>
+    <string name="pdf_title">كشف حساب دين</string>
     <string name="period">الفترة</string>
     <string name="period_all">كل الأوقات</string>
     <string name="period_custom">فترة مخصصة</string>
@@ -446,7 +455,9 @@
     <string name="saturation">التشبّع</string>
     <string name="save">حفظ</string>
     <string name="save_debt">حفظ الدين</string>
+    <string name="save_pdf">حفظ PDF</string>
     <string name="save_theme">حفظ الثيم</string>
+    <string name="save_to_drive_files">حفظ في… (Google Drive، الملفات)</string>
     <string name="saved_of">تم ادخار %1$s من %2$s</string>
     <string name="savings">الادخار</string>
     <string name="savings_goals">أهداف الادخار</string>
@@ -485,6 +496,8 @@
     <string name="settled">مسددة</string>
     <string name="setup_subtitle">خياران سريعان وتكون جاهزاً.</string>
     <string name="setup_title">إعداد أموالك</string>
+    <string name="share_backup">مشاركة…</string>
+    <string name="share_pdf">مشاركة PDF</string>
     <string name="show_balances">إظهار الأرصدة</string>
     <string name="show_in">عرض بـ</string>
     <string name="size_buttons">الأزرار</string>
