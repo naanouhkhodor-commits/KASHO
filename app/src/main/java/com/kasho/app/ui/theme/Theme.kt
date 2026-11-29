@@ -35,13 +35,15 @@ object Palette {
     val Burgundy700 = Color(0xFF7A1F35)
     val Burgundy500 = Color(0xFFA33350)
     val Burgundy400 = Color(0xFFC9566F)
+    /** Dark-mode burgundy for text and icons: ≥ 4.5:1 even over the burgundy backdrop light. */
+    val Burgundy300 = Color(0xFFE07A90)
     val Burgundy100 = Color(0xFFF3DCE2)
 
-    val IncomeLight = Color(0xFF23845A)
+    val IncomeLight = Color(0xFF1D774F) // ≥ 4.5:1 on light glass
     val IncomeDark = Color(0xFF52C48E)
     val ExpenseLight = Color(0xFFB8324D)
     val ExpenseDark = Color(0xFFEF7189)
-    val WarningLight = Color(0xFFB26A00)
+    val WarningLight = Color(0xFF9A5B00) // ≥ 4.5:1 on light glass
     val WarningDark = Color(0xFFF0B45A)
 }
 
@@ -89,7 +91,7 @@ private val LightScheme: ColorScheme = lightColorScheme(
 )
 
 private val DarkScheme: ColorScheme = darkColorScheme(
-    primary = Palette.Burgundy400,
+    primary = Palette.Burgundy300,
     onPrimary = Color.White,
     primaryContainer = Palette.Burgundy800,
     onPrimaryContainer = Palette.Burgundy100,

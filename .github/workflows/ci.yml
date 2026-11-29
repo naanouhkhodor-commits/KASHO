@@ -25,10 +25,13 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
 
       - name: Unit, database and UI tests
-        run: ./gradlew --no-daemon testDebugUnitTest
+        run: ./gradlew --no-daemon testDirectDebugUnitTest
 
-      - name: Build debug APK
-        run: ./gradlew --no-daemon assembleDebug
+      - name: Lint (correctness and security checks)
+        run: ./gradlew --no-daemon lintDirectDebug lintPlayDebug
+
+      - name: Build debug APKs (GitHub and Google Play flavors)
+        run: ./gradlew --no-daemon assembleDirectDebug assemblePlayDebug
 
       - name: Upload test reports
         if: always()
@@ -42,5 +45,5 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: kasho-debug-apk
-          path: app/build/outputs/apk/debug/*.apk
+          path: app/build/outputs/apk/direct/debug/*.apk
           retention-days: 14

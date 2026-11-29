@@ -104,7 +104,8 @@ fun Modifier.glassSurface(
     val tintColor = tint?.copy(alpha = if (c.isDark) 0.14f else 0.10f)
     val pressedVeil = c.pressedOverlay
     val stroke = 1.dp
-    val shadowed = if (level == GlassLevel.Inset) this else this.glassShadow(shape, elevation, c.shadow)
+    // Smooth Experience skips the blurred shadow layer (the costliest part of glass while scrolling).
+    val shadowed = if (level == GlassLevel.Inset || !Glass.effects.shadows) this else this.glassShadow(shape, elevation, c.shadow)
     return shadowed.drawWithContent {
         val outline: Outline = shape.createOutline(size, layoutDirection, this)
         drawOutline(outline, Brush.verticalGradient(fill))

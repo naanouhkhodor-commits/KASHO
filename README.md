@@ -28,6 +28,8 @@ Premium, private, offline‑first personal finance manager for Android.
 |---|---|
 | الرئيسية | إجمالي الرصيد، دخل ومصاريف وصافي الشهر، رسم بياني لآخر 6 أشهر، ملخص الشهر (الميزانية، أكثر تصنيف، المعدل اليومي)، ملخص الديون، آخر العمليات، زر (+) للإضافة السريعة |
 | الإضافة السريعة | مصروف، دخل، دين، تسجيل دفعة، تحويل بين المحافظ |
+| المصروف اليومي | بطاقة «مصروف اليوم» في الرئيسية، تسجيل مصروف بالمبلغ والتصنيف في ثوانٍ (التاريخ اليوم تلقائياً)، قائمة مصاريف اليوم مع التعديل والحذف، ومنع التسجيل المزدوج |
+| تجربة سلسة | وضع أخف وأسرع: زجاج مبسّط وحركات أقصر، ويحترم إعداد Android لإيقاف الحركة |
 | المصاريف والدخل | الاسم، المبلغ، العملة، التصنيف، التاريخ، ملاحظة — إضافة وتعديل وحذف، تصنيفات مخصصة |
 | السجل | سجل موحد لكل العمليات مع البحث والتصفية حسب النوع والفترة والتصنيف |
 | الديون | «ديون لي» و«ديون علي»، المبلغ الأصلي والمدفوع والمتبقي، دفعات جزئية، تسديد كامل، سجل الدفعات، اتصال سريع، تذكير بالاستحقاق |
@@ -35,6 +37,7 @@ Premium, private, offline‑first personal finance manager for Android.
 | العملات | 15 عملة، عملة أساسية، أسعار صرف يدوية، كل عملية تحتفظ بعملتها الأصلية |
 | التقارير | شهري/سنوي، مقارنة بالفترة السابقة، توزيع المصاريف، أكثر التصنيفات إنفاقاً، تصدير CSV |
 | البيانات | نسخة احتياطية مشفّرة بكلمة مرور (AES‑256‑GCM)، استعادة، تصدير CSV، حذف كل البيانات مع تأكيد مزدوج |
+| الخصوصية | حماية الشاشة (منع لقطات الشاشة وإخفاء التطبيق في التطبيقات الأخيرة)، سياسة خصوصية داخل التطبيق |
 | التحديثات | فحص GitHub Releases، إشعار، سجل التغييرات، «تحديث الآن» أو «لاحقاً»، تشغيل/إيقاف الفحص التلقائي |
 
 ### القواعد المحاسبية
@@ -57,12 +60,18 @@ Premium, private, offline‑first personal finance manager for Android.
 Requirements: JDK 17+, Android SDK (platform 35, build‑tools 35). Android Studio Ladybug or newer works out of the box.
 
 ```bash
-./gradlew testDebugUnitTest     # unit, database, backup, updater and UI flow tests
-./gradlew assembleDebug         # app/build/outputs/apk/debug/KASHO-<version>-debug.apk
-./gradlew assembleRelease       # signed when a release key is configured (see below)
+./gradlew testDirectDebugUnitTest   # unit, database, backup, updater and UI flow tests
+./gradlew assembleDirectDebug       # app/build/outputs/apk/direct/debug/KASHO-<version>-debug.apk
+./gradlew assembleDirectRelease     # GitHub APK, signed when a release key is configured (see below)
+./gradlew bundlePlayRelease         # Google Play App Bundle (.aab)
 ```
 
-Optional: `KASHO_SCREENSHOTS=1 ./gradlew testDebugUnitTest` renders every main screen
+Two flavors share one codebase, package name and signing key:
+- `direct` — the GitHub Releases APK, with the in-app updater.
+- `play` — the Google Play build: no self-updater, no `INTERNET`, no `REQUEST_INSTALL_PACKAGES`
+  (see `docs/PLAY_RELEASE.md`, `docs/DATA_SAFETY.md`, `docs/PRIVACY_POLICY.md`, `docs/SECURITY.md`).
+
+Optional: `KASHO_SCREENSHOTS=1 ./gradlew testDirectDebugUnitTest` renders every main screen
 (English/Arabic, light/dark, small phone) into `docs/screenshots/` using Robolectric.
 
 ### Architecture
@@ -96,8 +105,8 @@ cannot be updated. For local release builds create an untracked `keystore.proper
 ### Publishing a version
 1. Add a `## [x.y.z]` section to `CHANGELOG.md`.
 2. Push a tag: `git tag v1.1.0 && git push origin v1.1.0` (or run the **Release** workflow manually).
-3. GitHub Actions runs the tests, builds and signs the APK, verifies the signature, writes
-   `KASHO-x.y.z.apk.sha256`, and publishes both to GitHub Releases with the changelog.
+3. GitHub Actions runs the tests and lint, builds and signs the APK and the Google Play App Bundle,
+   verifies both signatures, writes SHA-256 checksums, and publishes them to GitHub Releases with the changelog.
 4. Installed apps find the release (daily check or Settings › Updates), download it from GitHub only,
    verify SHA‑256, package name, higher versionCode and identical signing certificate, then open the
    Android installer — the user always confirms the installation.
@@ -108,8 +117,11 @@ The repository must stay **public** (or at least its releases) so the app can re
 - `.github/workflows/ci.yml` — tests + debug APK on every push / pull request.
 - `.github/workflows/release.yml` — signed release on `v*.*.*` tags.
 
-### Licenses
-IBM Plex Sans Arabic — SIL Open Font License 1.1 (`licenses/`). AndroidX, Jetpack Compose, Kotlin — Apache 2.0.
+### License
+**© 2026 KOPTAN & YOUSSEF. All Rights Reserved.** KASHO is proprietary software: copying, modifying or
+redistributing the code or the app without written permission is not allowed (see `LICENSE`).
+Third-party components keep their own licenses (see `NOTICE`): IBM Plex Sans Arabic — SIL Open Font License 1.1
+(`licenses/`); AndroidX, Jetpack Compose, Kotlin, kotlinx, Haze — Apache 2.0.
 
 <div align="center">
 <img src="docs/img/en_light_00_onboarding.jpg" width="180"/> <img src="docs/img/en_light_02_quick_add.jpg" width="180"/> <img src="docs/img/en_light_03_add_expense.jpg" width="180"/> <img src="docs/img/en_light_05_debts.jpg" width="180"/>

@@ -55,6 +55,23 @@ android {
         resourceConfigurations += setOf("en", "ar")
     }
 
+    // Two distributions of the same app (same applicationId, same signing key):
+    //  - direct: GitHub Releases APK with the built-in updater.
+    //  - play:   Google Play build. Play forbids self-updating, so the updater, the
+    //            REQUEST_INSTALL_PACKAGES permission and network access are all removed.
+    flavorDimensions += "store"
+    productFlavors {
+        create("direct") {
+            dimension = "store"
+            isDefault = true
+            buildConfigField("boolean", "SELF_UPDATE", "true")
+        }
+        create("play") {
+            dimension = "store"
+            buildConfigField("boolean", "SELF_UPDATE", "false")
+        }
+    }
+
     signingConfigs {
         if (hasReleaseSigning) {
             create("release") {
@@ -122,9 +139,11 @@ android {
     }
 
     applicationVariants.all {
+        val store = flavorName
         outputs.all {
             (this as com.android.build.gradle.internal.api.BaseVariantOutputImpl).outputFileName =
-                "KASHO-${defaultConfig.versionName}-${buildType.name}.apk"
+                if (store == "play") "KASHO-${defaultConfig.versionName}-play-${buildType.name}.apk"
+                else "KASHO-${defaultConfig.versionName}-${buildType.name}.apk"
         }
     }
 }

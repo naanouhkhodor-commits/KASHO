@@ -18,7 +18,6 @@
     <string name="all_categories">All categories</string>
     <string name="all_categories_have_limits">All categories already have a limit.</string>
     <string name="allow_install">Allow installing updates</string>
-    <string name="already_paid">Already paid: %1$s</string>
     <string name="amount">Amount</string>
     <string name="amount_received">Amount received</string>
     <string name="app">App</string>
@@ -79,6 +78,7 @@
     <string name="confirm_password">Confirm password</string>
     <string name="continue_label">Continue</string>
     <string name="converted_to_wallet">Wallet balance will use %1$s</string>
+    <string name="copyright_line">© %1$s KOPTAN &amp; YOUSSEF. All rights reserved.</string>
     <string name="create_backup">Create backup</string>
     <string name="create_backup_hint">A single file with all your data</string>
     <string name="csv_converted">Amount (%1$s)</string>
@@ -105,6 +105,7 @@
     <string name="current_balance_optional">Current balance (optional)</string>
     <string name="current_version">Version %1$s</string>
     <string name="daily_average">Daily average</string>
+    <string name="daily_expenses">Daily expenses</string>
     <string name="data_and_privacy">Data &amp; privacy</string>
     <string name="data_kept_note">Your data stays on the phone and is kept during the update.</string>
     <string name="date">Date</string>
@@ -131,7 +132,6 @@
     <string name="delete_category_text">Delete \"%1$s\"? Its records will move to \"Other\".</string>
     <string name="delete_category_title">Delete category</string>
     <string name="delete_debt">Delete debt</string>
-    <string name="delete_debt_text">The debt and its payment history will be deleted. Wallet balances will be recalculated.</string>
     <string name="delete_debt_text_products">The debt with all its products and payments will be deleted. Wallet balances will be recalculated.</string>
     <string name="delete_debt_title">Delete debt?</string>
     <string name="delete_everything">Delete everything</string>
@@ -147,6 +147,8 @@
     <string name="delete_record_title">Delete record?</string>
     <string name="delete_wallet">Delete wallet</string>
     <string name="delete_wallet_hint">Only empty wallets can be deleted. Archive wallets that have records.</string>
+    <string name="developer">Developed by</string>
+    <string name="developer_name">KOPTAN &amp; YOUSSEF</string>
     <string name="downloading">Downloading… %1$d%%</string>
     <string name="dual_rate_missing">Set the exchange rate to see the second currency.</string>
     <string name="due_date">Due date</string>
@@ -205,9 +207,11 @@
     <string name="exchange_rates">Exchange rates</string>
     <string name="exchange_rates_hint">Set your own rates, works offline</string>
     <string name="expense">Expense</string>
+    <string name="expense_added">Expense added ✓</string>
     <string name="expense_distribution">Where your money went</string>
     <string name="expense_name">What was it for?</string>
     <string name="expenses">Expenses</string>
+    <string name="expenses_that_day">Expenses that day</string>
     <string name="export_csv">Export CSV</string>
     <string name="export_csv_hint">Open your records in Excel or Google Sheets</string>
     <string name="export_done">Exported successfully.</string>
@@ -241,7 +245,7 @@
     <string name="later">Later</string>
     <string name="left">Left</string>
     <string name="licenses">Open-source licenses</string>
-    <string name="licenses_text">IBM Plex Sans Arabic font — SIL Open Font License 1.1. AndroidX, Jetpack Compose, Kotlin — Apache License 2.0.</string>
+    <string name="licenses_text">IBM Plex Sans Arabic font — SIL Open Font License 1.1. AndroidX, Jetpack Compose, Kotlin, kotlinx and Haze — Apache License 2.0.</string>
     <string name="limit">Limit</string>
     <string name="list_separator">, </string>
     <string name="manage_debt">Manage debt</string>
@@ -271,6 +275,8 @@
     <string name="no_changelog">No release notes.</string>
     <string name="no_expenses_period">No expenses in this period</string>
     <string name="no_expenses_period_message">Recorded expenses will be analyzed here.</string>
+    <string name="no_expenses_today">No expenses yet</string>
+    <string name="no_expenses_today_hint">Type the amount above and tap Add expense.</string>
     <string name="no_goals_message">Saving for a car, a trip or an emergency fund? Create a goal and track progress.</string>
     <string name="no_goals_title">No savings goals</string>
     <string name="no_open_debts">No open debts</string>
@@ -289,15 +295,12 @@
     <string name="open">Open</string>
     <string name="opening_balance">Opening balance</string>
     <string name="optional_title_hint">Optional — the category name is used if empty</string>
-    <string name="original_amount">Original amount</string>
     <string name="others">Others</string>
     <string name="over_budget">Over</string>
-    <string name="overdue">Overdue</string>
     <string name="overdue_since">Overdue since %1$s</string>
     <string name="owed_to_me">Owed to me</string>
     <string name="owed_to_me_explain">Money others must pay back to you.</string>
     <string name="owes_you">Owes you</string>
-    <string name="paid_of">Paid %1$s of %2$s</string>
     <string name="password">Password</string>
     <string name="password_warning">If you forget this password the backup can\'t be opened.</string>
     <string name="pay_full_remaining">Pay the full remaining amount</string>
@@ -315,10 +318,29 @@
     <string name="person">Person</string>
     <string name="person_name">Person\'s name</string>
     <string name="phone_optional">Phone (optional)</string>
+    <string name="pp_backup">Backups and CSV exports are created only when you ask, and saved where you choose. Backups can be protected with a password (AES-256-GCM); the password is never stored. Android cloud backup is turned off for KASHO; a direct phone-to-phone transfer may copy your data to your new phone.</string>
+    <string name="pp_backup_title">Backups and exports</string>
+    <string name="pp_changes">If this policy changes, the new version is shipped with the app update and shown here. Contact: KOPTAN &amp; YOUSSEF, through the official KASHO repository.</string>
+    <string name="pp_changes_title">Changes and contact</string>
+    <string name="pp_children">KASHO is a general personal-finance tool and is not directed at children.</string>
+    <string name="pp_children_title">Children</string>
+    <string name="pp_collect">Nothing. KASHO does not collect, sell or share personal or financial data. It contains no ads, analytics, tracking or crash-reporting libraries.</string>
+    <string name="pp_collect_title">What KASHO collects</string>
+    <string name="pp_control">Delete everything from Settings › Delete all data, or uninstall the app. Nothing is kept anywhere else, so there is nothing more to request.</string>
+    <string name="pp_control_title">Your control</string>
+    <string name="pp_intro">KASHO is developed by KOPTAN &amp; YOUSSEF. This policy explains what happens to your information when you use KASHO.</string>
+    <string name="pp_network_direct">The only network request is the optional check for new versions on GitHub (api.github.com, github.com). It contains no personal or financial data; as with any web request, GitHub can see your IP address. You can turn automatic checks off in Settings › Updates.</string>
+    <string name="pp_network_play">This version of KASHO does not use the internet at all. Updates are delivered by Google Play.</string>
+    <string name="pp_network_title">Internet</string>
+    <string name="pp_permissions_direct">Notifications — debt due-date reminders, created on your device. Internet — only for the update check. Install apps — only to install an update you approved; Android asks you to confirm every install.</string>
+    <string name="pp_permissions_play">Notifications — debt due-date reminders, created on your device. No other permissions are used.</string>
+    <string name="pp_permissions_title">Permissions</string>
+    <string name="pp_store">Everything you enter — wallets, expenses, income, debts, payments, budgets, goals, categories, exchange rates and settings — is stored only on your device, in KASHO\'s private app storage. There is no account, no server and no cloud sync.</string>
+    <string name="pp_store_title">What KASHO stores</string>
+    <string name="pp_updated">Last updated: 29 November 2026</string>
     <string name="previous">Previous</string>
     <string name="primary_currency">Primary currency</string>
-    <string name="privacy">Privacy</string>
-    <string name="privacy_full">All your financial data is stored only on this phone. KASHO has no account, no cloud and no analytics. The only network request is an optional check for new versions on GitHub, which contains no personal or financial data.</string>
+    <string name="privacy_policy">Privacy policy</string>
     <string name="privacy_text">Your data never leaves this phone</string>
     <string name="product_name">Product name</string>
     <string name="product_original_amount">Original amount</string>
@@ -329,6 +351,8 @@
     <string name="protect_with_password">Protect with password</string>
     <string name="quantity">Quantity</string>
     <string name="quick_add">Quick add</string>
+    <string name="quick_expense">Quick expense</string>
+    <string name="quick_expense_hint">Amount, category, done</string>
     <string name="rate_frozen_note">New records use this rate. Records already saved keep the rate they were saved with.</string>
     <string name="rate_hint">Use today\'s rate from your bank or exchange office. Old records keep the rate they were saved with.</string>
     <string name="rate_needed">Set a rate between %1$s and %2$s to continue.</string>
@@ -340,8 +364,8 @@
     <string name="record_in_wallet_lent">Lent money is taken from the wallet (not counted as an expense).</string>
     <string name="record_payment">Record payment</string>
     <string name="record_payment_hint">A partial or full payment of a debt</string>
-    <string name="reduce_effects">Reduce glass effects</string>
-    <string name="reduce_effects_hint">Lighter visuals for slower phones and longer battery</string>
+    <string name="reduce_effects">Smooth Experience</string>
+    <string name="reduce_effects_hint">Faster and lighter: simpler glass, shorter animations</string>
     <string name="remaining">Remaining</string>
     <string name="remaining_amount">Remaining: %1$s</string>
     <string name="remove">Remove</string>
@@ -354,12 +378,16 @@
     <string name="restore_confirm_title">Restore this backup?</string>
     <string name="restore_done">Data restored successfully.</string>
     <string name="restore_from_backup">I have a backup — restore it</string>
+    <string name="rights_text">KASHO — its name, logo, design and source code — is the property of KOPTAN &amp; YOUSSEF. Copying, modifying or redistributing the app or its code without written permission is not allowed. Third-party libraries keep their own open-source licenses.</string>
+    <string name="rights_title">Ownership</string>
     <string name="save">Save</string>
     <string name="save_debt">Save debt</string>
     <string name="saved_of">%1$s saved of %2$s</string>
     <string name="savings">Savings</string>
     <string name="savings_goals">Savings goals</string>
     <string name="savings_rate">You kept %1$d%% of your income</string>
+    <string name="screen_privacy">Screen privacy</string>
+    <string name="screen_privacy_hint">Block screenshots and hide KASHO in recent apps</string>
     <string name="search">Search</string>
     <string name="search_hint">Search name, note, category, amount</string>
     <string name="search_person">Search by person\'s name</string>
@@ -386,6 +414,8 @@
     <string name="sort_oldest">Oldest</string>
     <string name="sort_remaining">Highest remaining</string>
     <string name="spent">Spent</string>
+    <string name="spent_on">Spent on %1$s</string>
+    <string name="spent_today">Spent today</string>
     <string name="start">Start</string>
     <string name="status_open">Open</string>
     <string name="status_overdue">Overdue</string>
@@ -406,6 +436,7 @@
     <string name="theme_system">System default</string>
     <string name="to_wallet">To</string>
     <string name="today">Today</string>
+    <string name="todays_expenses">Today\'s expenses</string>
     <string name="top_categories">Top spending categories</string>
     <string name="top_category">Top category</string>
     <string name="total">Total</string>
@@ -428,6 +459,7 @@
     <string name="update_security_note">Updates are downloaded only from the official GitHub releases, verified with SHA-256 and the app signature, and installed only after you confirm.</string>
     <string name="updated_on">Updated %1$s</string>
     <string name="updates">Updates</string>
+    <string name="updates_via_play">Version %1$s · updates come from Google Play</string>
     <string name="verified_ready">Downloaded and verified ✓</string>
     <string name="version_from_to">%1$s → %2$s</string>
     <string name="version_label">Version %1$s (%2$d)</string>
@@ -447,6 +479,10 @@
     <plurals name="debts_due_title">
         <item quantity="one">%d debt needs attention</item>
         <item quantity="other">%d debts need attention</item>
+    </plurals>
+    <plurals name="expenses_count">
+        <item quantity="one">%d expense</item>
+        <item quantity="other">%d expenses</item>
     </plurals>
     <plurals name="open_debts">
         <item quantity="one">%d open debt</item>

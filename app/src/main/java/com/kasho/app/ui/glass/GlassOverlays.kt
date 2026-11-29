@@ -2,6 +2,7 @@
 
 package com.kasho.app.ui.glass
 
+import com.kasho.app.ui.motion.Motion
 import android.os.Build
 import android.view.View
 import android.view.WindowManager
@@ -87,8 +88,9 @@ private fun applyBlurBehind(view: View, radiusPx: Int, dim: Float) {
 /** Entry animation shared by glass overlays: quick fade + gentle scale-up. */
 @Composable
 private fun rememberEntry(): Animatable<Float, *> {
-    val a = remember { Animatable(0f) }
-    LaunchedEffect(Unit) { a.animateTo(1f, tween(200)) }
+    val motion = Motion.prefs
+    val a = remember { Animatable(if (motion.animate) 0f else 1f) }
+    LaunchedEffect(Unit) { if (motion.animate) a.animateTo(1f, Motion.tween(motion, 200)) }
     return a
 }
 

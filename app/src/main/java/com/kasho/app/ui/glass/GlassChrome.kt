@@ -2,6 +2,7 @@
 
 package com.kasho.app.ui.glass
 
+import com.kasho.app.ui.motion.Motion
 import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionScope
@@ -67,6 +68,7 @@ val LocalNavAnimatedScope = compositionLocalOf<AnimatedVisibilityScope?> { null 
 /** Marks an element that morphs between screens (e.g. a debt's avatar from list to details). */
 @Composable
 fun Modifier.sharedElement(key: String): Modifier {
+    if (!Motion.prefs.decorative) return this
     val shared = LocalSharedScope.current ?: return this
     val animated = LocalNavAnimatedScope.current ?: return this
     return with(shared) {
@@ -92,7 +94,9 @@ fun GlassBackdrop(lightKey: Int, modifier: Modifier = Modifier, content: @Compos
         )
     }
     val p = presets[Math.floorMod(lightKey, presets.size)]
-    val spec = spring<Float>(dampingRatio = 1f, stiffness = Spring.StiffnessVeryLow)
+    // Decorative drift only: Smooth Experience and "remove animations" keep the light still.
+    val spec: androidx.compose.animation.core.AnimationSpec<Float> =
+        if (Motion.prefs.decorative) spring(dampingRatio = 1f, stiffness = Spring.StiffnessVeryLow) else androidx.compose.animation.core.snap()
     val x1 by animateFloatAsState(p[0], spec, label = "l1x")
     val y1 by animateFloatAsState(p[1], spec, label = "l1y")
     val x2 by animateFloatAsState(p[2], spec, label = "l2x")
@@ -156,7 +160,7 @@ fun GlassNavigationBar(items: List<GlassNavItem>, selectedRoute: String?, onSele
         Row(
             Modifier
                 .fillMaxWidth()
-                .glassShadow(shape, Glass.elevation.high, Glass.colors.shadow)
+                .glassShadow(shape, if (Glass.effects.shadows) Glass.elevation.high else 0.dp, Glass.colors.shadow)
                 .clip(shape)
                 .glassChromeBlur()
                 .border(1.dp, Brush.verticalGradient(listOf(Glass.colors.rimTop, Glass.colors.rimBottom)), shape)
@@ -166,8 +170,8 @@ fun GlassNavigationBar(items: List<GlassNavItem>, selectedRoute: String?, onSele
                 val selected = item.route == selectedRoute
                 val interaction = remember { MutableInteractionSource() }
                 val pressed by interaction.collectIsPressedAsState()
-                val scale by animateFloatAsState(if (pressed) 0.92f else 1f, spring(stiffness = Spring.StiffnessMedium), label = "nav")
-                val sel by animateFloatAsState(if (selected) 1f else 0f, spring(dampingRatio = 0.8f, stiffness = 500f), label = "navSel")
+                val scale by animateFloatAsState(if (pressed) 0.92f else 1f, Motion.spring(stiffness = Spring.StiffnessMedium), label = "nav")
+                val sel by animateFloatAsState(if (selected) 1f else 0f, Motion.spring(dampingRatio = 0.8f, stiffness = 500f), label = "navSel")
                 Column(
                     Modifier
                         .weight(1f)

@@ -3,6 +3,10 @@
 package com.kasho.app.ui.navigation
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.material.icons.filled.Bolt
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import com.kasho.app.ui.motion.Motion
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionLayout
 import androidx.compose.animation.scaleIn
@@ -136,6 +140,7 @@ fun KashoNavHost(startOnboarding: Boolean, pendingDestination: String?, onDestin
     }
 
     val hazeState = remember { HazeState() }
+    val motion = Motion.prefs
     val navItems = tabs.map { GlassNavItem(it.route, stringResource(it.label), it.icon) }
     SharedTransitionLayout {
         CompositionLocalProvider(
@@ -151,10 +156,24 @@ fun KashoNavHost(startOnboarding: Boolean, pendingDestination: String?, onDestin
                     navController = nav,
                     startDestination = if (startOnboarding) Routes.ONBOARDING else Routes.HOME,
                     modifier = Modifier.fillMaxSize(),
-                    enterTransition = { if (targetState.destination.route in Routes.tabs) fadeIn(tween(220)) else slideInHorizontally(tween(260)) { it / 6 } + fadeIn(tween(260)) },
-                    exitTransition = { fadeOut(tween(180)) },
-                    popEnterTransition = { fadeIn(tween(220)) },
-                    popExitTransition = { if (initialState.destination.route in Routes.tabs) fadeOut(tween(180)) else slideOutHorizontally(tween(220)) { it / 6 } + fadeOut(tween(220)) },
+                    // Short, calm transitions. Smooth Experience keeps only quick fades (no slide);
+                    // with Android animations removed, screens switch instantly.
+                    enterTransition = {
+                        when {
+                            !motion.animate -> EnterTransition.None
+                            motion.smooth || targetState.destination.route in Routes.tabs -> fadeIn(Motion.tween(motion, 220))
+                            else -> slideInHorizontally(Motion.tween(motion, 260)) { it / 6 } + fadeIn(Motion.tween(motion, 260))
+                        }
+                    },
+                    exitTransition = { if (!motion.animate) ExitTransition.None else fadeOut(Motion.tween(motion, 180)) },
+                    popEnterTransition = { if (!motion.animate) EnterTransition.None else fadeIn(Motion.tween(motion, 220)) },
+                    popExitTransition = {
+                        when {
+                            !motion.animate -> ExitTransition.None
+                            motion.smooth || initialState.destination.route in Routes.tabs -> fadeOut(Motion.tween(motion, 180))
+                            else -> slideOutHorizontally(Motion.tween(motion, 220)) { it / 6 } + fadeOut(Motion.tween(motion, 220))
+                        }
+                    },
                 ) {
                     glassComposable(Routes.ONBOARDING) {
                         OnboardingScreen(
@@ -200,6 +219,7 @@ fun KashoNavHost(startOnboarding: Boolean, pendingDestination: String?, onDestin
                         DebtDetailScreen(nav, e.arguments?.getLong("id") ?: 0L, e.arguments?.getBoolean("pay") ?: false)
                     }
                     glassComposable(Routes.PAY_PICKER) { PaymentPickerScreen(nav) }
+                    glassComposable(Routes.TODAY) { com.kasho.app.ui.screens.today.TodayScreen(nav) }
                     glassComposable(Routes.SETTINGS) { SettingsScreen(nav) }
                     glassComposable(Routes.WALLETS) { WalletsScreen(nav) }
                     glassComposable(Routes.CATEGORIES) { CategoriesScreen(nav) }
@@ -208,21 +228,22 @@ fun KashoNavHost(startOnboarding: Boolean, pendingDestination: String?, onDestin
                     glassComposable(Routes.BACKUP) { BackupScreen(nav) }
                     glassComposable(Routes.UPDATES) { UpdatesScreen(nav) }
                     glassComposable(Routes.ABOUT) { AboutScreen(nav) }
+                    glassComposable(Routes.PRIVACY) { com.kasho.app.ui.screens.settings.PrivacyPolicyScreen(nav) }
                 }
                 }
                 AnimatedVisibility(
                     showBar,
                     modifier = Modifier.align(Alignment.BottomCenter),
-                    enter = slideInVertically { it } + fadeIn(),
-                    exit = slideOutVertically { it } + fadeOut(),
+                    enter = slideInVertically(Motion.tween(motion, 260)) { it } + fadeIn(Motion.tween(motion, 200)),
+                    exit = slideOutVertically(Motion.tween(motion, 220)) { it } + fadeOut(Motion.tween(motion, 160)),
                 ) {
                     GlassNavigationBar(navItems, route, onSelect = { nav.navigateTab(it) })
                 }
                 AnimatedVisibility(
                     route == Routes.HOME || route == Routes.ACTIVITY,
                     modifier = Modifier.align(Alignment.BottomEnd).navigationBarsPadding().padding(end = 20.dp, bottom = 104.dp),
-                    enter = scaleIn() + fadeIn(),
-                    exit = scaleOut() + fadeOut(),
+                    enter = scaleIn(Motion.tween(motion, 200), initialScale = 0.85f) + fadeIn(Motion.tween(motion, 200)),
+                    exit = scaleOut(Motion.tween(motion, 160), targetScale = 0.85f) + fadeOut(Motion.tween(motion, 160)),
                 ) {
                     GlassFab(onClick = { quickAdd = true }, contentDescription = stringResource(R.string.quick_add)) {
                         Icon(Icons.Filled.Add, contentDescription = null, modifier = Modifier.size(26.dp))
@@ -280,6 +301,7 @@ private fun QuickAddSheet(onDismiss: () -> Unit, onPick: (String) -> Unit) {
     GlassBottomSheet(onDismissRequest = onDismiss) {
         Column(Modifier.padding(horizontal = 20.dp).padding(bottom = 24.dp).navigationBarsPadding()) {
             Text(stringResource(R.string.quick_add), style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(bottom = 12.dp))
+            QuickOption(Icons.Filled.Bolt, colors.expense, R.string.quick_expense, R.string.quick_expense_hint) { onPick(Routes.TODAY) }
             QuickOption(Icons.Filled.ArrowUpward, colors.expense, R.string.add_expense, R.string.add_expense_hint) { onPick(Routes.entry("EXPENSE")) }
             QuickOption(Icons.Filled.ArrowDownward, colors.income, R.string.add_income, R.string.add_income_hint) { onPick(Routes.entry("INCOME")) }
             QuickOption(Icons.Filled.Handshake, MaterialTheme.colorScheme.primary, R.string.add_debt, R.string.add_debt_hint) { onPick(Routes.debtEdit()) }

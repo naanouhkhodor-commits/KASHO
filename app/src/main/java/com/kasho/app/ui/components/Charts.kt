@@ -43,8 +43,10 @@ data class BarPoint(val label: String, val income: Long, val expense: Long, val 
 @Composable
 fun IncomeExpenseBars(points: List<BarPoint>, modifier: Modifier = Modifier, chartHeight: Dp = 120.dp) {
     val max = (points.maxOfOrNull { maxOf(it.income, it.expense) } ?: 0L).coerceAtLeast(1L)
-    val anim = remember(points) { Animatable(0f) }
-    LaunchedEffect(points) { anim.animateTo(1f, tween(700)) }
+    // Grow-in is decorative: skipped in Smooth Experience and when animations are removed.
+    val grow = com.kasho.app.ui.motion.Motion.prefs.decorative
+    val anim = remember(points) { Animatable(if (grow) 0f else 1f) }
+    LaunchedEffect(points) { if (grow) anim.animateTo(1f, tween(700)) }
     val income = Kasho.colors.income
     val expense = Kasho.colors.expense
     Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.Bottom) {
@@ -95,8 +97,9 @@ data class Slice(val value: Long, val color: Color)
 @Composable
 fun DonutChart(slices: List<Slice>, modifier: Modifier = Modifier, size: Dp = 150.dp, thickness: Dp = 20.dp, center: @Composable () -> Unit = {}) {
     val total = slices.sumOf { it.value }.coerceAtLeast(1L)
-    val anim = remember(slices) { Animatable(0f) }
-    LaunchedEffect(slices) { anim.animateTo(1f, tween(800)) }
+    val grow = com.kasho.app.ui.motion.Motion.prefs.decorative
+    val anim = remember(slices) { Animatable(if (grow) 0f else 1f) }
+    LaunchedEffect(slices) { if (grow) anim.animateTo(1f, tween(800)) }
     val track = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.06f)
     Box(modifier.size(size), contentAlignment = Alignment.Center) {
         Canvas(Modifier.size(size)) {
