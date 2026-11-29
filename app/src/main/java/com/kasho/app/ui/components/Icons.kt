@@ -91,10 +91,11 @@ object KashoIcons {
 /** Rounded tinted tile with an icon, used for categories, wallets and record types. */
 @Composable
 fun IconTile(icon: ImageVector, tint: Color, modifier: Modifier = Modifier, size: Dp = 38.dp) {
-    val shape = RoundedCornerShape(size * 0.34f)
+    val scaled = size * com.kasho.app.ui.appearance.Tokens.ui.icon
+    val shape = RoundedCornerShape(scaled * 0.34f)
     Box(
         modifier
-            .size(size)
+            .size(scaled)
             .background(
                 androidx.compose.ui.graphics.Brush.linearGradient(listOf(tint.copy(alpha = 0.26f), tint.copy(alpha = 0.08f))),
                 shape,
@@ -106,6 +107,6 @@ fun IconTile(icon: ImageVector, tint: Color, modifier: Modifier = Modifier, size
             ),
         contentAlignment = Alignment.Center,
     ) {
-        Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(size * 0.5f))
+        Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(scaled * 0.5f))
     }
 }

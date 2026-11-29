@@ -32,6 +32,8 @@ data class AppSettings(
     val reduceEffects: Boolean = false,
     /** Blocks screenshots / screen recording and hides KASHO's content in Recent apps (FLAG_SECURE). */
     val screenPrivacy: Boolean = false,
+    /** Advanced appearance customisation (sizes, colours, themes). Display only. */
+    val appearance: com.kasho.app.ui.appearance.AppearanceConfig = com.kasho.app.ui.appearance.AppearanceConfig(),
     /** Optional second display currency (dual currency). Null = single currency. */
     val secondaryCurrency: CurrencyCode? = null,
     /** Decimal places used to DISPLAY secondary amounts; null = the currency's own precision. */
@@ -56,6 +58,7 @@ class SettingsRepository(private val context: Context) {
         val haptics = booleanPreferencesKey("haptics")
         val reduceEffects = booleanPreferencesKey("reduce_effects")
         val screenPrivacy = booleanPreferencesKey("screen_privacy")
+        val appearance = stringPreferencesKey("appearance_json")
         val secondary = stringPreferencesKey("secondary_currency")
         val secondaryDecimals = intPreferencesKey("secondary_decimals")
     }
@@ -74,6 +77,7 @@ class SettingsRepository(private val context: Context) {
             haptics = p[Keys.haptics] ?: true,
             reduceEffects = p[Keys.reduceEffects] ?: false,
             screenPrivacy = p[Keys.screenPrivacy] ?: false,
+            appearance = com.kasho.app.ui.appearance.AppearanceConfig.decode(p[Keys.appearance]),
             secondaryCurrency = CurrencyCode.fromCode(p[Keys.secondary]),
             secondaryDecimals = p[Keys.secondaryDecimals]?.takeIf { it in 0..3 },
         )
@@ -101,6 +105,9 @@ class SettingsRepository(private val context: Context) {
     }
     suspend fun setReduceEffects(v: Boolean) = context.dataStore.edit { it[Keys.reduceEffects] = v }
     suspend fun setScreenPrivacy(v: Boolean) = context.dataStore.edit { it[Keys.screenPrivacy] = v }
+    suspend fun setAppearance(v: com.kasho.app.ui.appearance.AppearanceConfig) = context.dataStore.edit {
+        it[Keys.appearance] = com.kasho.app.ui.appearance.AppearanceConfig.encode(v.sanitized())
+    }
     suspend fun setHaptics(v: Boolean) = context.dataStore.edit { it[Keys.haptics] = v }
     suspend fun setDefaultWallet(id: Long) = context.dataStore.edit { it[Keys.defaultWallet] = id }
     suspend fun resetAll() = context.dataStore.edit { it.clear() }

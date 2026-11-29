@@ -2,6 +2,7 @@
 
 package com.kasho.app.ui.screens.entry
 
+import androidx.compose.foundation.layout.heightIn
 import com.kasho.app.ui.glass.*
 
 import androidx.compose.foundation.layout.Arrangement
@@ -172,7 +173,7 @@ fun EntryEditorScreen(nav: NavHostController, typeArg: String, id: Long) {
             GlassButton(
                 onClick = { vm.save { cid -> Labels.categoryName(context, cid?.let { d.categoryById[it] }) } },
                 enabled = !form.saving,
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp).navigationBarsPadding().height(50.dp),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp).navigationBarsPadding().heightIn(min = 50.dp),
                 shape = RoundedCornerShape(18.dp),
             ) {
                 Text(stringResource(R.string.save), style = MaterialTheme.typography.titleMedium)

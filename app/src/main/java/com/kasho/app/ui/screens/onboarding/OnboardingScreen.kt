@@ -1,5 +1,6 @@
 package com.kasho.app.ui.screens.onboarding
 
+import androidx.compose.foundation.layout.heightIn
 import com.kasho.app.ui.glass.*
 
 import androidx.appcompat.app.AppCompatDelegate
@@ -84,7 +85,7 @@ fun OnboardingScreen(onDone: () -> Unit, onRestore: () -> Unit) {
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
                 if (s == 0) {
-                    Spacer(Modifier.height(48.dp))
+                    Spacer(Modifier.heightIn(min = 48.dp))
                     Image(painterResource(R.drawable.kasho_logo), contentDescription = null, modifier = Modifier.size(120.dp))
                     Text("KASHO", style = MaterialTheme.typography.displayMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
                     Text(stringResource(R.string.slogan), style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)
@@ -103,7 +104,7 @@ fun OnboardingScreen(onDone: () -> Unit, onRestore: () -> Unit) {
                     Spacer(Modifier.height(16.dp))
                     GlassButton(
                         onClick = { step = 1 },
-                        modifier = Modifier.fillMaxWidth().height(50.dp),
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 50.dp),
                         shape = RoundedCornerShape(18.dp),
                     ) { Text(stringResource(R.string.get_started), style = MaterialTheme.typography.titleMedium) }
                     GlassTextButton(onClick = onRestore) { Text(stringResource(R.string.restore_from_backup)) }
@@ -143,7 +144,7 @@ fun OnboardingScreen(onDone: () -> Unit, onRestore: () -> Unit) {
                     }
                     error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        GlassTextButton(onClick = { step = 0 }, modifier = Modifier.height(50.dp)) { Text(stringResource(R.string.back)) }
+                        GlassTextButton(onClick = { step = 0 }, modifier = Modifier.heightIn(min = 50.dp)) { Text(stringResource(R.string.back)) }
                         GlassButton(
                             onClick = {
                                 val minor = if (opening.isBlank()) 0L else Money.parse(opening, currency)
@@ -170,7 +171,7 @@ fun OnboardingScreen(onDone: () -> Unit, onRestore: () -> Unit) {
                                 }
                             },
                             enabled = !saving,
-                            modifier = Modifier.weight(1f).height(50.dp),
+                            modifier = Modifier.weight(1f).heightIn(min = 50.dp),
                             shape = RoundedCornerShape(18.dp),
                         ) { Text(stringResource(R.string.start), style = MaterialTheme.typography.titleMedium) }
                     }

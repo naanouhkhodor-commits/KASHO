@@ -1,5 +1,6 @@
 package com.kasho.app.ui.screens.today
 
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -175,7 +176,7 @@ fun TodayScreen(nav: NavHostController) {
                         GlassButton(
                             onClick = { vm.add { cid -> Labels.categoryName(context, cid?.let { d.categoryById[it] }) } },
                             enabled = !form.saving,
-                            modifier = Modifier.fillMaxWidth().height(50.dp).testTag("quick_add_button"),
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 50.dp).testTag("quick_add_button"),
                             shape = RoundedCornerShape(18.dp),
                         ) {
                             Text(stringResource(R.string.add_expense), style = MaterialTheme.typography.titleMedium)

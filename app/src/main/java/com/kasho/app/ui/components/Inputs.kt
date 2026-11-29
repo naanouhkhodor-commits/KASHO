@@ -2,6 +2,7 @@
 
 package com.kasho.app.ui.components
 
+import com.kasho.app.ui.appearance.Tokens
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -201,13 +202,14 @@ fun DateField(
     val context = LocalContext.current
     var open by remember { mutableStateOf(false) }
     FieldSurface(modifier = modifier, onClick = { open = true }) {
-        Icon(Icons.Filled.CalendarMonth, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+        Icon(Icons.Filled.CalendarMonth, contentDescription = null, tint = Tokens.section.dateIcon)
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Text(
                 date?.let { Labels.relativeDayShort(context, it) } ?: placeholder,
                 style = MaterialTheme.typography.bodyLarge,
+                color = Tokens.section.dateText,
             )
         }
         if (clearable && date != null) {

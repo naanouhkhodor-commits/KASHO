@@ -228,6 +228,7 @@ fun KashoNavHost(startOnboarding: Boolean, pendingDestination: String?, onDestin
                     glassComposable(Routes.BACKUP) { BackupScreen(nav) }
                     glassComposable(Routes.UPDATES) { UpdatesScreen(nav) }
                     glassComposable(Routes.ABOUT) { AboutScreen(nav) }
+                    glassComposable(Routes.APPEARANCE) { com.kasho.app.ui.appearance.AppearanceScreen(nav) }
                     glassComposable(Routes.PRIVACY) { com.kasho.app.ui.screens.settings.PrivacyPolicyScreen(nav) }
                 }
                 }

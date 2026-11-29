@@ -4,6 +4,16 @@ All notable changes to KASHO. The release workflow publishes the section that
 matches the tag (e.g. `## [1.0.0]`) as the GitHub Release notes, which the app
 shows in its update screen.
 
+## [1.9.0]
+- New: Settings › Customize appearance — full control over how KASHO looks, with a live preview. Nothing changes until you tap Apply; Cancel throws the changes away.
+- Text size: slider (85 %–135 %) plus Small / Medium / Large / Extra large. Applies to every text in the app; buttons grow with the text instead of cutting it.
+- Interface size: whole-interface size, cards, buttons and icons, and Compact / Comfortable / Spacious spacing.
+- Colors: primary, secondary, background, cards, buttons, borders, icons, text, titles, selection and glow — with a color picker (hue, saturation, brightness), HEX input and quick swatches. Colors are kept separately for light and dark mode.
+- Section colors: debts (total, remaining, names, cards), dates (text, calendar icon), products (names, prices), income and charts, expenses and charts, alerts, settings icons.
+- Ready-made themes: Burgundy, Gray Titanium, Midnight Black, Ocean Blue, Emerald, Purple Glass, Silver Titanium — and save your own themes by name.
+- Readability guard: colors that make text hard to read (below 4.5:1 contrast) can't be applied; "Fix automatically" adjusts them while keeping their hue.
+- Reset buttons for colors, text size, sizes, or everything. All choices are saved and kept after restarts and updates. Your financial data is not touched.
+
 ## [1.8.0]
 - Quick add (+) is simpler: quick expense, add expense and add income only. Debts and their payments stay in the Debts tab.
 - One wallet: KASHO is a spending manager, so the wallet pickers are gone and new records use your main wallet. Settings › Wallet edits its name and starting balance. Existing records and wallets are kept unchanged.

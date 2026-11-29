@@ -47,8 +47,8 @@ fun IncomeExpenseBars(points: List<BarPoint>, modifier: Modifier = Modifier, cha
     val grow = com.kasho.app.ui.motion.Motion.prefs.decorative
     val anim = remember(points) { Animatable(if (grow) 0f else 1f) }
     LaunchedEffect(points) { if (grow) anim.animateTo(1f, tween(700)) }
-    val income = Kasho.colors.income
-    val expense = Kasho.colors.expense
+    val income = com.kasho.app.ui.appearance.Tokens.section.chartIncome
+    val expense = com.kasho.app.ui.appearance.Tokens.section.chartExpense
     Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.Bottom) {
         points.forEach { p ->
             Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.weight(1f)) {

@@ -1,5 +1,6 @@
 package com.kasho.app.ui.glass
 
+import com.kasho.app.ui.appearance.Tokens
 import com.kasho.app.ui.motion.Motion
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Spring
@@ -93,9 +94,12 @@ fun GlassCard(
     padding: Dp = 15.dp,
     level: GlassLevel = GlassLevel.Surface,
     elevation: Dp = Glass.elevation.low,
+    /** Optional colour tint of the glass (e.g. the user's debt-card colour). */
+    tint: Color? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val s = shape ?: corner?.let { RoundedCornerShape(it) } ?: Glass.shapes.large
+    val ui = Tokens.ui
     val haptics = LocalHaptics.current
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
@@ -103,7 +107,7 @@ fun GlassCard(
     Column(
         modifier
             .then(if (onClick != null) Modifier.graphicsLayer { scaleX = scale; scaleY = scale } else Modifier)
-            .glassSurface(s, level, elevation, pressed = onClick != null && pressed)
+            .glassSurface(s, level, elevation, pressed = onClick != null && pressed, tint = tint)
             .then(
                 if (onClick != null) {
                     Modifier.clickable(interaction, indication = null) { haptics.tap(); onClick() }
@@ -111,7 +115,7 @@ fun GlassCard(
                     Modifier
                 },
             )
-            .padding(padding),
+            .padding(padding * ui.card * ui.spacing),
         content = content,
     )
 }
@@ -180,7 +184,7 @@ fun GlassButton(
     }
     Row(
         modifier
-            .heightIn(min = if (variant == GlassButtonVariant.Text) 40.dp else 46.dp)
+            .heightIn(min = (if (variant == GlassButtonVariant.Text) 40.dp else 46.dp) * Tokens.ui.button)
             .graphicsLayer { scaleX = scale; scaleY = scale }
             .alpha(if (enabled) 1f else 0.45f)
             .then(surface)
@@ -245,7 +249,7 @@ fun GlassIconButton(
     val scale = rememberPressScale(interaction, 0.92f)
     Box(
         modifier
-            .size(size)
+            .size(size * Tokens.ui.button)
             .graphicsLayer { scaleX = scale; scaleY = scale }
             .alpha(if (enabled) 1f else 0.4f)
             .glassSurface(CircleShape, level, 2.dp, pressed, tint = if (level == GlassLevel.Accent) null else tint)
@@ -255,7 +259,7 @@ fun GlassIconButton(
             },
         contentAlignment = Alignment.Center,
     ) {
-        CompositionLocalProvider(LocalContentColor provides (tint ?: MaterialTheme.colorScheme.onSurface)) { content() }
+        CompositionLocalProvider(LocalContentColor provides (tint ?: Tokens.section.icon)) { content() }
     }
 }
 
@@ -280,7 +284,7 @@ fun GlassChip(
     val textColor by animateColorAsState(if (selected) tint else MaterialTheme.colorScheme.onSurface, Motion.tween(180), label = "chip")
     Row(
         modifier
-            .heightIn(min = 36.dp)
+            .heightIn(min = 36.dp * Tokens.ui.button)
             .graphicsLayer { scaleX = scale; scaleY = scale }
             .glassSurface(
                 shape, GlassLevel.Surface, if (selected) 4.dp else 0.dp, pressed,

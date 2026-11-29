@@ -305,7 +305,7 @@ fun DebtEditorScreen(nav: NavHostController, id: Long, directionArg: String) {
                     vm.save()
                 },
                 enabled = !form.saving,
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp).navigationBarsPadding().height(50.dp).testTag("save_debt"),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp).navigationBarsPadding().heightIn(min = 50.dp).testTag("save_debt"),
                 shape = RoundedCornerShape(18.dp),
             ) { Text(stringResource(R.string.save_debt), style = MaterialTheme.typography.titleMedium) }
         }

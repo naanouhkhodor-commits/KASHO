@@ -1,5 +1,6 @@
 package com.kasho.app.ui.screens.debts
 
+import com.kasho.app.ui.appearance.Tokens
 import com.kasho.app.ui.glass.*
 import com.kasho.app.ui.components.KashoBackground
 
@@ -121,7 +122,7 @@ fun DebtsScreen(nav: NavHostController) {
                     )
                 }
                 item {
-                    GlassCard(Modifier.fillMaxWidth(), padding = 18.dp) {
+                    GlassCard(Modifier.fillMaxWidth(), padding = 18.dp, tint = Tokens.section.debtCardTint) {
                         Text(
                             stringResource(if (direction == DebtDirection.OWED_TO_ME) R.string.owed_to_me_explain else R.string.i_owe_explain),
                             style = MaterialTheme.typography.bodySmall,
@@ -239,12 +240,12 @@ fun DebtCard(debt: DebtEntity, d: FinanceData, now: Long, onClick: () -> Unit) {
     val summary = d.debtSummary(debt)
     val status = DebtMath.status(summary, debt.dueDate, now)
     val products = d.productsByDebt[debt.id].orEmpty()
-    GlassCard(Modifier.fillMaxWidth(), onClick = onClick, padding = 16.dp) {
+    GlassCard(Modifier.fillMaxWidth(), onClick = onClick, padding = 16.dp, tint = Tokens.section.debtCardTint) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             PersonAvatar(debt.personName, size = 42.dp, modifier = Modifier.sharedElement("debt-avatar-${debt.id}"))
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
-                Text(debt.personName, style = MaterialTheme.typography.titleMedium, maxLines = 1)
+                Text(debt.personName, style = MaterialTheme.typography.titleMedium, color = Tokens.section.debtTitle, maxLines = 1)
                 Text(
                     Labels.date(context, Dates.toLocalDate(debt.date)) +
                         if (products.isNotEmpty() && products.any { it.productName.isNotBlank() }) {

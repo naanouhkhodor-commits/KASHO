@@ -161,6 +161,48 @@ class AppScreenshotTest {
 
     @Test @Config(qualifiers = "ar-w400dp-h860dp-night-xhdpi") fun aboutArabicDark() { launch(arabic = true); aboutTour("ar_dark", "الإعدادات", "حول التطبيق", "سياسة الخصوصية") }
 
+    private fun appearanceTour(prefix: String, settings: String) {
+        compose.onNodeWithContentDescription(settings).performClick()
+        compose.onNodeWithTag("settings_appearance").performScrollTo().performClick()
+        compose.waitUntil(20_000) { compose.onAllNodesWithTag("live_preview").fetchSemanticsNodes().isNotEmpty() }
+        shot("${prefix}_a1_appearance")
+        compose.onNodeWithTag("appearance_list").performScrollToNode(androidx.compose.ui.test.hasTestTag("preset_ocean_blue"))
+        shot("${prefix}_a2_themes")
+        compose.onNodeWithTag("appearance_list").performScrollToNode(androidx.compose.ui.test.hasTestTag("color_primary"))
+        compose.onNodeWithTag("color_primary").performClick()
+        compose.onNodeWithTag("appearance_list").performScrollToNode(androidx.compose.ui.test.hasTestTag("hex_primary"))
+        shot("${prefix}_a3_color_picker")
+    }
+
+    @Test fun appearanceEnglishLight() { launch(); appearanceTour("en_light", "Settings") }
+
+    @Test @Config(qualifiers = "ar-w400dp-h860dp-night-xhdpi") fun appearanceArabicDark() { launch(arabic = true); appearanceTour("ar_dark", "الإعدادات") }
+
+    /** The whole app with a custom look: Ocean Blue, large text, compact spacing, custom debt colours. */
+    @Test @Config(qualifiers = "ar-w400dp-h860dp-night-xhdpi") fun customThemeEverywhere() {
+        val app = ApplicationProvider.getApplicationContext<KashoApp>()
+        UiFixtures.reset(app.container)
+        UiFixtures.seed(app.container, arabic = true)
+        kotlinx.coroutines.runBlocking {
+            app.container.settings.setAppearance(
+                com.kasho.app.ui.appearance.AppearanceConfig(
+                    presetId = "ocean_blue", fontScale = 1.15f, density = com.kasho.app.ui.appearance.UiDensity.COMPACT,
+                    dark = mapOf("debt_total" to "#79AEF5", "product_price" to "#F5D76E", "date_icon" to "#5ACB95"),
+                ),
+            )
+        }
+        compose.setContent {
+            val data by app.container.data.collectAsStateWithLifecycle()
+            KashoRoot(data, null) {}
+        }
+        compose.waitForIdle()
+        shot("custom_01_home")
+        tab("debts"); compose.onNodeWithText("أحمد").performClick()
+        compose.waitUntil(20_000) { compose.onAllNodesWithTag("record_payment").fetchSemanticsNodes().isNotEmpty() }
+        shot("custom_02_debt_detail")
+        kotlinx.coroutines.runBlocking { app.container.settings.setAppearance(com.kasho.app.ui.appearance.AppearanceConfig()) }
+    }
+
     @Test fun debtsEnglishLight() { launch(); debtTour("en_light", "Ahmad", "Karim") }
 
     @Test @Config(qualifiers = "ar-w400dp-h860dp-night-xhdpi") fun debtsArabicDark() { launch(arabic = true); debtTour("ar_dark", "أحمد", "كريم") }

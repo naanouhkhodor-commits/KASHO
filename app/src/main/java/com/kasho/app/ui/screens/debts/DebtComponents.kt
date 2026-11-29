@@ -1,5 +1,6 @@
 package com.kasho.app.ui.screens.debts
 
+import com.kasho.app.ui.appearance.Tokens
 import com.kasho.app.ui.components.GlassDatePickerDialog
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Close
@@ -89,7 +90,7 @@ private const val PDI = "⁩"
 @Composable
 fun SectionTitle(title: String, modifier: Modifier = Modifier, trailing: @Composable (() -> Unit)? = null) {
     Row(modifier.fillMaxWidth().padding(top = 6.dp, bottom = 2.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+        Text(title, style = MaterialTheme.typography.titleMedium, color = Tokens.section.heading, modifier = Modifier.weight(1f))
         trailing?.invoke()
     }
 }
@@ -126,11 +127,11 @@ fun DebtFigures(
 ) {
     val style = if (large) MaterialTheme.typography.titleLarge else MaterialTheme.typography.titleSmall
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Figure(Modifier.weight(1f), stringResource(R.string.debt_total), summary.total, currency, MaterialTheme.colorScheme.onSurface, style, hidden, dual, other)
+        Figure(Modifier.weight(1f), stringResource(R.string.debt_total), summary.total, currency, Tokens.section.debtTotal, style, hidden, dual, other)
         Figure(Modifier.weight(1f), stringResource(R.string.debt_paid), summary.paid, currency, Kasho.colors.income, style, hidden, dual, other)
         Figure(
             Modifier.weight(1f), stringResource(R.string.remaining), summary.remaining, currency,
-            if (summary.remaining == 0L) Kasho.colors.income else MaterialTheme.colorScheme.primary, style, hidden, dual, other,
+            if (summary.remaining == 0L) Kasho.colors.income else Tokens.section.debtAmount, style, hidden, dual, other,
         )
     }
 }
@@ -213,7 +214,7 @@ fun ProductRow(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
-            Text(productName(name), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(productName(name), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium, color = Tokens.section.productName, maxLines = 2, overflow = TextOverflow.Ellipsis)
             Text(
                 listOfNotNull(
                     date?.let { Labels.date(context, it) },
@@ -221,14 +222,14 @@ fun ProductRow(
                     quantityTimesPrice(quantityMilli, unitPriceMinor, currency).takeIf { quantityMilli != 1_000L },
                 ).joinToString("  ·  "),
                 style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = Tokens.section.dateText.copy(alpha = 0.8f),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.testTag("product_meta"),
             )
         }
         Column(Modifier.padding(horizontal = 6.dp), horizontalAlignment = Alignment.End) {
-            Text(MoneyFormatter.format(totalMinor, currency), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
+            Text(MoneyFormatter.format(totalMinor, currency), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold, color = Tokens.section.productPrice)
             if (other != null && dual != null) {
                 Text(dual.formatPlain(other.minor, other.currency), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
             }
@@ -375,8 +376,8 @@ fun CompactDateButton(date: LocalDate, onChange: (LocalDate) -> Unit, modifier: 
             .padding(horizontal = 8.dp, vertical = 6.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Icon(Icons.Filled.CalendarMonth, contentDescription = stringResource(R.string.product_date), tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(16.dp))
-        Text(label, style = MaterialTheme.typography.labelSmall, maxLines = 1)
+        Icon(Icons.Filled.CalendarMonth, contentDescription = stringResource(R.string.product_date), tint = Tokens.section.dateIcon, modifier = Modifier.size(16.dp))
+        Text(label, style = MaterialTheme.typography.labelSmall, color = Tokens.section.dateText, maxLines = 1)
     }
     if (open) {
         GlassDatePickerDialog(date, onPick = { onChange(it); open = false }, onDismiss = { open = false })

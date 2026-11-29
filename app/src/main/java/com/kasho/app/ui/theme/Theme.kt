@@ -14,6 +14,17 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.kasho.app.data.settings.ThemeMode
+import com.kasho.app.ui.appearance.AppearanceConfig
+import com.kasho.app.ui.appearance.ColorMath
+import com.kasho.app.ui.appearance.ColorToken
+import com.kasho.app.ui.appearance.LocalAppearance
+import com.kasho.app.ui.appearance.LocalSectionColors
+import com.kasho.app.ui.appearance.SectionColors
+import com.kasho.app.ui.appearance.SectionToken
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 
 object Palette {
     // Black titanium
@@ -166,18 +177,87 @@ private val KashoShapes = Shapes(
 )
 
 @Composable
-fun KashoTheme(mode: ThemeMode = ThemeMode.SYSTEM, content: @Composable () -> Unit) {
+fun KashoTheme(
+    mode: ThemeMode = ThemeMode.SYSTEM,
+    appearance: AppearanceConfig = AppearanceConfig(),
+    content: @Composable () -> Unit,
+) {
     val dark = when (mode) {
         ThemeMode.SYSTEM -> isSystemInDarkTheme()
         ThemeMode.LIGHT -> false
         ThemeMode.DARK -> true
     }
-    CompositionLocalProvider(LocalKashoColors provides if (dark) DarkExtra else LightExtra) {
+    val resolved = remember(dark, appearance) { resolveAppearance(dark, appearance) }
+    // Smooth colour changes when the user switches theme or edits a colour.
+    val spec = tween<Color>(350)
+    val primary by animateColorAsState(resolved.scheme.primary, spec, label = "primary")
+    val background by animateColorAsState(resolved.scheme.background, spec, label = "bg")
+    val onSurface by animateColorAsState(resolved.scheme.onSurface, spec, label = "text")
+    val scheme = resolved.scheme.copy(primary = primary, background = background, onSurface = onSurface, onBackground = onSurface)
+    CompositionLocalProvider(
+        LocalKashoColors provides resolved.extra,
+        LocalSectionColors provides resolved.sections,
+        LocalAppearance provides appearance,
+    ) {
         MaterialTheme(
-            colorScheme = if (dark) DarkScheme else LightScheme,
+            colorScheme = scheme,
             typography = KashoTypography,
             shapes = KashoShapes,
             content = content,
         )
     }
+}
+
+/** The full colour set for one light / dark mode after applying the preset and the user's colours. */
+@Immutable
+data class ResolvedAppearance(val scheme: ColorScheme, val extra: KashoExtraColors, val sections: SectionColors)
+
+fun resolveAppearance(dark: Boolean, cfg: AppearanceConfig): ResolvedAppearance {
+    val base = if (dark) DarkScheme else LightScheme
+    val baseExtra = if (dark) DarkExtra else LightExtra
+    val preset = cfg.preset
+    fun c(t: ColorToken) = cfg.color(t.key, dark)
+    fun s(t: SectionToken) = cfg.color(t.key, dark)
+    val primary = c(ColorToken.PRIMARY) ?: if (dark) preset.primaryDark else preset.primaryLight
+    val background = c(ColorToken.BACKGROUND) ?: (if (dark) preset.backgroundDark else preset.backgroundLight) ?: base.background
+    val text = c(ColorToken.TEXT)
+    val onSurface = text ?: base.onSurface
+    val scheme = base.copy(
+        primary = primary,
+        secondary = c(ColorToken.SECONDARY) ?: base.secondary,
+        background = background,
+        onBackground = onSurface,
+        onSurface = onSurface,
+        onSurfaceVariant = text?.let { ColorMath.mix(it, background, 0.28f) } ?: base.onSurfaceVariant,
+        outline = c(ColorToken.BORDER) ?: base.outline,
+    )
+    // The balance card and avatars follow the theme's button colour (kept dark enough for white text).
+    val button = c(ColorToken.BUTTON)
+    val heroEnd = when {
+        button != null -> ColorMath.darken(button, 0.45f)
+        preset.id != com.kasho.app.ui.appearance.ThemePreset.DEFAULT_ID -> preset.accentBottom
+        else -> baseExtra.heroEnd
+    }.let { h -> var x = h; var i = 0; while (ColorMath.contrast(Color.White, x) < 4.5 && i < 20) { x = ColorMath.darken(x, 0.1f); i++ }; x }
+    val extra = baseExtra.copy(
+        heroEnd = heroEnd,
+        income = s(SectionToken.INCOME) ?: baseExtra.income,
+        expense = s(SectionToken.EXPENSE) ?: baseExtra.expense,
+        warning = s(SectionToken.ALERT) ?: baseExtra.warning,
+    )
+    val sections = SectionColors(
+        debtTotal = s(SectionToken.DEBT_TOTAL) ?: onSurface,
+        debtAmount = s(SectionToken.DEBT_AMOUNT) ?: primary,
+        debtTitle = s(SectionToken.DEBT_TITLE) ?: onSurface,
+        debtCardTint = s(SectionToken.DEBT_CARD),
+        dateText = s(SectionToken.DATE_TEXT) ?: onSurface,
+        dateIcon = s(SectionToken.DATE_ICON) ?: primary,
+        productName = s(SectionToken.PRODUCT_NAME) ?: onSurface,
+        productPrice = s(SectionToken.PRODUCT_PRICE) ?: onSurface,
+        chartIncome = s(SectionToken.CHART_INCOME) ?: extra.income,
+        chartExpense = s(SectionToken.CHART_EXPENSE) ?: extra.expense,
+        settingsIcon = s(SectionToken.SETTINGS_ICON) ?: primary,
+        heading = c(ColorToken.HEADING) ?: onSurface,
+        icon = c(ColorToken.ICON) ?: onSurface,
+    )
+    return ResolvedAppearance(scheme, extra, sections)
 }

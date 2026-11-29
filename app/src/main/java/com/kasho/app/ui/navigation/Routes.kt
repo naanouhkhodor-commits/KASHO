@@ -41,6 +41,7 @@ object Routes {
     const val UPDATES = "settings/updates"
     const val ABOUT = "settings/about"
     const val PRIVACY = "settings/privacy"
+    const val APPEARANCE = "settings/appearance"
 
     val tabs = listOf(HOME, ACTIVITY, DEBTS, PLAN, REPORTS)
 }

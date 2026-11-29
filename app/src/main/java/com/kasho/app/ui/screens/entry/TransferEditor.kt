@@ -1,5 +1,6 @@
 package com.kasho.app.ui.screens.entry
 
+import androidx.compose.foundation.layout.heightIn
 import com.kasho.app.ui.glass.*
 
 import androidx.compose.foundation.layout.Arrangement
@@ -217,7 +218,7 @@ fun TransferEditorScreen(nav: NavHostController, id: Long) {
             GlassButton(
                 onClick = { vm.save(title) },
                 enabled = !form.saving,
-                modifier = Modifier.fillMaxWidth().padding(16.dp).navigationBarsPadding().height(50.dp),
+                modifier = Modifier.fillMaxWidth().padding(16.dp).navigationBarsPadding().heightIn(min = 50.dp),
                 shape = RoundedCornerShape(18.dp),
             ) { Text(stringResource(R.string.save), style = MaterialTheme.typography.titleMedium) }
         }
