@@ -575,7 +575,18 @@ private fun PaymentForm(
             GlassSecondaryButton(
                 onClick = {
                     haptics.tap()
-                    if (!ExternalApps.openPaymentApp(context, selected)) info = context.getString(R.string.app_not_installed, name)
+                    // Whish / OMT don't offer a link that opens their transfer screen with a number filled in,
+                    // so the person's number is copied first: paste it in the transfer screen.
+                    val number = debt.phone?.trim()?.takeIf { it.isNotEmpty() }
+                    if (number != null) {
+                        val cm = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+                        cm.setPrimaryClip(android.content.ClipData.newPlainText(debt.personName, number))
+                    }
+                    info = if (ExternalApps.openPaymentApp(context, selected)) {
+                        number?.let { context.getString(R.string.number_copied, it) }
+                    } else {
+                        context.getString(R.string.app_not_installed, name)
+                    }
                 },
                 modifier = Modifier.fillMaxWidth().heightIn(min = 40.dp).testTag("open_payment_app"),
                 shape = RoundedCornerShape(14.dp),
@@ -597,9 +608,6 @@ private fun PaymentForm(
                     modifier = Modifier.weight(1f),
                 )
                 GlassSwitch(affectsWallet, { haptics.tap(); affectsWallet = it })
-            }
-            if (affectsWallet && d.activeWallets.size > 1) {
-                WalletPicker(d.activeWallets, walletId, { haptics.tap(); walletId = it })
             }
         }
         Spacer(Modifier.height(8.dp))

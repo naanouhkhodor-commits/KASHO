@@ -304,9 +304,6 @@ private fun QuickAddSheet(onDismiss: () -> Unit, onPick: (String) -> Unit) {
             QuickOption(Icons.Filled.Bolt, colors.expense, R.string.quick_expense, R.string.quick_expense_hint) { onPick(Routes.TODAY) }
             QuickOption(Icons.Filled.ArrowUpward, colors.expense, R.string.add_expense, R.string.add_expense_hint) { onPick(Routes.entry("EXPENSE")) }
             QuickOption(Icons.Filled.ArrowDownward, colors.income, R.string.add_income, R.string.add_income_hint) { onPick(Routes.entry("INCOME")) }
-            QuickOption(Icons.Filled.Handshake, MaterialTheme.colorScheme.primary, R.string.add_debt, R.string.add_debt_hint) { onPick(Routes.debtEdit()) }
-            QuickOption(Icons.Filled.PriceCheck, MaterialTheme.colorScheme.primary, R.string.record_payment, R.string.record_payment_hint) { onPick(Routes.PAY_PICKER) }
-            QuickOption(Icons.Filled.SwapHoriz, colors.neutral, R.string.add_transfer, R.string.add_transfer_hint) { onPick(Routes.transfer()) }
         }
     }
 }

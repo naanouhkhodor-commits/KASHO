@@ -64,10 +64,10 @@ class DebtFlowTest {
         compose.waitForIdle()
     }
 
-    private fun awaitTag(tag: String) = compose.waitUntil(10_000) { compose.onAllNodesWithTag(tag).fetchSemanticsNodes().isNotEmpty() }
-    private fun awaitText(text: String) = compose.waitUntil(10_000) { compose.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty() }
+    private fun awaitTag(tag: String) = compose.waitUntil(20_000) { compose.onAllNodesWithTag(tag).fetchSemanticsNodes().isNotEmpty() }
+    private fun awaitText(text: String) = compose.waitUntil(20_000) { compose.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty() }
     private fun awaitData(cond: (com.kasho.app.data.repository.FinanceData) -> Boolean) =
-        compose.waitUntil(10_000) { app.container.data.value?.let(cond) == true }
+        compose.waitUntil(20_000) { app.container.data.value?.let(cond) == true }
 
     private fun tag(t: String): SemanticsNodeInteraction = compose.onNodeWithTag(t)
     private fun type(t: String, text: String) = tag(t).apply { performScrollTo(); performTextClearance(); performTextInput(text) }

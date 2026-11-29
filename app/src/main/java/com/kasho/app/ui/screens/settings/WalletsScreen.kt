@@ -73,7 +73,10 @@ fun WalletsScreen(nav: NavHostController) {
     KashoBackground {
         Column(Modifier.fillMaxSize().statusBarsPadding()) {
             KashoTopBar(stringResource(R.string.wallets), onBack = { nav.popBackStack() }, actions = {
-                GlassIconButton(onClick = { create = true }) { Icon(Icons.Filled.Add, stringResource(R.string.add_wallet)) }
+                // KASHO manages daily spending with ONE wallet: adding is only offered when none exists.
+                if (d.wallets.none { !it.archived }) {
+                    GlassIconButton(onClick = { create = true }) { Icon(Icons.Filled.Add, stringResource(R.string.add_wallet)) }
+                }
             })
             LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 item {
