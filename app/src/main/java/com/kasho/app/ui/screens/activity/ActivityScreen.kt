@@ -175,7 +175,7 @@ fun ActivityScreen(nav: NavHostController) {
                                         when (item.kind) {
                                             ActivityKind.EXPENSE -> nav.navigate(Routes.entry("EXPENSE", item.recordId))
                                             ActivityKind.INCOME -> nav.navigate(Routes.entry("INCOME", item.recordId))
-                                            ActivityKind.TRANSFER -> nav.navigate(Routes.transfer(item.recordId))
+                                            ActivityKind.TRANSFER -> Unit // transfers are not listed
                                             ActivityKind.DEBT, ActivityKind.PAYMENT -> nav.navigate(Routes.debtDetail(item.debtId ?: 0))
                                         }
                                     }

@@ -4,6 +4,13 @@ All notable changes to KASHO. The release workflow publishes the section that
 matches the tag (e.g. `## [1.0.0]`) as the GitHub Release notes, which the app
 shows in its update screen.
 
+## [1.12.0]
+- Simpler and more focused on spending:
+  - The "Plan" tab is now "Budget": monthly budget and category limits only (savings goals removed from the app; their stored data is kept).
+  - Home without repetition: Spent this month (with budget left), Spent today, one 6-month chart with the top category and daily average, debts summary and recent activity.
+  - The + button opens the quick expense directly. "More details" opens the full form (note, other currency) and "Add income" is right next to it. The Spent today card opens the same screen.
+  - Removed hidden leftovers (wallet, transfer and payment-picker screens) to make the app lighter. Old records are kept.
+
 ## [1.11.0]
 - Backups to Google Drive and more: "Save to…" opens Android's file picker, where Google Drive, OneDrive, Dropbox, your phone or SD card appear (when their app is installed). "Share…" sends the backup file to any app — Drive, WhatsApp, e-mail. Restore reads a backup from the same places.
 - The backup screen shows when you made your last backup.

@@ -83,16 +83,12 @@ fun PlanScreen(nav: NavHostController) {
     val container = appContainer()
     val data by container.data.collectAsStateWithLifecycle()
     val d = data ?: return
-    var tab by rememberSaveable { mutableIntStateOf(0) }
+    // KASHO manages spending: this tab is the monthly budget (savings goals were removed from the UI;
+    // their stored data is kept untouched).
     KashoBackground {
         Column(Modifier.fillMaxSize().statusBarsPadding()) {
-            KashoTopBar(stringResource(R.string.tab_plan))
-            PillTabs(
-                listOf(stringResource(R.string.budget), stringResource(R.string.savings)), tab, { tab = it },
-                Modifier.padding(horizontal = 16.dp),
-            )
-            Spacer(Modifier.height(12.dp))
-            if (tab == 0) BudgetTab(d, container) else SavingsTab(d, container)
+            KashoTopBar(stringResource(R.string.budget))
+            BudgetTab(d, container)
         }
     }
 }
@@ -297,167 +293,6 @@ private fun BudgetDialog(
                     error = true
                 } else {
                     onSave(categoryId, minor, currency); onDismiss()
-                }
-            }) { Text(stringResource(R.string.save)) }
-        },
-        dismissButton = { GlassTextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
-    )
-    if (pickCurrency) CurrencyPickerDialog(currency, { currency = it }) { pickCurrency = false }
-}
-
-@Composable
-private fun SavingsTab(d: FinanceData, container: AppContainer) {
-    val context = LocalContext.current
-    val scope = rememberCoroutineScope()
-    var editGoal by remember { mutableStateOf<SavingsGoalEntity?>(null) }
-    var newGoal by remember { mutableStateOf(false) }
-    var contribute by remember { mutableStateOf<Pair<SavingsGoalEntity, Boolean>?>(null) }
-    var deleteGoal by remember { mutableStateOf<SavingsGoalEntity?>(null) }
-    var error by remember { mutableStateOf<String?>(null) }
-
-    LazyColumn(
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = glassBarSpace()),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        if (d.goals.isEmpty()) {
-            item {
-                GlassCard(Modifier.fillMaxWidth()) {
-                    EmptyState(
-                        icon = Icons.Filled.Savings,
-                        title = stringResource(R.string.no_goals_title),
-                        message = stringResource(R.string.no_goals_message),
-                        action = stringResource(R.string.new_goal),
-                        onAction = { newGoal = true },
-                    )
-                }
-            }
-        } else {
-            item {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(stringResource(R.string.savings_goals), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
-                    GlassTextButton(onClick = { newGoal = true }) {
-                        Icon(Icons.Filled.Add, null); Spacer(Modifier.width(4.dp)); Text(stringResource(R.string.new_goal))
-                    }
-                }
-            }
-            error?.let { e -> item { Text(e, color = MaterialTheme.colorScheme.error) } }
-            items(d.goals, key = { it.id }) { g ->
-                val pct = FinanceCalculator.goalPercent(g.savedMinor, g.targetMinor)
-                val done = g.savedMinor >= g.targetMinor
-                GlassCard(Modifier.fillMaxWidth(), onClick = { editGoal = g }) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        IconTile(Icons.Filled.Savings, if (done) Kasho.colors.income else MaterialTheme.colorScheme.primary, size = 40.dp)
-                        Spacer(Modifier.width(12.dp))
-                        Column(Modifier.weight(1f)) {
-                            Text(g.name, style = MaterialTheme.typography.titleMedium)
-                            g.targetDate?.let {
-                                Text(
-                                    stringResource(R.string.target_by, Labels.date(context, Dates.toLocalDate(it))),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                            }
-                        }
-                        Text("$pct%", style = MaterialTheme.typography.titleMedium, color = if (done) Kasho.colors.income else MaterialTheme.colorScheme.primary)
-                    }
-                    Spacer(Modifier.height(10.dp))
-                    KashoProgress(if (g.targetMinor > 0) g.savedMinor.toFloat() / g.targetMinor else 0f, color = if (done) Kasho.colors.income else MaterialTheme.colorScheme.primary)
-                    Spacer(Modifier.height(8.dp))
-                    Text(
-                        stringResource(R.string.saved_of, MoneyFormatter.format(g.savedMinor, g.currency), MoneyFormatter.format(g.targetMinor, g.currency)),
-                        style = MaterialTheme.typography.bodyMedium,
-                    )
-                    Spacer(Modifier.height(10.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        GlassButton(onClick = { contribute = g to true }, modifier = Modifier.weight(1f), shape = RoundedCornerShape(14.dp)) { Text(stringResource(R.string.add_money)) }
-                        GlassSecondaryButton(onClick = { contribute = g to false }, enabled = g.savedMinor > 0, modifier = Modifier.weight(1f), shape = RoundedCornerShape(14.dp)) {
-                            Text(stringResource(R.string.withdraw))
-                        }
-                    }
-                }
-            }
-            item {
-                Text(stringResource(R.string.goals_note), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-        }
-    }
-
-    if (newGoal || editGoal != null) {
-        GoalDialog(
-            existing = editGoal,
-            base = d.base,
-            onDelete = editGoal?.let { g -> { deleteGoal = g } },
-            onDismiss = { newGoal = false; editGoal = null },
-        ) { goal -> scope.launch { runCatching { container.goals.save(goal) }.onFailure { error = Labels.error(context, it) } } }
-    }
-    contribute?.let { (g, add) ->
-        AmountDialog(
-            title = stringResource(if (add) R.string.add_money else R.string.withdraw),
-            currency = g.currency,
-            message = g.name,
-            validate = { m -> if (!add && m > g.savedMinor) context.getString(R.string.err_withdraw_exceeds) else null },
-            onConfirm = { m ->
-                scope.launch {
-                    runCatching { container.goals.contribute(g.id, if (add) m else -m) }.onFailure { error = Labels.error(context, it) }
-                }
-            },
-            onDismiss = { contribute = null },
-        )
-    }
-    deleteGoal?.let { g ->
-        ConfirmDialog(
-            stringResource(R.string.delete_goal_title), stringResource(R.string.delete_goal_text, g.name), stringResource(R.string.delete),
-            onConfirm = { scope.launch { container.goals.delete(g.id) } },
-            onDismiss = { deleteGoal = null },
-        )
-    }
-}
-
-@Composable
-private fun GoalDialog(
-    existing: SavingsGoalEntity?,
-    base: CurrencyCode,
-    onDelete: (() -> Unit)?,
-    onDismiss: () -> Unit,
-    onSave: (SavingsGoalEntity) -> Unit,
-) {
-    var name by rememberSaveable { mutableStateOf(existing?.name ?: "") }
-    var currency by rememberSaveable { mutableStateOf(existing?.currency ?: base) }
-    var target by rememberSaveable { mutableStateOf(existing?.let { Money.toPlainInput(it.targetMinor, it.currency) } ?: "") }
-    var date by remember { mutableStateOf<LocalDate?>(existing?.targetDate?.let { Dates.toLocalDate(it) }) }
-    var pickCurrency by remember { mutableStateOf(false) }
-    var error by remember { mutableStateOf(false) }
-    GlassDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(if (existing == null) R.string.new_goal else R.string.edit_goal)) },
-        text = {
-            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                KashoTextField(name, { name = it; error = false }, stringResource(R.string.goal_name), isError = error && name.isBlank())
-                AmountInput(
-                    target, { target = it; error = false }, currency,
-                    onCurrencyClick = if (existing == null || existing.savedMinor == 0L) ({ pickCurrency = true }) else null,
-                    label = stringResource(R.string.target_amount),
-                    isError = error,
-                )
-                DateField(stringResource(R.string.target_date_optional), date, { date = it }, clearable = true)
-                if (onDelete != null) {
-                    GlassTextButton(onClick = { onDelete(); onDismiss() }) { Text(stringResource(R.string.delete_goal_title), color = Kasho.colors.expense) }
-                }
-            }
-        },
-        confirmButton = {
-            GlassTextButton(onClick = {
-                val minor = Money.parse(target, currency)
-                if (name.isBlank() || minor == null || minor <= 0) {
-                    error = true
-                } else {
-                    onSave(
-                        (existing ?: SavingsGoalEntity(name = "", targetMinor = 0, currency = currency, createdAt = 0)).copy(
-                            name = name, targetMinor = minor, currency = currency,
-                            targetDate = date?.let { Dates.toEpochMillis(it) },
-                        ),
-                    )
-                    onDismiss()
                 }
             }) { Text(stringResource(R.string.save)) }
         },

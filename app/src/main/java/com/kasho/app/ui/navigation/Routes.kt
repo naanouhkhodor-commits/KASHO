@@ -20,20 +20,15 @@ object Routes {
     const val ENTRY = "entry?type={type}&id={id}"
     fun entry(type: String, id: Long = 0) = "entry?type=$type&id=$id"
 
-    const val TRANSFER = "transfer?id={id}"
-    fun transfer(id: Long = 0) = "transfer?id=$id"
-
     const val DEBT_EDIT = "debtEdit?id={id}&direction={direction}"
     fun debtEdit(id: Long = 0, direction: String = "OWED_TO_ME") = "debtEdit?id=$id&direction=$direction"
 
     const val DEBT_DETAIL = "debt/{id}?pay={pay}"
     fun debtDetail(id: Long, pay: Boolean = false) = "debt/$id?pay=$pay"
 
-    const val PAY_PICKER = "payPicker"
     const val TODAY = "today"
 
     const val SETTINGS = "settings"
-    const val WALLETS = "settings/wallets"
     const val CATEGORIES = "settings/categories"
     const val RATES = "settings/rates"
     const val CURRENCIES = "settings/currencies"

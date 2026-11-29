@@ -3,6 +3,7 @@ package com.kasho.app.ui
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
@@ -69,7 +70,8 @@ class UiFlowTest {
         val cashBefore = before.balances[cashId]!!
 
         compose.onNodeWithContentDescription("Quick add").performClick()
-        compose.onAllNodesWithText("Add expense").onLast().performClick()
+        compose.waitUntil(20_000) { compose.onAllNodesWithTag("more_details").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithTag("more_details").performScrollTo().performClick()
         settle(); awaitTag("amount_input")
         compose.onNodeWithTag("amount_input").performTextInput("12.75")
         compose.onNodeWithText("What was it for?").performTextInput("Pharmacy")
@@ -79,6 +81,8 @@ class UiFlowTest {
         compose.waitUntil(20_000) { app.container.data.value!!.transactions.any { it.title == "Pharmacy" } }
 
         // The new record is listed first in Activity, and every number updated consistently.
+        // Saving returns to the quick-expense screen; go back home to reach the tabs.
+        compose.onAllNodes(androidx.compose.ui.test.hasContentDescription("Back"))[0].performClick(); compose.mainClock.advanceTimeBy(800); compose.waitForIdle()
         compose.onNodeWithTag("tab_activity").performClick(); settle(); awaitText("Pharmacy")
         // During the tab cross-fade both screens can briefly hold the record: check the visible one.
         compose.waitUntil(20_000) { compose.onAllNodesWithTag("tab_activity").fetchSemanticsNodes().isNotEmpty() && compose.onAllNodesWithText("Pharmacy").fetchSemanticsNodes().size == 1 }
@@ -119,7 +123,8 @@ class UiFlowTest {
     @Test fun invalidAmountShowsClearError() {
         launch()
         compose.onNodeWithContentDescription("Quick add").performClick()
-        compose.onNodeWithText("Add income").performClick(); settle(); awaitTag("amount_input")
+        compose.waitUntil(20_000) { compose.onAllNodesWithTag("more_details").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithTag("add_income_link").performScrollTo().performClick(); settle(); awaitTag("amount_input")
         compose.onNodeWithText("Save").performClick(); settle()
         compose.onNodeWithText("Enter a valid amount.").assertIsDisplayed()
     }

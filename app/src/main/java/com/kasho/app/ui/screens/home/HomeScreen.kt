@@ -1,5 +1,6 @@
 package com.kasho.app.ui.screens.home
 
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.ShoppingCart
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.ui.draw.clip
@@ -123,7 +124,6 @@ fun HomeScreen(nav: NavHostController) {
             }
 
             item { MonthCard(s) { nav.navigateTab(Routes.REPORTS) } }
-            item { MonthSummaryCard(s, onBudget = { nav.navigateTab(Routes.PLAN) }) }
             item { DebtsCard(s) { nav.navigateTab(Routes.DEBTS) } }
 
             item {
@@ -153,7 +153,7 @@ fun HomeScreen(nav: NavHostController) {
                                 when (item.kind) {
                                     ActivityKind.EXPENSE -> nav.navigate(Routes.entry("EXPENSE", item.recordId))
                                     ActivityKind.INCOME -> nav.navigate(Routes.entry("INCOME", item.recordId))
-                                    ActivityKind.TRANSFER -> nav.navigate(Routes.transfer(item.recordId))
+                                    ActivityKind.TRANSFER -> Unit // transfers are not listed
                                     ActivityKind.DEBT, ActivityKind.PAYMENT -> nav.navigate(Routes.debtDetail(item.debtId ?: 0))
                                 }
                             }
@@ -213,7 +213,7 @@ private fun SpendingHero(s: DashboardState, onClick: () -> Unit) {
 /** Today's spending at a glance, with a one-tap way to add an expense. */
 @Composable
 private fun TodayCard(s: DashboardState, onOpen: () -> Unit) {
-    GlassCard(Modifier.fillMaxWidth().testTag("home_today"), onClick = onOpen) {
+    GlassCard(Modifier.fillMaxWidth().testTag("home_add_expense"), onClick = onOpen) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text(stringResource(R.string.spent_today), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -225,11 +225,8 @@ private fun TodayCard(s: DashboardState, onOpen: () -> Unit) {
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            GlassButton(onClick = onOpen, modifier = Modifier.heightIn(min = 48.dp).testTag("home_add_expense")) {
-                Icon(Icons.Filled.Add, contentDescription = null, modifier = Modifier.size(20.dp))
-                Spacer(Modifier.width(6.dp))
-                Text(stringResource(R.string.add_expense))
-            }
+            // The whole card opens the quick expense screen (same as the + button).
+            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }
@@ -241,14 +238,6 @@ private fun MonthCard(s: DashboardState, onClick: () -> Unit) {
     GlassCard(Modifier.fillMaxWidth(), onClick = onClick) {
         Text(Labels.month(context, s.month), style = MaterialTheme.typography.titleMedium)
         Spacer(Modifier.height(14.dp))
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            val dual = DualDisplay.from(s.data)
-            val inc2 = s.monthSummary2?.let { s.secondary?.let { c -> OtherAmount(it.income, c) } }
-            val exp2 = s.monthSummary2?.let { s.secondary?.let { c -> OtherAmount(it.expense, c) } }
-            Stat(Modifier.weight(1f), stringResource(R.string.income), s.monthSummary.income, s.base, colors.income, Icons.Filled.ArrowDownward, s.hidden, inc2, dual)
-            Stat(Modifier.weight(1f), stringResource(R.string.expenses), s.monthSummary.expense, s.base, colors.expense, Icons.Filled.ArrowUpward, s.hidden, exp2, dual)
-        }
-        Spacer(Modifier.height(12.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(stringResource(R.string.net_flow), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
             val net = s.monthSummary.net
@@ -284,6 +273,21 @@ private fun MonthCard(s: DashboardState, onClick: () -> Unit) {
                 Text(stringResource(R.string.expenses), style = MaterialTheme.typography.labelSmall)
             }
         }
+        // The month in two small facts (budget left is on the hero card above).
+        Spacer(Modifier.height(12.dp))
+        Row(Modifier.fillMaxWidth()) {
+            Column(Modifier.weight(1f)) {
+                Text(stringResource(R.string.top_category), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(
+                    if (s.topCategoryAmount > 0) Labels.categoryName(context, s.topCategoryId?.let { s.data.categoryById[it] }) else "—",
+                    style = MaterialTheme.typography.titleSmall,
+                )
+            }
+            Column(Modifier.weight(1f)) {
+                Text(stringResource(R.string.daily_average), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                AmountText(s.dailyAverage, s.base, style = MaterialTheme.typography.titleSmall, hidden = s.hidden)
+            }
+        }
     }
 }
 
@@ -314,49 +318,6 @@ private fun Stat(
         AmountText(amount, currency, style = MaterialTheme.typography.titleMedium, hidden = hidden)
         if (other != null && dual != null && !hidden) {
             Text(dual.format(other), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
-        }
-    }
-}
-
-@Composable
-private fun MonthSummaryCard(s: DashboardState, onBudget: () -> Unit) {
-    val context = LocalContext.current
-    GlassCard(Modifier.fillMaxWidth(), onClick = onBudget) {
-        Text(stringResource(R.string.month_summary), style = MaterialTheme.typography.titleMedium)
-        Spacer(Modifier.height(12.dp))
-        val b = s.budget
-        if (b != null) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(stringResource(R.string.budget_used), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
-                Text("${b.percent}%", style = MaterialTheme.typography.titleSmall, color = if (b.isOver) Kasho.colors.expense else MaterialTheme.colorScheme.onSurface)
-            }
-            Spacer(Modifier.height(8.dp))
-            KashoProgress(b.fraction)
-            Spacer(Modifier.height(6.dp))
-            Text(
-                if (s.hidden) "••••" else stringResource(
-                    if (b.isOver) R.string.budget_over_by else R.string.budget_left,
-                    com.kasho.app.core.money.MoneyFormatter.format(kotlin.math.abs(b.remaining), b.budget.currency),
-                ),
-                style = MaterialTheme.typography.bodySmall,
-                color = if (b.isOver) Kasho.colors.expense else MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        } else {
-            Text(stringResource(R.string.no_budget_hint), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-        Spacer(Modifier.height(12.dp))
-        Row(Modifier.fillMaxWidth()) {
-            Column(Modifier.weight(1f)) {
-                Text(stringResource(R.string.top_category), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Text(
-                    if (s.topCategoryAmount > 0) Labels.categoryName(context, s.topCategoryId?.let { s.data.categoryById[it] }) else "—",
-                    style = MaterialTheme.typography.titleSmall,
-                )
-            }
-            Column(Modifier.weight(1f)) {
-                Text(stringResource(R.string.daily_average), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                AmountText(s.dailyAverage, s.base, style = MaterialTheme.typography.titleSmall, hidden = s.hidden)
-            }
         }
     }
 }
