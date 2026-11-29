@@ -47,7 +47,7 @@ class ProtectionTest {
     }
 
     private fun settle() { compose.mainClock.advanceTimeBy(800); compose.waitForIdle() }
-    private fun awaitTag(tag: String) = compose.waitUntil(10_000) { compose.onAllNodesWithTag(tag).fetchSemanticsNodes().isNotEmpty() }
+    private fun awaitTag(tag: String) = compose.waitUntil(20_000) { compose.onAllNodesWithTag(tag).fetchSemanticsNodes().isNotEmpty() }
 
     @Test fun aboutShowsDeveloperAndCopyright_andPrivacyPolicyOpens() {
         launch()

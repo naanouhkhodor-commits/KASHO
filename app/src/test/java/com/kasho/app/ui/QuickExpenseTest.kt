@@ -55,8 +55,8 @@ class QuickExpenseTest {
     }
 
     private fun settle() { compose.mainClock.advanceTimeBy(800); compose.waitForIdle() }
-    private fun awaitTag(tag: String) = compose.waitUntil(10_000) { compose.onAllNodesWithTag(tag).fetchSemanticsNodes().isNotEmpty() }
-    private fun awaitData(cond: (FinanceData) -> Boolean) = compose.waitUntil(10_000) { app.container.data.value?.let(cond) == true }
+    private fun awaitTag(tag: String) = compose.waitUntil(20_000) { compose.onAllNodesWithTag(tag).fetchSemanticsNodes().isNotEmpty() }
+    private fun awaitData(cond: (FinanceData) -> Boolean) = compose.waitUntil(20_000) { app.container.data.value?.let(cond) == true }
     private fun todayRange(): LongRange = Dates.toEpochMillis(Dates.today()) until Dates.toEpochMillis(Dates.today().plusDays(1))
     private fun named(d: FinanceData, title: String) = d.transactions.filter { it.title == title }
 

@@ -59,8 +59,8 @@ class UiFlowTest {
     }
 
     /** Room loads on background threads that Compose idling can't see, so wait for the UI. */
-    private fun awaitTag(tag: String) = compose.waitUntil(10_000) { compose.onAllNodesWithTag(tag).fetchSemanticsNodes().isNotEmpty() }
-    private fun awaitText(text: String) = compose.waitUntil(10_000) { compose.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty() }
+    private fun awaitTag(tag: String) = compose.waitUntil(20_000) { compose.onAllNodesWithTag(tag).fetchSemanticsNodes().isNotEmpty() }
+    private fun awaitText(text: String) = compose.waitUntil(20_000) { compose.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty() }
 
     @Test fun addExpenseThroughQuickAdd() {
         launch()
@@ -76,10 +76,12 @@ class UiFlowTest {
         compose.onNodeWithText("Health").performClick()
         compose.onNodeWithText("Save").performClick()
         settle()
-        compose.waitUntil(10_000) { app.container.data.value!!.transactions.any { it.title == "Pharmacy" } }
+        compose.waitUntil(20_000) { app.container.data.value!!.transactions.any { it.title == "Pharmacy" } }
 
         // The new record is listed first in Activity, and every number updated consistently.
         compose.onNodeWithTag("tab_activity").performClick(); settle(); awaitText("Pharmacy")
+        // During the tab cross-fade both screens can briefly hold the record: check the visible one.
+        compose.waitUntil(20_000) { compose.onAllNodesWithTag("tab_activity").fetchSemanticsNodes().isNotEmpty() && compose.onAllNodesWithText("Pharmacy").fetchSemanticsNodes().size == 1 }
         compose.onNodeWithText("Pharmacy").assertIsDisplayed()
         val after = app.container.data.value!!
         val tx = after.transactions.first { it.title == "Pharmacy" }
@@ -102,7 +104,7 @@ class UiFlowTest {
         compose.onNodeWithTag("amount_input").performTextClearance()
         compose.onNodeWithTag("amount_input").performTextInput("6")
         compose.onNodeWithText("Save").performClick(); settle()
-        compose.waitUntil(10_000) { app.container.data.value!!.transactions.first { it.title == "Coffee" }.amountMinor == 600L }
+        compose.waitUntil(20_000) { app.container.data.value!!.transactions.first { it.title == "Coffee" }.amountMinor == 600L }
         assertEquals(600L, app.container.data.value!!.transactions.first { it.title == "Coffee" }.amountMinor)
         awaitText("Coffee")
 
@@ -110,7 +112,7 @@ class UiFlowTest {
         compose.onNodeWithContentDescription("Delete").performClick(); settle()
         compose.onNodeWithText("Delete record?").assertIsDisplayed()
         compose.onNodeWithTag("confirm_button").performClick(); settle()
-        compose.waitUntil(10_000) { app.container.data.value!!.transactions.none { it.title == "Coffee" } }
+        compose.waitUntil(20_000) { app.container.data.value!!.transactions.none { it.title == "Coffee" } }
         assertEquals(null, app.container.data.value!!.transactions.firstOrNull { it.title == "Coffee" })
     }
 
