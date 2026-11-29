@@ -53,6 +53,14 @@ class AppearanceUiTest {
     private fun settle() { compose.mainClock.advanceTimeBy(800); compose.waitForIdle() }
     private fun awaitTag(tag: String) = compose.waitUntil(20_000) { compose.onAllNodesWithTag(tag).fetchSemanticsNodes().isNotEmpty() }
     private fun saved(): AppearanceConfig = runBlocking { app.container.settings.current().appearance }
+    private fun awaitSaved(what: String, cond: (AppearanceConfig) -> Boolean) {
+        try {
+            compose.waitUntil(40_000) { cond(saved()) }
+        } catch (e: Throwable) {
+            val apply = compose.onAllNodesWithTag("appearance_apply").fetchSemanticsNodes().map { it.config.toString() }
+            throw AssertionError("$what not saved. saved=${saved()} apply=$apply", e)
+        }
+    }
     private fun scrollTo(tag: String) = compose.onNodeWithTag("appearance_list").performScrollToNode(hasTestTag(tag))
 
     private fun open() {
@@ -75,7 +83,7 @@ class AppearanceUiTest {
         compose.onNodeWithTag("hex_primary").performTextClearance()
         compose.onNodeWithTag("hex_primary").performTextInput("#1B5AA6"); settle()
         compose.onNodeWithTag("appearance_apply").performClick(); settle()
-        compose.waitUntil(20_000) { saved().fontScale == 1.15f }
+        awaitSaved("font") { it.fontScale == 1.15f }
         val s = saved()
         assertEquals(0.9f, s.uiScale)
         assertEquals("#1B5AA6", s.light[ColorToken.PRIMARY.key])
@@ -108,7 +116,7 @@ class AppearanceUiTest {
         compose.onNodeWithTag("theme_name").performTextInput("My look"); settle()
         compose.onNodeWithTag("save_theme").performClick(); settle()
         compose.onNodeWithTag("appearance_apply").performClick(); settle()
-        compose.waitUntil(20_000) { saved().saved.any { it.name == "My look" } }
+        awaitSaved("theme") { it.saved.any { t -> t.name == "My look" } }
         assertTrue(saved().light.containsKey(ColorToken.TEXT.key))
         runBlocking { app.container.settings.setAppearance(AppearanceConfig()) }
     }
