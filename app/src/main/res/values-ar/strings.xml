@@ -297,6 +297,7 @@
     <string name="note">ملاحظة</string>
     <string name="note_optional">ملاحظة (اختياري)</string>
     <string name="notifications">الإشعارات</string>
+    <string name="number_copied">تم نسخ الرقم %1$s — الصقه في شاشة التحويل.</string>
     <string name="ok">موافق</string>
     <string name="onboarding_intro">تابع مصاريفك ودخلك وديونك في ثوانٍ. خاص، يعمل دون إنترنت، ودقيق.</string>
     <string name="open">مفتوحة</string>
@@ -481,9 +482,9 @@
     <string name="wallet">المحفظة</string>
     <string name="wallet_name">اسم المحفظة</string>
     <string name="wallet_name_hint">مثال: %1$s، بنك، بطاقة</string>
-    <string name="wallets">المحافظ</string>
+    <string name="wallets">المحفظة</string>
     <string name="wallets_explain">لكل محفظة عملتها الخاصة. التحويلات بين المحافظ لا تؤثر على الدخل أو المصاريف.</string>
-    <string name="wallets_hint">النقد، الحسابات المصرفية، البطاقات</string>
+    <string name="wallets_hint">الاسم والرصيد الافتتاحي</string>
     <string name="whats_new">ما الجديد</string>
     <string name="whatsapp">واتساب</string>
     <string name="whatsapp_reminder">مرحباً %1$s، تذكير لطيف: المبلغ المتبقي %2$s. شكراً لك!</string>

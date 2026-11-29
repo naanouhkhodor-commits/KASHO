@@ -298,6 +298,7 @@
     <string name="note">Note</string>
     <string name="note_optional">Note (optional)</string>
     <string name="notifications">Notifications</string>
+    <string name="number_copied">Number %1$s copied — paste it in the transfer screen.</string>
     <string name="ok">OK</string>
     <string name="onboarding_intro">Track expenses, income and debts in seconds. Private, offline and accurate.</string>
     <string name="open">Open</string>
@@ -482,9 +483,9 @@
     <string name="wallet">Wallet</string>
     <string name="wallet_name">Wallet name</string>
     <string name="wallet_name_hint">For example: %1$s, Bank, Card</string>
-    <string name="wallets">Wallets</string>
+    <string name="wallets">Wallet</string>
     <string name="wallets_explain">Each wallet keeps its own currency. Transfers between wallets don\'t affect income or expenses.</string>
-    <string name="wallets_hint">Cash, bank accounts, cards</string>
+    <string name="wallets_hint">Name and starting balance</string>
     <string name="whats_new">What\'s new</string>
     <string name="whatsapp">WhatsApp</string>
     <string name="whatsapp_reminder">Hello %1$s, a friendly reminder: the remaining amount is %2$s. Thank you!</string>

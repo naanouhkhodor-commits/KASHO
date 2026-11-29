@@ -4,6 +4,11 @@ All notable changes to KASHO. The release workflow publishes the section that
 matches the tag (e.g. `## [1.0.0]`) as the GitHub Release notes, which the app
 shows in its update screen.
 
+## [1.8.0]
+- Quick add (+) is simpler: quick expense, add expense and add income only. Debts and their payments stay in the Debts tab.
+- One wallet: KASHO is a spending manager, so the wallet pickers are gone and new records use your main wallet. Settings › Wallet edits its name and starting balance. Existing records and wallets are kept unchanged.
+- Paying with Whish Money or OMT Pay: the person's number is copied first, then the app opens — paste it in the transfer screen. (These apps don't offer a way for other apps to open their transfer screen with a number filled in.)
+
 ## [1.7.0]
 - New debt screen is shorter: the Dates box and the "Record in wallet" switch are gone. A new debt is dated today automatically; existing debts keep their dates, due dates and wallet.
 - Every part of the debt screen is its own section: person, products, note.

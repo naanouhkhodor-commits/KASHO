@@ -192,7 +192,7 @@ private fun BalanceCard(s: DashboardState, onClick: () -> Unit) {
         Spacer(Modifier.height(14.dp))
         val count = s.data.activeWallets.size
         Text(
-            LocalContext.current.resources.getQuantityString(R.plurals.wallets_count, count, count) + " · " + s.base.name,
+            if (count > 1) LocalContext.current.resources.getQuantityString(R.plurals.wallets_count, count, count) + " · " + s.base.name else s.base.name,
             style = MaterialTheme.typography.labelMedium,
             color = Color.White.copy(alpha = 0.7f),
         )

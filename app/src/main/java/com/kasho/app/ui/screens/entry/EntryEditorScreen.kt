@@ -156,10 +156,7 @@ fun EntryEditorScreen(nav: NavHostController, typeArg: String, id: Long) {
                     onAddNew = { newCategory = true },
                 )
                 DateField(stringResource(R.string.date), form.date, { it?.let(vm::setDate) })
-                if (d.activeWallets.size > 1 || (wallet != null && wallet.archived)) {
-                    Text(stringResource(R.string.wallet), style = MaterialTheme.typography.titleSmall)
-                    WalletPicker(d.wallets.filter { !it.archived || it.id == form.walletId }, form.walletId, vm::setWallet)
-                }
+                // One wallet: records go to the main wallet; no wallet picker.
                 KashoTextField(value = form.note, onValueChange = vm::setNote, label = stringResource(R.string.note_optional), singleLine = false)
                 Spacer(Modifier.height(8.dp))
             }

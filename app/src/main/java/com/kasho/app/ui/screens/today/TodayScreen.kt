@@ -169,9 +169,6 @@ fun TodayScreen(nav: NavHostController) {
                             }
                         }
                         DateField(stringResource(R.string.date), form.date, { it?.let(vm::setDate) })
-                        if (d.activeWallets.size > 1) {
-                            WalletPicker(d.activeWallets, walletId, vm::setWallet)
-                        }
                         form.error?.takeIf { !form.amountError }?.let {
                             Text(Labels.error(context, it), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
                         }
