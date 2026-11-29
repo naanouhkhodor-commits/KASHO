@@ -54,7 +54,7 @@ import androidx.compose.material.icons.filled.ArrowUpward
 import androidx.compose.material.icons.filled.Handshake
 import androidx.compose.material.icons.filled.Insights
 import androidx.compose.material.icons.filled.PriceCheck
-import androidx.compose.material.icons.filled.Savings
+import androidx.compose.material.icons.filled.PieChart
 import androidx.compose.material.icons.filled.SpaceDashboard
 import androidx.compose.material.icons.filled.SwapHoriz
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -95,9 +95,7 @@ import com.kasho.app.ui.screens.activity.ActivityScreen
 import com.kasho.app.ui.screens.debts.DebtDetailScreen
 import com.kasho.app.ui.screens.debts.DebtEditorScreen
 import com.kasho.app.ui.screens.debts.DebtsScreen
-import com.kasho.app.ui.screens.debts.PaymentPickerScreen
 import com.kasho.app.ui.screens.entry.EntryEditorScreen
-import com.kasho.app.ui.screens.entry.TransferEditorScreen
 import com.kasho.app.ui.screens.home.HomeScreen
 import com.kasho.app.ui.screens.onboarding.OnboardingScreen
 import com.kasho.app.ui.screens.plan.PlanScreen
@@ -108,7 +106,6 @@ import com.kasho.app.ui.screens.settings.CategoriesScreen
 import com.kasho.app.ui.screens.settings.RatesScreen
 import com.kasho.app.ui.screens.settings.SettingsScreen
 import com.kasho.app.ui.screens.settings.UpdatesScreen
-import com.kasho.app.ui.screens.settings.WalletsScreen
 import com.kasho.app.ui.theme.Kasho
 
 private data class Tab(val route: String, val label: Int, val icon: ImageVector)
@@ -117,7 +114,7 @@ private val tabs = listOf(
     Tab(Routes.HOME, R.string.tab_home, Icons.Filled.SpaceDashboard),
     Tab(Routes.ACTIVITY, R.string.tab_activity, Icons.AutoMirrored.Filled.ReceiptLong),
     Tab(Routes.DEBTS, R.string.tab_debts, Icons.Filled.Handshake),
-    Tab(Routes.PLAN, R.string.tab_plan, Icons.Filled.Savings),
+    Tab(Routes.PLAN, R.string.budget, Icons.Filled.PieChart),
     Tab(Routes.REPORTS, R.string.tab_reports, Icons.Filled.Insights),
 )
 
@@ -127,7 +124,6 @@ fun KashoNavHost(startOnboarding: Boolean, pendingDestination: String?, onDestin
     val entry by nav.currentBackStackEntryAsState()
     val route = entry?.destination?.route
     val showBar = route in Routes.tabs
-    var quickAdd by rememberSaveable { mutableStateOf(false) }
 
     androidx.compose.runtime.LaunchedEffect(pendingDestination, route) {
         if (pendingDestination != null && route != null && route != Routes.ONBOARDING) {
@@ -197,9 +193,6 @@ fun KashoNavHost(startOnboarding: Boolean, pendingDestination: String?, onDestin
                     ) { e ->
                         EntryEditorScreen(nav, e.arguments?.getString("type") ?: "EXPENSE", e.arguments?.getLong("id") ?: 0L)
                     }
-                    glassComposable(Routes.TRANSFER, arguments = listOf(navArgument("id") { type = NavType.LongType; defaultValue = 0L })) { e ->
-                        TransferEditorScreen(nav, e.arguments?.getLong("id") ?: 0L)
-                    }
                     glassComposable(
                         Routes.DEBT_EDIT,
                         arguments = listOf(
@@ -218,10 +211,8 @@ fun KashoNavHost(startOnboarding: Boolean, pendingDestination: String?, onDestin
                     ) { e ->
                         DebtDetailScreen(nav, e.arguments?.getLong("id") ?: 0L, e.arguments?.getBoolean("pay") ?: false)
                     }
-                    glassComposable(Routes.PAY_PICKER) { PaymentPickerScreen(nav) }
                     glassComposable(Routes.TODAY) { com.kasho.app.ui.screens.today.TodayScreen(nav) }
                     glassComposable(Routes.SETTINGS) { SettingsScreen(nav) }
-                    glassComposable(Routes.WALLETS) { WalletsScreen(nav) }
                     glassComposable(Routes.CATEGORIES) { CategoriesScreen(nav) }
                     glassComposable(Routes.RATES) { RatesScreen(nav) }
                     glassComposable(Routes.CURRENCIES) { com.kasho.app.ui.screens.settings.CurrenciesScreen(nav) }
@@ -246,22 +237,12 @@ fun KashoNavHost(startOnboarding: Boolean, pendingDestination: String?, onDestin
                     enter = scaleIn(Motion.tween(motion, 200), initialScale = 0.85f) + fadeIn(Motion.tween(motion, 200)),
                     exit = scaleOut(Motion.tween(motion, 160), targetScale = 0.85f) + fadeOut(Motion.tween(motion, 160)),
                 ) {
-                    GlassFab(onClick = { quickAdd = true }, contentDescription = stringResource(R.string.quick_add)) {
+                    GlassFab(onClick = { nav.navigate(Routes.TODAY) }, contentDescription = stringResource(R.string.quick_add)) {
                         Icon(Icons.Filled.Add, contentDescription = null, modifier = Modifier.size(26.dp))
                     }
                 }
             }
         }
-    }
-
-    if (quickAdd) {
-        QuickAddSheet(
-            onDismiss = { quickAdd = false },
-            onPick = { dest ->
-                quickAdd = false
-                nav.navigate(dest)
-            },
-        )
     }
 }
 
@@ -278,7 +259,7 @@ private fun lightKeyFor(route: String?): Int = when {
     route == null -> 0
     route == Routes.HOME -> 0
     route == Routes.ACTIVITY -> 1
-    route == Routes.DEBTS || route.startsWith("debt") || route == Routes.PAY_PICKER -> 2
+    route == Routes.DEBTS || route.startsWith("debt") -> 2
     route == Routes.PLAN -> 3
     route == Routes.REPORTS -> 4
     route.startsWith("settings") -> 1
@@ -293,35 +274,5 @@ private fun NavGraphBuilder.glassComposable(
 ) {
     composable(route, arguments = arguments) { entry ->
         CompositionLocalProvider(LocalNavAnimatedScope provides this) { content(entry) }
-    }
-}
-
-@Composable
-private fun QuickAddSheet(onDismiss: () -> Unit, onPick: (String) -> Unit) {
-    val colors = Kasho.colors
-    GlassBottomSheet(onDismissRequest = onDismiss) {
-        Column(Modifier.padding(horizontal = 20.dp).padding(bottom = 24.dp).navigationBarsPadding()) {
-            Text(stringResource(R.string.quick_add), style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(bottom = 12.dp))
-            QuickOption(Icons.Filled.Bolt, colors.expense, R.string.quick_expense, R.string.quick_expense_hint) { onPick(Routes.TODAY) }
-            QuickOption(Icons.Filled.ArrowUpward, colors.expense, R.string.add_expense, R.string.add_expense_hint) { onPick(Routes.entry("EXPENSE")) }
-            QuickOption(Icons.Filled.ArrowDownward, colors.income, R.string.add_income, R.string.add_income_hint) { onPick(Routes.entry("INCOME")) }
-        }
-    }
-}
-
-@Composable
-private fun QuickOption(icon: ImageVector, tint: androidx.compose.ui.graphics.Color, title: Int, hint: Int, onClick: () -> Unit) {
-    GlassCard(Modifier.fillMaxWidth().padding(vertical = 5.dp), onClick = onClick, padding = 12.dp, corner = 22.dp, elevation = 2.dp) {
-    Row(
-        Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        IconTile(icon, tint, size = 40.dp)
-        Spacer(Modifier.width(14.dp))
-        Column(Modifier.weight(1f)) {
-            Text(stringResource(title), style = MaterialTheme.typography.titleMedium)
-            Text(stringResource(hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-    }
     }
 }

@@ -55,7 +55,8 @@ class DualCurrencyUiTest {
         compose.onNodeWithContentDescription("Back").performClick(); settle()
         compose.onNodeWithContentDescription("Back").performClick(); settle()
         compose.onNodeWithContentDescription("Quick add").performClick(); settle()
-        compose.onAllNodesWithText("Add expense").onLast().performClick(); settle()
+        compose.waitUntil(20_000) { compose.onAllNodesWithTag("more_details").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithTag("more_details").performScrollTo().performClick(); settle()
         awaitTag("amount_input")
         compose.onNodeWithTag("amount_input").performTextInput("100")
         settle()
@@ -67,6 +68,7 @@ class DualCurrencyUiTest {
         assertEquals("89500", t.secondRate)
 
         // Reports can be switched to the second currency.
+        compose.onAllNodes(androidx.compose.ui.test.hasContentDescription("Back"))[0].performClick(); compose.mainClock.advanceTimeBy(800); compose.waitForIdle()
         compose.onNodeWithTag("tab_reports").performClick(); settle()
         compose.waitUntil(20_000) { compose.onAllNodesWithTag("report_secondary").fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithTag("report_secondary").performClick(); settle()

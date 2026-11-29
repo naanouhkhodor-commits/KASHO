@@ -181,6 +181,15 @@ fun TodayScreen(nav: NavHostController) {
                         ) {
                             Text(stringResource(R.string.add_expense), style = MaterialTheme.typography.titleMedium)
                         }
+                        // Rarely needed extras stay one tap away.
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                            com.kasho.app.ui.glass.GlassTextButton(onClick = { nav.navigate(Routes.entry("EXPENSE")) }, modifier = Modifier.testTag("more_details")) {
+                                Text(stringResource(R.string.more_details))
+                            }
+                            com.kasho.app.ui.glass.GlassTextButton(onClick = { nav.navigate(Routes.entry("INCOME")) }, modifier = Modifier.testTag("add_income_link")) {
+                                Text(stringResource(R.string.add_income), color = Kasho.colors.income)
+                            }
+                        }
                         if (justAdded > 0) {
                             Text(
                                 stringResource(R.string.expense_added),

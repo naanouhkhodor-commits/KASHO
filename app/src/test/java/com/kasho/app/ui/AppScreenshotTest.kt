@@ -64,16 +64,17 @@ class AppScreenshotTest {
         shot("en_light_01_home")
         compose.onNodeWithContentDescription("Quick add").performClick()
         shot("en_light_02_quick_add")
-        compose.onAllNodesWithText("Add expense").onLast().performClick()
+        compose.waitUntil(20_000) { compose.onAllNodesWithTag("more_details").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithTag("more_details").performScrollTo().performClick()
         shot("en_light_03_add_expense")
         compose.onNodeWithContentDescription("Back").performClick()
         compose.waitForIdle()
+        compose.onAllNodes(androidx.compose.ui.test.hasContentDescription("Back"))[0].performClick(); compose.mainClock.advanceTimeBy(800); compose.waitForIdle()
         tab("activity"); shot("en_light_04_activity")
         tab("debts"); shot("en_light_05_debts")
         compose.onNodeWithText("Ahmad").performClick(); shot("en_light_06_debt_detail")
         compose.onNodeWithContentDescription("Back").performClick(); compose.waitForIdle()
         tab("plan"); shot("en_light_07_budget")
-        compose.onNodeWithText("Savings").performClick(); shot("en_light_08_savings")
         tab("reports"); shot("en_light_09_reports")
         tab("home")
         compose.onNodeWithContentDescription("Settings").performClick(); shot("en_light_10_settings")
@@ -93,7 +94,8 @@ class AppScreenshotTest {
         tab("reports"); shot("ar_dark_05_reports")
         tab("home")
         compose.onNodeWithContentDescription("إضافة سريعة").performClick()
-        compose.onAllNodesWithText("إضافة مصروف").onLast().performClick()
+        compose.waitUntil(20_000) { compose.onAllNodesWithTag("more_details").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithTag("more_details").performScrollTo().performClick()
         shot("ar_dark_06_add_expense")
     }
 
