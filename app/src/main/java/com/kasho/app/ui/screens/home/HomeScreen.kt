@@ -1,5 +1,6 @@
 package com.kasho.app.ui.screens.home
 
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
 import androidx.compose.material.icons.filled.Add
@@ -214,7 +215,7 @@ private fun TodayCard(s: DashboardState, onOpen: () -> Unit) {
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            GlassButton(onClick = onOpen, modifier = Modifier.height(48.dp).testTag("home_add_expense")) {
+            GlassButton(onClick = onOpen, modifier = Modifier.heightIn(min = 48.dp).testTag("home_add_expense")) {
                 Icon(Icons.Filled.Add, contentDescription = null, modifier = Modifier.size(20.dp))
                 Spacer(Modifier.width(6.dp))
                 Text(stringResource(R.string.add_expense))

@@ -1,5 +1,6 @@
 package com.kasho.app.ui.components
 
+import com.kasho.app.ui.appearance.Tokens
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -70,7 +71,7 @@ fun KashoTopBar(
     actions: @Composable RowScope.() -> Unit = {},
 ) {
     CenterAlignedTopAppBar(
-        title = { Text(title, style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+        title = { Text(title, style = MaterialTheme.typography.titleLarge, color = Tokens.section.heading, maxLines = 1, overflow = TextOverflow.Ellipsis) },
         navigationIcon = {
             if (onBack != null) {
                 GlassIconButton(onClick = onBack, modifier = Modifier.padding(start = 8.dp)) {
@@ -113,7 +114,7 @@ fun SectionHeader(title: String, modifier: Modifier = Modifier, action: String? 
         modifier.fillMaxWidth().padding(top = 8.dp, bottom = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+        Text(title, style = MaterialTheme.typography.titleMedium, color = Tokens.section.heading, modifier = Modifier.weight(1f))
         if (action != null && onAction != null) {
             GlassTextButton(onClick = onAction, contentPadding = PaddingValues(horizontal = 8.dp)) { Text(action) }
         }
@@ -205,7 +206,7 @@ fun ListRow(
     modifier: Modifier = Modifier,
     subtitle: String? = null,
     icon: ImageVector? = null,
-    iconTint: Color = MaterialTheme.colorScheme.primary,
+    iconTint: Color = Tokens.section.settingsIcon,
     onClick: (() -> Unit)? = null,
     trailing: @Composable (() -> Unit)? = null,
 ) {
@@ -214,7 +215,7 @@ fun ListRow(
             .fillMaxWidth()
             .clip(RoundedCornerShape(14.dp))
             .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
-            .padding(vertical = 8.dp, horizontal = 4.dp),
+            .padding(vertical = 8.dp * Tokens.ui.spacing, horizontal = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (icon != null) {

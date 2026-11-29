@@ -2,6 +2,7 @@
 
 package com.kasho.app.ui.screens.debts
 
+import com.kasho.app.ui.appearance.Tokens
 import androidx.compose.material.icons.filled.PriceCheck
 import androidx.compose.material.icons.filled.MoreHoriz
 import androidx.compose.material.icons.filled.AccountBalance
@@ -355,12 +356,12 @@ fun DebtDetailScreen(nav: NavHostController, id: Long, openPayment: Boolean) {
 private fun PersonCard(debt: DebtEntity, d: FinanceData, status: DebtMath.Status, remaining: Long) {
     val context = LocalContext.current
     val haptics = LocalHaptics.current
-    GlassCard(Modifier.fillMaxWidth(), padding = 18.dp) {
+    GlassCard(Modifier.fillMaxWidth(), padding = 18.dp, tint = Tokens.section.debtCardTint) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             PersonAvatar(debt.personName, modifier = Modifier.sharedElement("debt-avatar-${debt.id}"))
             Spacer(Modifier.width(14.dp))
             Column(Modifier.weight(1f)) {
-                Text(debt.personName, style = MaterialTheme.typography.titleLarge)
+                Text(debt.personName, style = MaterialTheme.typography.titleLarge, color = Tokens.section.debtTitle)
                 Text(
                     stringResource(if (debt.direction == DebtDirection.OWED_TO_ME) R.string.owes_you else R.string.you_owe),
                     style = MaterialTheme.typography.bodySmall,

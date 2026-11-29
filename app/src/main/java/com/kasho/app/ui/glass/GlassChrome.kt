@@ -2,6 +2,7 @@
 
 package com.kasho.app.ui.glass
 
+import com.kasho.app.ui.appearance.Tokens
 import com.kasho.app.ui.motion.Motion
 import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.ExperimentalSharedTransitionApi
@@ -192,7 +193,7 @@ fun GlassNavigationBar(items: List<GlassNavItem>, selectedRoute: String?, onSele
                                 .glassSurface(Glass.shapes.pill, GlassLevel.Accent, 0.dp),
                         )
                         Icon(
-                            item.icon, contentDescription = null, modifier = Modifier.size(20.dp),
+                            item.icon, contentDescription = null, modifier = Modifier.size(20.dp * Tokens.ui.icon),
                             tint = if (selected) Glass.colors.onAccent else MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }

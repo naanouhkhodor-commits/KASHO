@@ -33,6 +33,7 @@ import androidx.compose.material.icons.filled.SystemUpdate
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material.icons.filled.Vibration
 import androidx.compose.material.icons.filled.Speed
+import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
@@ -115,6 +116,13 @@ fun SettingsScreen(nav: NavHostController) {
                         },
                     )
                     ListRow(stringResource(R.string.language), subtitle = langLabel, icon = Icons.Filled.Language, onClick = { languageDialog = true })
+                    ListRow(
+                        stringResource(R.string.appearance_custom),
+                        subtitle = stringResource(R.string.appearance_custom_hint),
+                        icon = Icons.Filled.Palette,
+                        onClick = { nav.navigate(Routes.APPEARANCE) },
+                        modifier = Modifier.testTag("settings_appearance"),
+                    )
                     ListRow(
                         stringResource(R.string.appearance),
                         subtitle = stringResource(themeLabel(s.themeMode)),
