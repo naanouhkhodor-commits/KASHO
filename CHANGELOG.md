@@ -4,6 +4,12 @@ All notable changes to KASHO. The release workflow publishes the section that
 matches the tag (e.g. `## [1.0.0]`) as the GitHub Release notes, which the app
 shows in its update screen.
 
+## [1.13.0]
+- New languages: Français, Español, Deutsch, Türkçe, فارسی, اردو, Русский, Português, Bahasa Indonesia, हिन्दी, 简体中文 (plus English and العربية). Hebrew is not included.
+- Settings › Language lists every language in its own name; "System default" follows the phone language. Persian and Urdu use right-to-left layout like Arabic.
+- Translations are machine-assisted; corrections from native speakers are welcome.
+- Removed unused text resources to keep the app smaller. No data or features changed.
+
 ## [1.12.0]
 - Simpler and more focused on spending:
   - The "Plan" tab is now "Budget": monthly budget and category limits only (savings goals removed from the app; their stored data is kept).
