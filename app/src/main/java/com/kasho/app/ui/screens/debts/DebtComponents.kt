@@ -1,5 +1,10 @@
 package com.kasho.app.ui.screens.debts
 
+import androidx.compose.ui.platform.LocalContext
+import com.kasho.app.ui.components.Labels
+import com.kasho.app.ui.components.DateField
+import com.kasho.app.core.util.Dates
+import java.time.LocalDate
 import com.kasho.app.ui.glass.*
 
 import android.os.Build
@@ -157,12 +162,16 @@ fun quantityTimesPrice(quantityMilli: Long, unitPriceMinor: Long, currency: Curr
 /** Small tinted round glass action (product / payment edit and delete). */
 @Composable
 fun RoundAction(icon: ImageVector, description: String, tint: Color, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    GlassIconButton(onClick = onClick, modifier = modifier, size = 40.dp, tint = tint, haptic = null) {
-        Icon(icon, contentDescription = description, modifier = Modifier.size(20.dp))
+    GlassIconButton(onClick = onClick, modifier = modifier, size = 34.dp, tint = tint, haptic = null) {
+        Icon(icon, contentDescription = description, modifier = Modifier.size(17.dp))
     }
 }
 
-/** One product line with its own edit and delete buttons. */
+/**
+ * One product line inside the debt's single products box: name, date, quantity × price,
+ * line total, and compact edit / delete buttons. Lines are separated by a thin divider
+ * ([showDivider]) instead of each having its own box.
+ */
 @Composable
 fun ProductRow(
     name: String,
@@ -175,32 +184,46 @@ fun ProductRow(
     modifier: Modifier = Modifier,
     other: OtherAmount? = null,
     dual: DualDisplay? = null,
+    date: LocalDate? = null,
+    showDivider: Boolean = false,
 ) {
     val haptics = LocalHaptics.current
+    val context = LocalContext.current
+    if (showDivider) {
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 4.dp)
+                .height(1.dp)
+                .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f)),
+        )
+    }
     Row(
         modifier
             .fillMaxWidth()
-            .glassSurface(RoundedCornerShape(20.dp), GlassLevel.Inset, 0.dp)
-            .padding(start = 14.dp, end = 8.dp, top = 10.dp, bottom = 10.dp),
+            .padding(start = 4.dp, end = 0.dp, top = 8.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
-            Text(productName(name), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(productName(name), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium, maxLines = 2, overflow = TextOverflow.Ellipsis)
             Text(
-                quantityTimesPrice(quantityMilli, unitPriceMinor, currency),
-                style = MaterialTheme.typography.bodySmall,
+                listOfNotNull(date?.let { Labels.date(context, it) }, quantityTimesPrice(quantityMilli, unitPriceMinor, currency)).joinToString("  ·  "),
+                style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.testTag("product_meta"),
             )
         }
-        Column(Modifier.padding(horizontal = 8.dp), horizontalAlignment = Alignment.End) {
-            Text(MoneyFormatter.format(totalMinor, currency), style = MaterialTheme.typography.titleSmall)
+        Column(Modifier.padding(horizontal = 6.dp), horizontalAlignment = Alignment.End) {
+            Text(MoneyFormatter.format(totalMinor, currency), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
             if (other != null && dual != null) {
                 Text(dual.formatPlain(other.minor, other.currency), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
             }
         }
         if (onEdit != null) {
             RoundAction(Icons.Filled.Edit, stringResource(R.string.edit_product), MaterialTheme.colorScheme.primary, { haptics.tap(); onEdit() })
-            Spacer(Modifier.width(6.dp))
+            Spacer(Modifier.width(4.dp))
         }
         if (onDelete != null) {
             RoundAction(Icons.Filled.DeleteOutline, stringResource(R.string.delete_product), Kasho.colors.expense, { haptics.warning(); onDelete() })
@@ -208,8 +231,8 @@ fun ProductRow(
     }
 }
 
-/** Values typed in the product form, already validated. */
-data class ProductDraft(val name: String, val quantityMilli: Long, val unitPriceMinor: Long)
+/** Values typed in the product form, already validated. [date] is the day the product was taken. */
+data class ProductDraft(val name: String, val quantityMilli: Long, val unitPriceMinor: Long, val date: LocalDate = Dates.today())
 
 /**
  * Inline glass form to add or edit a product (no pop-up windows: one-handed friendly).
@@ -224,9 +247,12 @@ fun ProductForm(
     externalError: String? = null,
     dual: DualDisplay? = null,
     other: ((Long) -> OtherAmount?)? = null,
+    /** Date proposed for a new product (today by default). */
+    defaultDate: LocalDate = Dates.today(),
 ) {
     val haptics = LocalHaptics.current
     var name by rememberSaveable(initial) { mutableStateOf(initial?.name ?: "") }
+    var dateDay by rememberSaveable(initial) { mutableStateOf((initial?.date ?: defaultDate).toEpochDay()) }
     var qty by rememberSaveable(initial) { mutableStateOf(initial?.let { DebtMath.formatQuantity(it.quantityMilli) } ?: "1") }
     var price by rememberSaveable(initial) { mutableStateOf(initial?.let { Money.toPlainInput(it.unitPriceMinor, currency) } ?: "") }
     var error by rememberSaveable(initial) { mutableStateOf<Int?>(null) }
@@ -234,7 +260,7 @@ fun ProductForm(
     val priceMinor = Money.parse(price, currency)
     val lineTotal = if (qtyMilli != null && priceMinor != null) runCatching { DebtMath.lineTotal(qtyMilli, priceMinor, currency) }.getOrNull() else null
 
-    GlassCard(Modifier.fillMaxWidth().testTag("product_form"), padding = 14.dp, corner = 22.dp) {
+    GlassCard(Modifier.fillMaxWidth().testTag("product_form"), padding = 12.dp, corner = 20.dp) {
         Text(
             stringResource(if (initial == null) R.string.add_product else R.string.edit_product),
             style = MaterialTheme.typography.titleSmall,
@@ -253,7 +279,9 @@ fun ProductForm(
                 keyboardType = KeyboardType.Decimal, ltr = true, suffix = currency.name, isError = error == R.string.err_amount,
             )
         }
-        Spacer(Modifier.height(10.dp))
+        Spacer(Modifier.height(8.dp))
+        DateField(stringResource(R.string.product_date), LocalDate.ofEpochDay(dateDay), { it?.let { d -> dateDay = d.toEpochDay() } }, Modifier.testTag("product_date"))
+        Spacer(Modifier.height(8.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(stringResource(R.string.product_total), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
             Column(horizontalAlignment = Alignment.End) {
@@ -270,7 +298,7 @@ fun ProductForm(
         }
         Spacer(Modifier.height(10.dp))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            GlassTextButton(onClick = { haptics.tap(); onCancel() }, modifier = Modifier.weight(1f).heightIn(min = 48.dp)) {
+            GlassTextButton(onClick = { haptics.tap(); onCancel() }, modifier = Modifier.weight(1f).heightIn(min = 42.dp)) {
                 Text(stringResource(R.string.cancel))
             }
             GlassButton(
@@ -285,11 +313,11 @@ fun ProductForm(
                         haptics.warning()
                     } else {
                         haptics.medium()
-                        onSave(ProductDraft(name.trim(), qtyMilli!!, priceMinor!!))
+                        onSave(ProductDraft(name.trim(), qtyMilli!!, priceMinor!!, LocalDate.ofEpochDay(dateDay)))
                     }
                 },
-                modifier = Modifier.weight(1f).heightIn(min = 48.dp).testTag("product_save"),
-                shape = RoundedCornerShape(16.dp),
+                modifier = Modifier.weight(1f).heightIn(min = 42.dp).testTag("product_save"),
+                shape = RoundedCornerShape(14.dp),
             ) { Text(stringResource(if (initial == null) R.string.add else R.string.save)) }
         }
     }

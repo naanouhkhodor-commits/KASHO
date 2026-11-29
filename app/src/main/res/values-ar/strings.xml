@@ -341,6 +341,7 @@
     <string name="primary_currency">العملة الأصلية</string>
     <string name="privacy_policy">سياسة الخصوصية</string>
     <string name="privacy_text">بياناتك لا تغادر هذا الهاتف</string>
+    <string name="product_date">تاريخ أخذ المنتج</string>
     <string name="product_name">اسم المنتج</string>
     <string name="product_original_amount">المبلغ الأصلي</string>
     <string name="product_total">إجمالي المنتج</string>

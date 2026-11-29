@@ -175,7 +175,7 @@ fun EntryEditorScreen(nav: NavHostController, typeArg: String, id: Long) {
             GlassButton(
                 onClick = { vm.save { cid -> Labels.categoryName(context, cid?.let { d.categoryById[it] }) } },
                 enabled = !form.saving,
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp).navigationBarsPadding().height(56.dp),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp).navigationBarsPadding().height(50.dp),
                 shape = RoundedCornerShape(18.dp),
             ) {
                 Text(stringResource(R.string.save), style = MaterialTheme.typography.titleMedium)

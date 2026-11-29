@@ -90,7 +90,7 @@ fun GlassCard(
     onClick: (() -> Unit)? = null,
     shape: Shape? = null,
     corner: Dp? = null,
-    padding: Dp = 18.dp,
+    padding: Dp = 15.dp,
     level: GlassLevel = GlassLevel.Surface,
     elevation: Dp = Glass.elevation.low,
     content: @Composable ColumnScope.() -> Unit,
@@ -138,7 +138,7 @@ fun HeroCard(modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, conte
             .background(Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.10f), Color.Transparent, Color.Black.copy(alpha = 0.18f))), shape)
             .border(1.dp, Brush.linearGradient(listOf(Color.White.copy(alpha = 0.38f), Color.White.copy(alpha = 0.04f), Color.White.copy(alpha = 0.16f))), shape)
             .then(if (onClick != null) Modifier.clickable(interaction, indication = null) { haptics.tap(); onClick() } else Modifier)
-            .padding(22.dp),
+            .padding(18.dp),
         content = content,
     )
 }
@@ -157,7 +157,7 @@ fun GlassButton(
     variant: GlassButtonVariant = GlassButtonVariant.Primary,
     shape: Shape? = null,
     haptic: HapticEvent? = HapticEvent.TAP,
-    contentPadding: PaddingValues = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
+    contentPadding: PaddingValues = PaddingValues(horizontal = 18.dp, vertical = 10.dp),
     content: @Composable RowScope.() -> Unit,
 ) {
     val haptics = LocalHaptics.current
@@ -180,7 +180,7 @@ fun GlassButton(
     }
     Row(
         modifier
-            .heightIn(min = if (variant == GlassButtonVariant.Text) 44.dp else 52.dp)
+            .heightIn(min = if (variant == GlassButtonVariant.Text) 40.dp else 46.dp)
             .graphicsLayer { scaleX = scale; scaleY = scale }
             .alpha(if (enabled) 1f else 0.45f)
             .then(surface)
@@ -232,7 +232,7 @@ fun GlassIconButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
-    size: Dp = 44.dp,
+    size: Dp = 40.dp,
     tint: Color? = null,
     haptic: HapticEvent? = HapticEvent.TAP,
     content: @Composable () -> Unit,
@@ -278,7 +278,7 @@ fun GlassChip(
     val textColor by animateColorAsState(if (selected) tint else MaterialTheme.colorScheme.onSurface, Motion.tween(180), label = "chip")
     Row(
         modifier
-            .heightIn(min = 40.dp)
+            .heightIn(min = 36.dp)
             .graphicsLayer { scaleX = scale; scaleY = scale }
             .glassSurface(
                 shape, GlassLevel.Surface, if (selected) 4.dp else 0.dp, pressed,
@@ -286,11 +286,11 @@ fun GlassChip(
                 rim = if (selected) tint.copy(alpha = 0.6f) else null,
             )
             .clickable(interaction, indication = null, role = Role.Button) { haptics.tap(); onClick() }
-            .padding(horizontal = 14.dp, vertical = 8.dp),
+            .padding(horizontal = 12.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (icon != null) {
-            Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(18.dp))
+            Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(16.dp))
             Spacer(Modifier.width(6.dp))
         }
         Text(label, style = MaterialTheme.typography.labelLarge, color = textColor, maxLines = 1)
@@ -313,7 +313,7 @@ fun GlassTab(options: List<String>, selected: Int, onSelect: (Int) -> Unit, modi
             Modifier
                 .offset { IntOffset(offset.roundToPx(), 0) } // read in layout: no recomposition per frame
                 .width(itemWidth)
-                .height(44.dp)
+                .height(38.dp)
                 .glassSurface(Glass.shapes.pill, GlassLevel.Accent, 4.dp),
         )
         Row(Modifier.fillMaxWidth()) {
@@ -325,7 +325,7 @@ fun GlassTab(options: List<String>, selected: Int, onSelect: (Int) -> Unit, modi
                 Box(
                     Modifier
                         .weight(1f)
-                        .height(44.dp)
+                        .height(38.dp)
                         .clip(Glass.shapes.pill)
                         .clickable(role = Role.Tab) { if (!isSel) { haptics.tap(); onSelect(i) } },
                     contentAlignment = Alignment.Center,
@@ -342,10 +342,10 @@ fun GlassTab(options: List<String>, selected: Int, onSelect: (Int) -> Unit, modi
 fun GlassSwitch(checked: Boolean, onCheckedChange: ((Boolean) -> Unit)?, modifier: Modifier = Modifier, enabled: Boolean = true) {
     val haptics = LocalHaptics.current
     val c = Glass.colors
-    val thumbOffset by animateDpAsState(if (checked) 22.dp else 0.dp, Motion.spring(dampingRatio = 0.7f, stiffness = 600f), label = "thumb")
+    val thumbOffset by animateDpAsState(if (checked) 20.dp else 0.dp, Motion.spring(dampingRatio = 0.7f, stiffness = 600f), label = "thumb")
     Box(
         modifier
-            .size(width = 54.dp, height = 32.dp)
+            .size(width = 48.dp, height = 28.dp)
             .alpha(if (enabled) 1f else 0.45f)
             .toggleable(checked, enabled = enabled && onCheckedChange != null, role = Role.Switch) {
                 haptics.tap(); onCheckedChange?.invoke(it)
@@ -362,7 +362,7 @@ fun GlassSwitch(checked: Boolean, onCheckedChange: ((Boolean) -> Unit)?, modifie
             Modifier
                 .padding(3.dp)
                 .offset { IntOffset(thumbOffset.roundToPx(), 0) }
-                .size(26.dp)
+                .size(22.dp)
                 .glassShadow(CircleShape, if (Glass.effects.shadows) 4.dp else 0.dp, c.shadow)
                 .background(Brush.verticalGradient(listOf(Color.White, Color(0xFFE6E7EA))), CircleShape),
         )

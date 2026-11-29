@@ -189,6 +189,10 @@ interface DebtDao {
     @Query("SELECT COALESCE(SUM(totalPriceMinor), 0) FROM debt_products WHERE debtId = :debtId")
     suspend fun productsTotal(debtId: Long): Long
 
+    /** Products without a date (old backups) take their debt's date. */
+    @Query("UPDATE debt_products SET date = COALESCE((SELECT date FROM debts WHERE debts.id = debt_products.debtId), createdAt) WHERE date = 0")
+    suspend fun fillMissingProductDates()
+
     @Query("SELECT COALESCE(MAX(sortOrder), -1) FROM debt_products WHERE debtId = :debtId")
     suspend fun maxProductOrder(debtId: Long): Int
 

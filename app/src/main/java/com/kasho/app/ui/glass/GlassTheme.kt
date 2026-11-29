@@ -60,10 +60,10 @@ data class GlassColors(
 
 @Immutable
 data class GlassShapes(
-    val small: Shape = RoundedCornerShape(14.dp),
-    val medium: Shape = RoundedCornerShape(20.dp),
-    val large: Shape = RoundedCornerShape(26.dp),
-    val extraLarge: Shape = RoundedCornerShape(32.dp),
+    val small: Shape = RoundedCornerShape(12.dp),
+    val medium: Shape = RoundedCornerShape(18.dp),
+    val large: Shape = RoundedCornerShape(22.dp),
+    val extraLarge: Shape = RoundedCornerShape(28.dp),
     val pill: Shape = RoundedCornerShape(50),
 )
 

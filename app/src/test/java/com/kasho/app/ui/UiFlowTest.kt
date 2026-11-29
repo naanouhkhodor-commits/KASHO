@@ -95,7 +95,9 @@ class UiFlowTest {
     @Test fun editAndDeleteExpenseThroughUi() {
         launch()
         compose.onNodeWithTag("tab_activity").performClick(); settle()
+        awaitText("Coffee")
         compose.onNodeWithText("Coffee").performClick(); settle(); awaitTag("amount_input")
+        awaitText("Edit expense") // the editor loads the record on a background thread
         compose.onNodeWithText("Edit expense").assertIsDisplayed()
         compose.onNodeWithTag("amount_input").performTextClearance()
         compose.onNodeWithTag("amount_input").performTextInput("6")

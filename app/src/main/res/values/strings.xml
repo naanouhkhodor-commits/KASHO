@@ -342,6 +342,7 @@
     <string name="primary_currency">Primary currency</string>
     <string name="privacy_policy">Privacy policy</string>
     <string name="privacy_text">Your data never leaves this phone</string>
+    <string name="product_date">Date taken</string>
     <string name="product_name">Product name</string>
     <string name="product_original_amount">Original amount</string>
     <string name="product_total">Product total</string>

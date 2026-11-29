@@ -318,7 +318,7 @@ private fun QuickOption(icon: ImageVector, tint: androidx.compose.ui.graphics.Co
         Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        IconTile(icon, tint, size = 46.dp)
+        IconTile(icon, tint, size = 40.dp)
         Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f)) {
             Text(stringResource(title), style = MaterialTheme.typography.titleMedium)

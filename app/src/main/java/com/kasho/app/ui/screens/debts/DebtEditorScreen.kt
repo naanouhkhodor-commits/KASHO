@@ -154,7 +154,7 @@ class DebtEditorViewModel(private val container: AppContainer, private val id: L
         )
         runCatching {
             if (f.existing == null) {
-                container.debts.createDebt(debt, f.lines.map { ProductInput(it.draft.name, it.draft.quantityMilli, it.draft.unitPriceMinor) })
+                container.debts.createDebt(debt, f.lines.map { ProductInput(it.draft.name, it.draft.quantityMilli, it.draft.unitPriceMinor, Dates.toEpochMillis(it.draft.date)) })
             } else {
                 container.debts.updateDebtInfo(debt); debt.id
             }
@@ -240,8 +240,9 @@ fun DebtEditorScreen(nav: NavHostController, id: Long, directionArg: String) {
                     // A new debt freezes today's rates when saved, so previews use today's rate.
                     val newDual = com.kasho.app.ui.components.DualDisplay.from(d)
                     if (form.isNew) {
-                        Spacer(Modifier.height(8.dp))
-                        form.lines.forEach { line ->
+                        Spacer(Modifier.height(6.dp))
+                        // All products in one list inside this box, each with its own date.
+                        form.lines.forEachIndexed { i, line ->
                             if (editingKey == line.key) {
                                 ProductForm(
                                     form.currency, line.draft, { vm.editLine(line.key, it); editingKey = null }, { editingKey = null },
@@ -254,20 +255,23 @@ fun DebtEditorScreen(nav: NavHostController, id: Long, directionArg: String) {
                                     other = newDual.current(lt, form.currency), dual = newDual,
                                     onEdit = { adding = false; editingKey = line.key },
                                     onDelete = { deleteKey = line.key },
+                                    date = line.draft.date,
+                                    showDivider = i > 0,
                                 )
                             }
-                            Spacer(Modifier.height(8.dp))
                         }
+                        Spacer(Modifier.height(8.dp))
                         Reveal(adding) {
                             ProductForm(
                                 form.currency, null, { vm.addLine(it); adding = false }, { adding = false },
                                 dual = newDual, other = { m -> newDual.current(m, form.currency) },
+                                defaultDate = form.date,
                             )
                         }
                         if (!adding) {
                             GlassSecondaryButton(
                                 onClick = { haptics.tap(); editingKey = null; adding = true },
-                                modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp).testTag("add_product"),
+                                modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp).testTag("add_product"),
                                 shape = RoundedCornerShape(16.dp),
                             ) {
                                 Icon(Icons.Filled.Add, null)
@@ -356,7 +360,7 @@ fun DebtEditorScreen(nav: NavHostController, id: Long, directionArg: String) {
                     vm.save()
                 },
                 enabled = !form.saving,
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp).navigationBarsPadding().height(56.dp).testTag("save_debt"),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp).navigationBarsPadding().height(50.dp).testTag("save_debt"),
                 shape = RoundedCornerShape(18.dp),
             ) { Text(stringResource(R.string.save_debt), style = MaterialTheme.typography.titleMedium) }
         }

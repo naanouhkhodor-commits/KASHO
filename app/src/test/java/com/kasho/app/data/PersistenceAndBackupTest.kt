@@ -146,6 +146,52 @@ class PersistenceAndBackupTest {
         context.deleteDatabase(name)
     }
 
+    @Test fun migration3To4GivesEveryProductItsDebtDateAndKeepsEverything() = runBlocking<Unit> {
+        val name = "migration-v4.db"
+        context.deleteDatabase(name)
+        migrationHelper.createDatabase(name, 3).apply {
+            execSQL("INSERT INTO wallets (id, name, currency, initialBalanceMinor, iconKey, archived, sortOrder, createdAt) VALUES (1, 'Cash', 'USD', 0, 'cash', 0, 0, 0)")
+            execSQL(
+                "INSERT INTO debts (id, direction, personName, phone, originalAmountMinor, currency, walletId, walletAmountMinor, date, dueDate, note, reminderEnabled, createdAt, updatedAt, baseCurrency, baseRate, secondCurrency, secondRate) " +
+                    "VALUES (7, 'OWED_TO_ME', 'Ahmad', NULL, 50000, 'USD', NULL, NULL, 1700000000000, NULL, NULL, 1, 5, 5, 'USD', '1', NULL, NULL)",
+            )
+            execSQL("INSERT INTO debt_products (id, debtId, productName, quantityMilli, unitPriceMinor, totalPriceMinor, sortOrder, createdAt) VALUES (1, 7, 'Phone', 1000, 40000, 40000, 0, 5)")
+            execSQL("INSERT INTO debt_products (id, debtId, productName, quantityMilli, unitPriceMinor, totalPriceMinor, sortOrder, createdAt) VALUES (2, 7, 'Charger', 2000, 5000, 10000, 1, 6)")
+            execSQL("INSERT INTO debt_payments (id, debtId, amountMinor, walletId, walletAmountMinor, date, note, createdAt) VALUES (1, 7, 20000, NULL, NULL, 20, NULL, 6)")
+            close()
+        }
+        migrationHelper.runMigrationsAndValidate(name, 4, true, *KashoDatabase.MIGRATIONS).close()
+
+        val db = open(name)
+        val products = db.debtDao().productsFor(7)
+        assertEquals(listOf("Phone", "Charger"), products.map { it.productName })
+        assertEquals(listOf(40_000L, 10_000L), products.map { it.totalPriceMinor })
+        assertTrue(products.all { it.date == 1_700_000_000_000L })
+        assertEquals(50_000L, db.debtDao().get(7)!!.originalAmountMinor)
+        assertEquals(20_000L, db.debtDao().paidTotal(7))
+        db.close()
+        context.deleteDatabase(name)
+    }
+
+    @Test fun productsKeepTheirOwnDate() = runBlocking<Unit> {
+        val db = Room.inMemoryDatabaseBuilder(context, KashoDatabase::class.java).allowMainThreadQueries().build()
+        val debts = DebtRepository(db, RateRepository(db))
+        val id = debts.createDebt(
+            DebtEntity(direction = DebtDirection.OWED_TO_ME, personName = "Ali", originalAmountMinor = 0, currency = USD, date = 100, createdAt = 0, updatedAt = 0),
+            listOf(ProductInput("Bread", 1000, 300, date = 200), ProductInput("Milk", 1000, 200)),
+        )
+        val created = db.debtDao().productsFor(id)
+        assertEquals(listOf(200L, 100L), created.map { it.date }) // no date given -> the debt's date
+        val added = debts.addProduct(id, ProductInput("Eggs", 1000, 500, date = 300))
+        assertEquals(300L, db.debtDao().getProduct(added)!!.date)
+        debts.updateProduct(added, ProductInput("Eggs", 2000, 500)) // date not given -> unchanged
+        assertEquals(300L, db.debtDao().getProduct(added)!!.date)
+        debts.updateProduct(added, ProductInput("Eggs", 2000, 500, date = 400))
+        assertEquals(400L, db.debtDao().getProduct(added)!!.date)
+        assertEquals(300L + 200L + 1_000L, db.debtDao().get(id)!!.originalAmountMinor)
+        db.close()
+    }
+
     @Test fun oldBackupWithoutProductsRestoresOneLinePerDebt() = runBlocking<Unit> {
         val json = """{"app":"KASHO","formatVersion":1,"dbVersion":1,"appVersion":"1.0.0","createdAt":1,"baseCurrency":"USD",
             "wallets":[{"id":1,"name":"Cash","currency":"USD","initialBalanceMinor":0,"iconKey":"cash","archived":false,"sortOrder":0,"createdAt":0}],
@@ -157,6 +203,7 @@ class PersistenceAndBackupTest {
         m.restore(m.parse(json.toByteArray(), null))
         val p = db.debtDao().productsFor(3).single()
         assertEquals(9_000L, p.totalPriceMinor)
+        assertEquals(1L, p.date) // the debt's date
         assertEquals(4_000L, db.debtDao().paidTotal(3))
         db.close()
     }

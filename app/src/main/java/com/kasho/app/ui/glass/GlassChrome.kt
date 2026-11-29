@@ -139,7 +139,7 @@ fun Modifier.glassChromeBlur(): Modifier {
 /** Bottom space a tab screen leaves so its last items scroll clear of the floating glass bar. */
 @Composable
 fun glassBarSpace(): androidx.compose.ui.unit.Dp =
-    116.dp + androidx.compose.foundation.layout.WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    104.dp + androidx.compose.foundation.layout.WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
 
 data class GlassNavItem(val route: String, val label: String, val icon: ImageVector)
 
@@ -187,12 +187,12 @@ fun GlassNavigationBar(items: List<GlassNavItem>, selectedRoute: String?, onSele
                     Box(contentAlignment = Alignment.Center) {
                         Box(
                             Modifier
-                                .size(width = 54.dp, height = 32.dp)
+                                .size(width = 48.dp, height = 28.dp)
                                 .graphicsLayer { alpha = sel; scaleX = 0.7f + 0.3f * sel }
                                 .glassSurface(Glass.shapes.pill, GlassLevel.Accent, 0.dp),
                         )
                         Icon(
-                            item.icon, contentDescription = null, modifier = Modifier.size(22.dp),
+                            item.icon, contentDescription = null, modifier = Modifier.size(20.dp),
                             tint = if (selected) Glass.colors.onAccent else MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
@@ -219,7 +219,7 @@ fun GlassFab(onClick: () -> Unit, modifier: Modifier = Modifier, contentDescript
             if (contentDescription != null) Modifier.semantics { this.contentDescription = contentDescription } else Modifier,
         ),
         shape = Glass.shapes.large,
-        contentPadding = PaddingValues(horizontal = 18.dp, vertical = 16.dp),
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
         content = content,
     )
 }
