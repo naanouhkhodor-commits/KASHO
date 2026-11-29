@@ -4,6 +4,13 @@ All notable changes to KASHO. The release workflow publishes the section that
 matches the tag (e.g. `## [1.0.0]`) as the GitHub Release notes, which the app
 shows in its update screen.
 
+## [1.7.0]
+- New debt screen is shorter: the Dates box and the "Record in wallet" switch are gone. A new debt is dated today automatically; existing debts keep their dates, due dates and wallet.
+- Every part of the debt screen is its own section: person, products, note.
+- Payment methods have colored icons (cash, Whish Money, OMT Pay, bank transfer, other), also shown next to each payment in the history.
+- KASHO logo on the home screen.
+- Prettier light mode: warm pearl background, cleaner white glass, softer shadows and a richer burgundy. Dark-mode burgundy slightly refined. All text keeps readable contrast.
+
 ## [1.6.0]
 - Debts: adding a product is now one simple line — name · price · date · + — at the bottom of the products box, always ready. Editing a product uses the same line in place.
 - Products show just their date (and the quantity only when it isn't 1).

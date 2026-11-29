@@ -88,7 +88,8 @@ data class DebtForm(
     val lines: List<DraftLine> = emptyList(),
     val date: LocalDate = Dates.today(),
     val dueDate: LocalDate? = null,
-    val affectsWallet: Boolean = true,
+    /** New debts are plain records (no wallet movement); existing debts keep what they had. */
+    val affectsWallet: Boolean = false,
     val walletId: Long? = null,
     val reminder: Boolean = true,
     val note: String = "",
@@ -222,16 +223,7 @@ fun DebtEditorScreen(nav: NavHostController, id: Long, directionArg: String) {
                     GlassField(form.phone, { v -> vm.update { it.copy(phone = v) } }, stringResource(R.string.phone_optional), keyboardType = KeyboardType.Phone, ltr = true)
                 }
 
-                // 3. Dates
-                GlassCard(Modifier.fillMaxWidth()) {
-                    SectionTitle(stringResource(R.string.dates))
-                    Spacer(Modifier.height(8.dp))
-                    DateField(stringResource(R.string.debt_date), form.date, { v -> v?.let { vm.update { f -> f.copy(date = it) } } })
-                    Spacer(Modifier.height(10.dp))
-                    DateField(stringResource(R.string.due_date_optional), form.dueDate, { v -> vm.update { it.copy(dueDate = v) } }, clearable = true)
-                }
-
-                // 4. Products
+                // 3. Products
                 GlassCard(Modifier.fillMaxWidth()) {
                     SectionTitle(stringResource(R.string.products)) {
                         if (form.isNew) CurrencyChip(form.currency) { haptics.tap(); currencyDialog = true } else CurrencyChip(form.currency, null)
@@ -288,43 +280,12 @@ fun DebtEditorScreen(nav: NavHostController, id: Long, directionArg: String) {
                     }
                 }
 
-                // 5. Wallet
+                // 4. Note — its own section
                 GlassCard(Modifier.fillMaxWidth()) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Column(Modifier.weight(1f)) {
-                            Text(stringResource(R.string.record_in_wallet), style = MaterialTheme.typography.titleSmall)
-                            Text(
-                                stringResource(if (owedToMe) R.string.record_in_wallet_lent else R.string.record_in_wallet_borrowed),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                        GlassSwitch(form.affectsWallet, { v -> haptics.tap(); vm.update { it.copy(affectsWallet = v) } })
-                    }
-                    if (form.affectsWallet && d.activeWallets.size > 1) {
-                        Spacer(Modifier.height(10.dp))
-                        WalletPicker(d.wallets.filter { !it.archived || it.id == form.walletId }, form.walletId, { w -> haptics.tap(); vm.update { it.copy(walletId = w) } })
-                    }
-                    if (form.dueDate != null) {
-                        Spacer(Modifier.height(12.dp))
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Column(Modifier.weight(1f)) {
-                                Text(stringResource(R.string.due_reminder), style = MaterialTheme.typography.titleSmall)
-                                Text(stringResource(R.string.due_reminder_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            }
-                            GlassSwitch(form.reminder, { v ->
-                                haptics.tap()
-                                vm.update { it.copy(reminder = v) }
-                                if (v && Build.VERSION.SDK_INT >= 33 && !Notifications.canPost(context)) {
-                                    notifPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
-                                }
-                            })
-                        }
-                    }
+                    SectionTitle(stringResource(R.string.note))
+                    Spacer(Modifier.height(8.dp))
+                    GlassField(form.note, { v -> vm.update { it.copy(note = v) } }, stringResource(R.string.note_optional), singleLine = false)
                 }
-
-                // 6. Note
-                GlassField(form.note, { v -> vm.update { it.copy(note = v) } }, stringResource(R.string.note_optional), singleLine = false)
                 Spacer(Modifier.height(8.dp))
             }
             form.error?.let {

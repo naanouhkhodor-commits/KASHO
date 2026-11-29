@@ -135,7 +135,7 @@ class AppScreenshotTest {
         shot("${prefix}_d6_editor_products")
         compose.onAllNodes(androidx.compose.ui.test.hasScrollAction())[0].performScrollToNode(androidx.compose.ui.test.hasTestTag("debt_person"))
         shot("${prefix}_d7_editor_top")
-        compose.onAllNodesWithText(if (prefix.startsWith("ar")) "اليوم" else "Today")[0].performClick()
+        compose.onNodeWithTag("product_date").performScrollTo().performClick()
         shot("${prefix}_d8_date_picker")
     }
 

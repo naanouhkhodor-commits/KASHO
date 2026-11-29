@@ -33,10 +33,12 @@ object Palette {
     val Burgundy900 = Color(0xFF3D0E1A)
     val Burgundy800 = Color(0xFF581427)
     val Burgundy700 = Color(0xFF7A1F35)
+    /** Light-mode primary: a deeper, richer burgundy (7.8:1 on light glass). */
+    val Burgundy650 = Color(0xFF8C2540)
     val Burgundy500 = Color(0xFFA33350)
     val Burgundy400 = Color(0xFFC9566F)
     /** Dark-mode burgundy for text and icons: ≥ 4.5:1 even over the burgundy backdrop light. */
-    val Burgundy300 = Color(0xFFE07A90)
+    val Burgundy300 = Color(0xFFDD7489)
     val Burgundy100 = Color(0xFFF3DCE2)
 
     val IncomeLight = Color(0xFF1D774F) // ≥ 4.5:1 on light glass
@@ -65,7 +67,7 @@ data class KashoExtraColors(
 )
 
 private val LightScheme: ColorScheme = lightColorScheme(
-    primary = Palette.Burgundy700,
+    primary = Palette.Burgundy650,
     onPrimary = Color.White,
     primaryContainer = Palette.Burgundy100,
     onPrimaryContainer = Palette.Burgundy900,
@@ -74,7 +76,7 @@ private val LightScheme: ColorScheme = lightColorScheme(
     secondaryContainer = Palette.Titanium100,
     onSecondaryContainer = Palette.Titanium900,
     tertiary = Palette.Titanium500,
-    background = Palette.Titanium50,
+    background = Color(0xFFF3F1F2),
     onBackground = Palette.Titanium900,
     surface = Color.White,
     onSurface = Palette.Titanium900,

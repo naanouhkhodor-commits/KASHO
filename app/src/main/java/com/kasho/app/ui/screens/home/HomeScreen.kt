@@ -1,5 +1,6 @@
 package com.kasho.app.ui.screens.home
 
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
 import androidx.compose.material.icons.filled.Add
 import com.kasho.app.ui.glass.*
@@ -84,6 +85,12 @@ fun HomeScreen(nav: NavHostController) {
         ) {
             item {
                 Row(verticalAlignment = Alignment.CenterVertically) {
+                    androidx.compose.foundation.Image(
+                        androidx.compose.ui.res.painterResource(R.drawable.kasho_logo),
+                        contentDescription = null,
+                        modifier = Modifier.size(38.dp).clip(RoundedCornerShape(11.dp)),
+                    )
+                    Spacer(Modifier.width(10.dp))
                     Column(Modifier.weight(1f)) {
                         Text("KASHO", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
                         Text(stringResource(R.string.slogan), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)

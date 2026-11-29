@@ -2,6 +2,12 @@
 
 package com.kasho.app.ui.screens.debts
 
+import androidx.compose.material.icons.filled.PriceCheck
+import androidx.compose.material.icons.filled.MoreHoriz
+import androidx.compose.material.icons.filled.AccountBalance
+import androidx.compose.material.icons.filled.CurrencyExchange
+import androidx.compose.material.icons.filled.PhoneAndroid
+import androidx.compose.material.icons.filled.Payments
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.automirrored.filled.Chat
@@ -429,7 +435,10 @@ private fun PaymentRow(p: DebtPaymentEntity, debt: DebtEntity, d: FinanceData, o
     val haptics = LocalHaptics.current
     GlassCard(Modifier.fillMaxWidth(), padding = 12.dp, corner = 20.dp) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f).padding(start = 4.dp)) {
+            val m = PaymentMethod.fromCode(p.method)
+            com.kasho.app.ui.components.IconTile(m?.let { methodIcon(it) } ?: Icons.Filled.PriceCheck, m?.let { methodColor(it) } ?: Kasho.colors.income, size = 34.dp)
+            Spacer(Modifier.width(10.dp))
+            Column(Modifier.weight(1f)) {
                 Text(MoneyFormatter.format(p.amountMinor, debt.currency), style = MaterialTheme.typography.titleSmall, color = Kasho.colors.income)
                 val dual = com.kasho.app.ui.components.DualDisplay.from(d)
                 dual.frozen(p.amountMinor, debt.currency, p.baseCurrency, p.baseRate, p.secondCurrency, p.secondRate)?.let { o ->
@@ -454,6 +463,23 @@ private fun PaymentRow(p: DebtPaymentEntity, debt: DebtEntity, d: FinanceData, o
             RoundAction(Icons.Filled.DeleteOutline, stringResource(R.string.delete_payment), Kasho.colors.expense, { haptics.warning(); onDelete() })
         }
     }
+}
+
+/** Icon and colour badge of each payment method (generic icons, not the companies' trademarks). */
+fun methodIcon(m: PaymentMethod): androidx.compose.ui.graphics.vector.ImageVector = when (m) {
+    PaymentMethod.CASH -> Icons.Filled.Payments
+    PaymentMethod.WHISH -> Icons.Filled.PhoneAndroid
+    PaymentMethod.OMT -> Icons.Filled.CurrencyExchange
+    PaymentMethod.BANK -> Icons.Filled.AccountBalance
+    PaymentMethod.OTHER -> Icons.Filled.MoreHoriz
+}
+
+fun methodColor(m: PaymentMethod): Color = when (m) {
+    PaymentMethod.CASH -> Color(0xFF2E9E6B)
+    PaymentMethod.WHISH -> Color(0xFFD6336C)
+    PaymentMethod.OMT -> Color(0xFFE0A100)
+    PaymentMethod.BANK -> Color(0xFF3F7BD9)
+    PaymentMethod.OTHER -> Color(0xFF8A8F98)
 }
 
 /** Label of a payment method. */
@@ -538,6 +564,8 @@ private fun PaymentForm(
                     stringResource(methodLabel(m)), m == selected,
                     { haptics.tap(); method = m.code; info = null },
                     modifier = Modifier.testTag("method_${m.code}"),
+                    icon = methodIcon(m),
+                    tint = methodColor(m),
                 )
             }
         }
