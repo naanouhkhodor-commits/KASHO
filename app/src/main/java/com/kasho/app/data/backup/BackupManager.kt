@@ -156,10 +156,11 @@ class BackupManager(
                 p.debts.filter { it.id !in withProducts }.map { d ->
                     DebtProductEntity(
                         debtId = d.id, productName = "", quantityMilli = 1000,
-                        unitPriceMinor = d.originalAmountMinor, totalPriceMinor = d.originalAmountMinor, createdAt = d.createdAt,
+                        unitPriceMinor = d.originalAmountMinor, totalPriceMinor = d.originalAmountMinor, createdAt = d.createdAt, date = d.date,
                     )
                 },
             )
+            db.debtDao().fillMissingProductDates()
             db.budgetDao().insertAll(p.budgets)
             db.goalDao().insertAll(p.goals)
             db.rateDao().upsertAll(p.rates)

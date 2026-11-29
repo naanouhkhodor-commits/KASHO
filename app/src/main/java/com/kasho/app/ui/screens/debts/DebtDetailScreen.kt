@@ -153,12 +153,12 @@ fun DebtDetailScreen(nav: NavHostController, id: Long, openPayment: Boolean) {
                             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                                 GlassButton(
                                     onClick = { haptics.tap(); editingPayment = null; payForm = true },
-                                    modifier = Modifier.weight(1f).heightIn(min = 52.dp).testTag("record_payment"),
+                                    modifier = Modifier.weight(1f).heightIn(min = 46.dp).testTag("record_payment"),
                                     shape = RoundedCornerShape(16.dp),
                                 ) { Text(stringResource(R.string.record_payment), maxLines = 1) }
                                 GlassSecondaryButton(
                                     onClick = { haptics.tap(); confirm = Confirm.Settle },
-                                    modifier = Modifier.weight(1f).heightIn(min = 52.dp),
+                                    modifier = Modifier.weight(1f).heightIn(min = 46.dp),
                                     shape = RoundedCornerShape(16.dp),
                                 ) { Text(stringResource(R.string.settle_full)) }
                             }
@@ -206,7 +206,7 @@ fun DebtDetailScreen(nav: NavHostController, id: Long, openPayment: Boolean) {
                             dual = dual, other = debtOther,
                             onSave = { p ->
                                 run(success = { addingProduct = false; productError = null }, onError = { productError = it }) {
-                                    container.debts.addProduct(debt.id, ProductInput(p.name, p.quantityMilli, p.unitPriceMinor))
+                                    container.debts.addProduct(debt.id, ProductInput(p.name, p.quantityMilli, p.unitPriceMinor, Dates.toEpochMillis(p.date)))
                                 }
                             },
                             onCancel = { addingProduct = false; productError = null },
@@ -215,16 +215,20 @@ fun DebtDetailScreen(nav: NavHostController, id: Long, openPayment: Boolean) {
                     }
                 }
                 item {
-                    GlassCard(Modifier.fillMaxWidth(), padding = 10.dp) {
+                    // All products in ONE box: one line each, separated by thin dividers.
+                    GlassCard(Modifier.fillMaxWidth().testTag("products_box"), padding = 12.dp) {
                         products.forEachIndexed { i, p ->
                             if (editingProduct == p.id) {
                                 ProductForm(
                                     dual = dual, other = debtOther,
                                     currency = debt.currency,
-                                    initial = ProductDraft(p.productName.ifBlank { context.getString(R.string.product_original_amount) }, p.quantityMilli, p.unitPriceMinor),
+                                    initial = ProductDraft(
+                                        p.productName.ifBlank { context.getString(R.string.product_original_amount) }, p.quantityMilli, p.unitPriceMinor,
+                                        Dates.toLocalDate(if (p.date != 0L) p.date else debt.date),
+                                    ),
                                     onSave = { draft ->
                                         run(success = { editingProduct = null; productError = null }, onError = { productError = it }) {
-                                            container.debts.updateProduct(p.id, ProductInput(draft.name, draft.quantityMilli, draft.unitPriceMinor))
+                                            container.debts.updateProduct(p.id, ProductInput(draft.name, draft.quantityMilli, draft.unitPriceMinor, Dates.toEpochMillis(draft.date)))
                                         }
                                     },
                                     onCancel = { editingProduct = null; productError = null },
@@ -236,9 +240,10 @@ fun DebtDetailScreen(nav: NavHostController, id: Long, openPayment: Boolean) {
                                     other = debtOther(p.totalPriceMinor), dual = dual,
                                     onEdit = { addingProduct = false; productError = null; editingProduct = p.id },
                                     onDelete = { confirm = Confirm.DeleteProduct(p.id, p.productName) },
+                                    date = Dates.toLocalDate(if (p.date != 0L) p.date else debt.date),
+                                    showDivider = i > 0,
                                 )
                             }
-                            if (i < products.lastIndex) Spacer(Modifier.height(8.dp))
                         }
                         Spacer(Modifier.height(10.dp))
                         Row(Modifier.padding(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -296,7 +301,7 @@ fun DebtDetailScreen(nav: NavHostController, id: Long, openPayment: Boolean) {
                         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                             GlassSecondaryButton(
                                 onClick = { haptics.tap(); nav.navigate(Routes.debtEdit(debt.id, debt.direction.name)) },
-                                modifier = Modifier.weight(1f).heightIn(min = 52.dp).testTag("edit_debt"),
+                                modifier = Modifier.weight(1f).heightIn(min = 46.dp).testTag("edit_debt"),
                                 shape = RoundedCornerShape(16.dp),
                             ) {
                                 Icon(Icons.Filled.EditNote, null)
@@ -305,7 +310,7 @@ fun DebtDetailScreen(nav: NavHostController, id: Long, openPayment: Boolean) {
                             }
                             GlassDangerButton(
                                 onClick = { confirm = Confirm.DeleteDebt },
-                                modifier = Modifier.weight(1f).heightIn(min = 52.dp).testTag("delete_debt"),
+                                modifier = Modifier.weight(1f).heightIn(min = 46.dp).testTag("delete_debt"),
                             ) {
                                 Icon(Icons.Filled.DeleteForever, null)
                                 Spacer(Modifier.width(6.dp))

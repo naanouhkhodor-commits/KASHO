@@ -4,6 +4,12 @@ All notable changes to KASHO. The release workflow publishes the section that
 matches the tag (e.g. `## [1.0.0]`) as the GitHub Release notes, which the app
 shows in its update screen.
 
+## [1.5.0]
+- Debts: all of a debt's products now sit together in one box, one line each, separated by thin dividers.
+- Every product has its own date ("Date taken"), shown next to its quantity and price. New products default to today (or to the debt's date while creating a debt) and the date can be changed when adding or editing a product.
+- Existing products get their debt's date automatically. Safe database upgrade (v3 → v4): one column added, nothing deleted. Old backups restore the same way.
+- More compact design across the app: slightly smaller buttons, chips, switches, tabs, cards, icons and navigation bar.
+
 ## [1.4.0]
 - Daily expenses: a "Spent today" card on Home with an Add expense button. Record an expense with just the amount and a category tap — the date is today automatically, and the name is optional. Today's total and today's expenses appear on the same screen; tap one to edit it, or delete it after a confirmation. A double tap can never record the same expense twice.
 - Smooth Experience (Settings): faster, lighter screens — simpler glass, no blurred shadows, shorter animations without bounce. Nothing is turned off. Older and low-memory phones get it automatically, and KASHO follows Android's "Remove animations" setting.

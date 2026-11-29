@@ -52,4 +52,19 @@ object Migrations {
             ).forEach(db::execSQL)
         }
     }
+
+    /**
+     * v3 -> v4: every product gets its own date. Column added with a default, then existing
+     * products take their debt's date. Nothing else changes; no rows are removed.
+     */
+    val MIGRATION_3_4 = object : Migration(3, 4) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL("ALTER TABLE `debt_products` ADD COLUMN `date` INTEGER NOT NULL DEFAULT 0")
+            db.execSQL(FILL_PRODUCT_DATES)
+        }
+    }
+
+    /** Products without a date take their debt's date (used by the migration and after a restore). */
+    const val FILL_PRODUCT_DATES =
+        "UPDATE `debt_products` SET `date` = COALESCE((SELECT `date` FROM `debts` WHERE `debts`.`id` = `debt_products`.`debtId`), `createdAt`) WHERE `date` = 0"
 }

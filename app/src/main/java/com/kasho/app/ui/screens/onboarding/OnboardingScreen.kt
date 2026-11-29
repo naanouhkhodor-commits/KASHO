@@ -103,7 +103,7 @@ fun OnboardingScreen(onDone: () -> Unit, onRestore: () -> Unit) {
                     Spacer(Modifier.height(16.dp))
                     GlassButton(
                         onClick = { step = 1 },
-                        modifier = Modifier.fillMaxWidth().height(56.dp),
+                        modifier = Modifier.fillMaxWidth().height(50.dp),
                         shape = RoundedCornerShape(18.dp),
                     ) { Text(stringResource(R.string.get_started), style = MaterialTheme.typography.titleMedium) }
                     GlassTextButton(onClick = onRestore) { Text(stringResource(R.string.restore_from_backup)) }
@@ -143,7 +143,7 @@ fun OnboardingScreen(onDone: () -> Unit, onRestore: () -> Unit) {
                     }
                     error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        GlassTextButton(onClick = { step = 0 }, modifier = Modifier.height(56.dp)) { Text(stringResource(R.string.back)) }
+                        GlassTextButton(onClick = { step = 0 }, modifier = Modifier.height(50.dp)) { Text(stringResource(R.string.back)) }
                         GlassButton(
                             onClick = {
                                 val minor = if (opening.isBlank()) 0L else Money.parse(opening, currency)
@@ -170,7 +170,7 @@ fun OnboardingScreen(onDone: () -> Unit, onRestore: () -> Unit) {
                                 }
                             },
                             enabled = !saving,
-                            modifier = Modifier.weight(1f).height(56.dp),
+                            modifier = Modifier.weight(1f).height(50.dp),
                             shape = RoundedCornerShape(18.dp),
                         ) { Text(stringResource(R.string.start), style = MaterialTheme.typography.titleMedium) }
                     }

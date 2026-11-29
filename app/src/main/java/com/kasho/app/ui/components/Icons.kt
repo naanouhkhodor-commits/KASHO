@@ -90,7 +90,7 @@ object KashoIcons {
 
 /** Rounded tinted tile with an icon, used for categories, wallets and record types. */
 @Composable
-fun IconTile(icon: ImageVector, tint: Color, modifier: Modifier = Modifier, size: Dp = 42.dp) {
+fun IconTile(icon: ImageVector, tint: Color, modifier: Modifier = Modifier, size: Dp = 38.dp) {
     val shape = RoundedCornerShape(size * 0.34f)
     Box(
         modifier

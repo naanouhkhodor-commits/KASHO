@@ -129,7 +129,7 @@ class DebtFlowTest {
         compose.onAllNodesWithContentDescription("Edit product")[0].performClick(); settle()
         awaitTag("product_form")
         type("product_price", "380")
-        tag("product_save").performClick(); settle()
+        tag("product_save").performScrollTo().performClick(); settle()
         awaitData { it.debtById[id]!!.originalAmountMinor == 48_000L && it.productsByDebt[id]?.any { p -> p.totalPriceMinor == 38_000L } == true }
 
         // Delete only the charger, after confirmation.
@@ -145,8 +145,13 @@ class DebtFlowTest {
         scrollList(hasTestTag("detail_add_product"))
         tag("detail_add_product").performClick(); settle()
         type("product_name", "Case"); type("product_qty", "2"); type("product_price", "10")
-        tag("product_save").performClick(); settle()
+        tag("product_save").performScrollTo().performClick(); settle()
         awaitData { it.debtById[id]!!.originalAmountMinor == 45_000L && it.productsByDebt[id]?.size == 3 }
+        // The new product carries today's date (the form's default), and all products sit in one box.
+        val case = app.container.data.value!!.productsByDebt[id]!!.first { it.productName == "Case" }
+        assertEquals(com.kasho.app.core.util.Dates.toEpochMillis(com.kasho.app.core.util.Dates.today()), case.date)
+        tag("products_box").assertExists()
+        compose.waitUntil(5_000) { compose.onAllNodesWithTag("product_meta").fetchSemanticsNodes().size == 3 }
     }
 
     @Test fun paymentsAddEditRejectOverpayment() {

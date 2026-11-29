@@ -49,14 +49,14 @@ abstract class KashoDatabase : RoomDatabase() {
     abstract fun rateDao(): RateDao
 
     companion object {
-        const val VERSION = 3
+        const val VERSION = 4
         const val NAME = "kasho.db"
 
         /**
          * Every schema change MUST bump [VERSION] and add an explicit Migration here.
          * Destructive migration is never enabled: user data must survive every update.
          */
-        val MIGRATIONS: Array<Migration> = arrayOf(Migrations.MIGRATION_1_2, Migrations.MIGRATION_2_3)
+        val MIGRATIONS: Array<Migration> = arrayOf(Migrations.MIGRATION_1_2, Migrations.MIGRATION_2_3, Migrations.MIGRATION_3_4)
 
         fun build(context: Context): KashoDatabase =
             Room.databaseBuilder(context.applicationContext, KashoDatabase::class.java, NAME)

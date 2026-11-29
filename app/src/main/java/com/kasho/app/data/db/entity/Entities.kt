@@ -144,6 +144,11 @@ data class DebtProductEntity(
     val totalPriceMinor: Long,
     val sortOrder: Int = 0,
     val createdAt: Long,
+    /**
+     * The day the product was taken (start-of-day epoch millis). Added in DB v4; older products
+     * get their debt's date. 0 only exists transiently (e.g. an old backup) and means "debt date".
+     */
+    @androidx.room.ColumnInfo(defaultValue = "0") val date: Long = 0,
 )
 
 /** A payment against a debt, in the debt's currency. Optionally moves cash in a wallet. */

@@ -249,7 +249,8 @@ class TransactionRepository(
 }
 
 /** A product line as entered by the user (before it belongs to a saved debt). */
-data class ProductInput(val name: String, val quantityMilli: Long, val unitPriceMinor: Long)
+/** [date]: the day the product was taken (start-of-day millis); null = the debt's date (or unchanged on edit). */
+data class ProductInput(val name: String, val quantityMilli: Long, val unitPriceMinor: Long, val date: Long? = null)
 
 class DebtRepository(
     private val db: KashoDatabase,
@@ -291,6 +292,7 @@ class DebtRepository(
                 DebtProductEntity(
                     debtId = id, productName = p.name.trim(), quantityMilli = p.quantityMilli,
                     unitPriceMinor = p.unitPriceMinor, totalPriceMinor = lineTotal, sortOrder = i, createdAt = now,
+                    date = p.date ?: debt.date,
                 ),
             )
         }
@@ -336,6 +338,7 @@ class DebtRepository(
                 debtId = debtId, productName = p.name.trim(), quantityMilli = p.quantityMilli,
                 unitPriceMinor = p.unitPriceMinor, totalPriceMinor = lineTotal,
                 sortOrder = dao.maxProductOrder(debtId) + 1, createdAt = clock.now(),
+                date = p.date ?: debt.date,
             ),
         )
         recalculate(debt)
@@ -347,7 +350,10 @@ class DebtRepository(
         val debt = dao.get(product.debtId) ?: throw KashoError.NotFound
         val (p, lineTotal) = validate(input, debt.currency)
         dao.updateProduct(
-            product.copy(productName = p.name.trim(), quantityMilli = p.quantityMilli, unitPriceMinor = p.unitPriceMinor, totalPriceMinor = lineTotal),
+            product.copy(
+                productName = p.name.trim(), quantityMilli = p.quantityMilli, unitPriceMinor = p.unitPriceMinor,
+                totalPriceMinor = lineTotal, date = p.date ?: product.date,
+            ),
         )
         recalculate(debt)
     }

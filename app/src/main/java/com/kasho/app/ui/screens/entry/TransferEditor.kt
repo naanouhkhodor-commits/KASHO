@@ -217,7 +217,7 @@ fun TransferEditorScreen(nav: NavHostController, id: Long) {
             GlassButton(
                 onClick = { vm.save(title) },
                 enabled = !form.saving,
-                modifier = Modifier.fillMaxWidth().padding(16.dp).navigationBarsPadding().height(56.dp),
+                modifier = Modifier.fillMaxWidth().padding(16.dp).navigationBarsPadding().height(50.dp),
                 shape = RoundedCornerShape(18.dp),
             ) { Text(stringResource(R.string.save), style = MaterialTheme.typography.titleMedium) }
         }
