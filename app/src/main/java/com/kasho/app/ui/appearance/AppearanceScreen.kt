@@ -117,7 +117,8 @@ class AppearanceViewModel(private val container: AppContainer) : ViewModel() {
     fun apply(): Boolean {
         val d = _draft.value ?: return false
         if (AppearanceCheck.issuesBothModes(d).isNotEmpty()) return false
-        viewModelScope.launch { container.settings.setAppearance(d) }
+        // Saved on the IO dispatcher: independent of the UI thread, survives quick navigation.
+        viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) { container.settings.setAppearance(d) }
         _saved.value = d
         return true
     }
