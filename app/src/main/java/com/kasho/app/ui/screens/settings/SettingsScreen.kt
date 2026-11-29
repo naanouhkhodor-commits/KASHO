@@ -88,11 +88,26 @@ fun SettingsScreen(nav: NavHostController) {
     val notifPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
 
     val currentLang = AppCompatDelegate.getApplicationLocales().toLanguageTags().substringBefore('-').ifEmpty { "" }
-    val langLabel = when (currentLang) {
-        "ar" -> stringResource(R.string.lang_arabic)
-        "en" -> stringResource(R.string.lang_english)
-        else -> stringResource(R.string.lang_system)
-    }
+    // Every UI language, shown in its own name. Hebrew is deliberately not offered.
+    val languages = listOf(
+        "" to stringResource(R.string.lang_system),
+        "en" to stringResource(R.string.lang_english),
+        "ar" to stringResource(R.string.lang_arabic),
+        "fr" to stringResource(R.string.lang_french),
+        "es" to stringResource(R.string.lang_spanish),
+        "de" to stringResource(R.string.lang_german),
+        "tr" to stringResource(R.string.lang_turkish),
+        "fa" to stringResource(R.string.lang_persian),
+        "ur" to stringResource(R.string.lang_urdu),
+        "ru" to stringResource(R.string.lang_russian),
+        "pt" to stringResource(R.string.lang_portuguese),
+        "id" to stringResource(R.string.lang_indonesian),
+        "hi" to stringResource(R.string.lang_hindi),
+        "zh-CN" to stringResource(R.string.lang_chinese),
+    )
+    val langLabel = languages.firstOrNull { it.first.isNotEmpty() && it.first.substringBefore('-') == currentLang }?.second
+        ?: stringResource(R.string.lang_system)
+    val selectedLangTag = languages.firstOrNull { it.first.isNotEmpty() && it.first.substringBefore('-') == currentLang }?.first ?: ""
 
     KashoBackground {
         Column(Modifier.fillMaxSize().statusBarsPadding()) {
@@ -226,8 +241,8 @@ fun SettingsScreen(nav: NavHostController) {
     if (languageDialog) {
         ChoiceDialog(
             title = stringResource(R.string.language),
-            options = listOf("" to stringResource(R.string.lang_system), "en" to stringResource(R.string.lang_english), "ar" to stringResource(R.string.lang_arabic)),
-            selected = currentLang,
+            options = languages,
+            selected = selectedLangTag,
             onDismiss = { languageDialog = false },
         ) { tag ->
             AppCompatDelegate.setApplicationLocales(

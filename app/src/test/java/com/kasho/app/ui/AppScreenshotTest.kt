@@ -180,6 +180,17 @@ class AppScreenshotTest {
 
     @Test @Config(qualifiers = "ar-w400dp-h860dp-night-xhdpi") fun appearanceArabicDark() { launch(arabic = true); appearanceTour("ar_dark", "الإعدادات") }
 
+    /** Every added language renders the home screen in its own words (Persian RTL, Chinese). */
+    @Test @Config(qualifiers = "fa-w400dp-h860dp-night-xhdpi") fun persianDark() {
+        launch(); compose.onNodeWithText("خانه").assertExists(); shot("fa_dark_01_home")
+        tab("debts"); shot("fa_dark_02_debts")
+    }
+
+    @Test @Config(qualifiers = "zh-rCN-w400dp-h860dp-xhdpi") fun chineseLight() {
+        launch(); compose.onNodeWithText("首页").assertExists(); shot("zh_light_01_home")
+        tab("reports"); shot("zh_light_02_reports")
+    }
+
     /** The whole app with a custom look: Ocean Blue, large text, compact spacing, custom debt colours. */
     @Test @Config(qualifiers = "ar-w400dp-h860dp-night-xhdpi") fun customThemeEverywhere() {
         val app = ApplicationProvider.getApplicationContext<KashoApp>()

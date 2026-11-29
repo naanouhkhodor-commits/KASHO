@@ -52,7 +52,7 @@ android {
         buildConfigField("String", "UPDATE_REPO", "\"$updateRepo\"")
         vectorDrawables { useSupportLibrary = true }
         // Only ship the languages KASHO is translated into.
-        resourceConfigurations += setOf("en", "ar")
+        resourceConfigurations += setOf("en", "ar", "fr", "es", "de", "tr", "fa", "ur", "ru", "pt", "in", "hi", "zh-rCN")
     }
 
     // Two distributions of the same app (same applicationId, same signing key):
