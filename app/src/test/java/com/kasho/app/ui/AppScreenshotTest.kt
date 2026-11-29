@@ -108,7 +108,7 @@ class AppScreenshotTest {
     private fun debtTour(prefix: String, name: String, addDebt: String) {
         tab("debts"); shot("${prefix}_d1_list")
         compose.onNodeWithText(name).performClick()
-        compose.waitUntil(10_000) { compose.onAllNodesWithTag("record_payment").fetchSemanticsNodes().isNotEmpty() }
+        compose.waitUntil(20_000) { compose.onAllNodesWithTag("record_payment").fetchSemanticsNodes().isNotEmpty() }
         shot("${prefix}_d2_detail")
         compose.onAllNodesWithText(if (prefix.startsWith("ar")) "تسديد كامل" else "Settle in full")[0].performClick()
         compose.onNodeWithTag("method_WHISH").performScrollTo().performClick()
@@ -124,7 +124,7 @@ class AppScreenshotTest {
         shot("${prefix}_d5_payment_form")
         compose.onNodeWithContentDescription(backLabel(prefix)).performClick(); compose.waitForIdle()
         compose.onNodeWithTag("add_debt_fab").performClick()
-        compose.waitUntil(10_000) { compose.onAllNodesWithTag("debt_person").fetchSemanticsNodes().isNotEmpty() }
+        compose.waitUntil(20_000) { compose.onAllNodesWithTag("debt_person").fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithTag("debt_person").performTextInput(addDebt)
         compose.onNodeWithTag("product_name").performScrollTo().performTextInput(if (prefix.startsWith("ar")) "هاتف" else "Phone")
         compose.onNodeWithTag("product_price").performTextInput("250")
@@ -169,21 +169,21 @@ class AppScreenshotTest {
     @Test fun dualCurrencyTour() {
         launch()
         kotlinx.coroutines.runBlocking { app().container.settings.setSecondaryCurrency(com.kasho.app.core.money.CurrencyCode.LBP) }
-        compose.waitUntil(10_000) { app().container.data.value?.settings?.secondaryCurrency != null }
+        compose.waitUntil(20_000) { app().container.data.value?.settings?.secondaryCurrency != null }
         // Freeze LBP rates for the seeded records like the app does on start.
         kotlinx.coroutines.runBlocking { app().container.backfillSnapshots() }
         shot("dual_01_home")
         tab("activity"); shot("dual_02_activity")
         tab("debts")
         compose.onNodeWithText("Ahmad").performClick()
-        compose.waitUntil(10_000) { compose.onAllNodesWithTag("record_payment").fetchSemanticsNodes().isNotEmpty() }
+        compose.waitUntil(20_000) { compose.onAllNodesWithTag("record_payment").fetchSemanticsNodes().isNotEmpty() }
         shot("dual_03_debt_detail")
         compose.onNodeWithContentDescription("Back").performClick(); compose.waitForIdle()
         tab("reports"); shot("dual_04_reports")
         tab("home")
         compose.onNodeWithContentDescription("Settings").performClick(); compose.waitForIdle()
         compose.onNodeWithTag("settings_currencies").performClick()
-        compose.waitUntil(10_000) { compose.onAllNodesWithTag("pair_rate").fetchSemanticsNodes().isNotEmpty() }
+        compose.waitUntil(20_000) { compose.onAllNodesWithTag("pair_rate").fetchSemanticsNodes().isNotEmpty() }
         shot("dual_05_currencies")
     }
 

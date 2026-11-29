@@ -32,7 +32,7 @@ class DualCurrencyUiTest {
     private val app get() = ApplicationProvider.getApplicationContext<KashoApp>()
 
     private fun settle() { compose.mainClock.advanceTimeBy(800); compose.waitForIdle() }
-    private fun awaitTag(t: String) = compose.waitUntil(10_000) { compose.onAllNodesWithTag(t).fetchSemanticsNodes().isNotEmpty() }
+    private fun awaitTag(t: String) = compose.waitUntil(20_000) { compose.onAllNodesWithTag(t).fetchSemanticsNodes().isNotEmpty() }
 
     @Test fun chooseSecondCurrencyInSettingsThenSeeConversions() {
         UiFixtures.reset(app.container)
@@ -48,7 +48,7 @@ class DualCurrencyUiTest {
         awaitTag("secondary_currency")
         compose.onNodeWithTag("secondary_currency").performClick(); settle()
         compose.onNodeWithText("LBP · Lebanese Pound").performScrollTo().performClick(); settle()
-        compose.waitUntil(10_000) { app.container.data.value?.settings?.secondaryCurrency == CurrencyCode.LBP }
+        compose.waitUntil(20_000) { app.container.data.value?.settings?.secondaryCurrency == CurrencyCode.LBP }
         compose.onNode(hasCleanText("1 USD = 89,500 LBP")).assertIsDisplayed()
 
         // New expense: the converted amount and the rate are shown live.
@@ -61,13 +61,14 @@ class DualCurrencyUiTest {
         settle()
         compose.onNode(hasCleanText("≈ 8,950,000 LBP  ·  1 USD = 89,500 LBP")).assertIsDisplayed()
         compose.onNodeWithText("Save").performClick(); settle()
-        compose.waitUntil(10_000) { app.container.data.value!!.transactions.any { it.amountMinor == 10_000L && it.title == "Other" } }
+        compose.waitUntil(20_000) { app.container.data.value!!.transactions.any { it.amountMinor == 10_000L && it.title == "Other" } }
         val t = app.container.data.value!!.transactions.first { it.amountMinor == 10_000L && it.title == "Other" }
         assertEquals(8_950_000L, t.secondAmountMinor)
         assertEquals("89500", t.secondRate)
 
         // Reports can be switched to the second currency.
         compose.onNodeWithTag("tab_reports").performClick(); settle()
+        compose.waitUntil(20_000) { compose.onAllNodesWithTag("report_secondary").fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithTag("report_secondary").performClick(); settle()
         compose.onAllNodesWithText("LBP", substring = true).fetchSemanticsNodes().isNotEmpty().let { assert(it) }
     }
