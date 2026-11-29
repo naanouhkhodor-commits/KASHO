@@ -1,5 +1,7 @@
 package com.kasho.app.ui.screens.home
 
+import androidx.compose.ui.platform.testTag
+import androidx.compose.material.icons.filled.Add
 import com.kasho.app.ui.glass.*
 
 import com.kasho.app.ui.glass.glassBarSpace
@@ -99,6 +101,7 @@ fun HomeScreen(nav: NavHostController) {
             }
 
             item { BalanceCard(s) { nav.navigate(Routes.WALLETS) } }
+            item { TodayCard(s, onOpen = { nav.navigate(Routes.TODAY) }) }
 
             if (s.missing.isNotEmpty()) {
                 item {
@@ -186,6 +189,30 @@ private fun BalanceCard(s: DashboardState, onClick: () -> Unit) {
             style = MaterialTheme.typography.labelMedium,
             color = Color.White.copy(alpha = 0.7f),
         )
+    }
+}
+
+/** Today's spending at a glance, with a one-tap way to add an expense. */
+@Composable
+private fun TodayCard(s: DashboardState, onOpen: () -> Unit) {
+    GlassCard(Modifier.fillMaxWidth().testTag("home_today"), onClick = onOpen) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(stringResource(R.string.spent_today), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Spacer(Modifier.height(4.dp))
+                AmountText(s.todayExpense, s.base, style = MaterialTheme.typography.headlineSmall, color = Kasho.colors.expense, hidden = s.hidden)
+                Text(
+                    LocalContext.current.resources.getQuantityString(R.plurals.expenses_count, s.todayCount, s.todayCount),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            GlassButton(onClick = onOpen, modifier = Modifier.height(48.dp).testTag("home_add_expense")) {
+                Icon(Icons.Filled.Add, contentDescription = null, modifier = Modifier.size(20.dp))
+                Spacer(Modifier.width(6.dp))
+                Text(stringResource(R.string.add_expense))
+            }
+        }
     }
 }
 

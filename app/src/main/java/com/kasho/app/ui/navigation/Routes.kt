@@ -30,6 +30,7 @@ object Routes {
     fun debtDetail(id: Long, pay: Boolean = false) = "debt/$id?pay=$pay"
 
     const val PAY_PICKER = "payPicker"
+    const val TODAY = "today"
 
     const val SETTINGS = "settings"
     const val WALLETS = "settings/wallets"
@@ -39,6 +40,7 @@ object Routes {
     const val BACKUP = "settings/backup"
     const val UPDATES = "settings/updates"
     const val ABOUT = "settings/about"
+    const val PRIVACY = "settings/privacy"
 
     val tabs = listOf(HOME, ACTIVITY, DEBTS, PLAN, REPORTS)
 }

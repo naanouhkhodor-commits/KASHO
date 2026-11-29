@@ -18,7 +18,6 @@
     <string name="all_categories">كل التصنيفات</string>
     <string name="all_categories_have_limits">جميع التصنيفات لديها حد بالفعل.</string>
     <string name="allow_install">السماح بتثبيت التحديثات</string>
-    <string name="already_paid">المدفوع حتى الآن: %1$s</string>
     <string name="amount">المبلغ</string>
     <string name="amount_received">المبلغ المستلم</string>
     <string name="app">التطبيق</string>
@@ -78,6 +77,7 @@
     <string name="confirm_password">تأكيد كلمة المرور</string>
     <string name="continue_label">متابعة</string>
     <string name="converted_to_wallet">سيُحتسب في المحفظة بسعر %1$s</string>
+    <string name="copyright_line">© %1$s KOPTAN &amp; YOUSSEF\nجميع الحقوق محفوظة.</string>
     <string name="create_backup">إنشاء نسخة احتياطية</string>
     <string name="create_backup_hint">ملف واحد يحتوي جميع بياناتك</string>
     <string name="csv_converted">المبلغ (%1$s)</string>
@@ -104,6 +104,7 @@
     <string name="current_balance_optional">الرصيد الحالي (اختياري)</string>
     <string name="current_version">الإصدار %1$s</string>
     <string name="daily_average">المعدل اليومي</string>
+    <string name="daily_expenses">المصروف اليومي</string>
     <string name="data_and_privacy">البيانات والخصوصية</string>
     <string name="data_kept_note">تبقى بياناتك على الهاتف ويتم الحفاظ عليها أثناء التحديث.</string>
     <string name="date">التاريخ</string>
@@ -130,7 +131,6 @@
     <string name="delete_category_text">حذف \"%1$s\"؟ ستنتقل عملياته إلى \"أخرى\".</string>
     <string name="delete_category_title">حذف التصنيف</string>
     <string name="delete_debt">حذف الدين</string>
-    <string name="delete_debt_text">سيتم حذف الدين وسجل دفعاته، وإعادة احتساب أرصدة المحافظ.</string>
     <string name="delete_debt_text_products">سيتم حذف الدين مع جميع منتجاته ودفعاته، وإعادة احتساب أرصدة المحافظ.</string>
     <string name="delete_debt_title">حذف الدين؟</string>
     <string name="delete_everything">حذف كل شيء</string>
@@ -146,6 +146,8 @@
     <string name="delete_record_title">حذف العملية؟</string>
     <string name="delete_wallet">حذف المحفظة</string>
     <string name="delete_wallet_hint">يمكن حذف المحافظ الفارغة فقط. قم بأرشفة المحافظ التي تحتوي عمليات.</string>
+    <string name="developer">تطوير</string>
+    <string name="developer_name">KOPTAN &amp; YOUSSEF</string>
     <string name="downloading">جارٍ التنزيل… %1$d%%</string>
     <string name="dual_rate_missing">حدّد سعر الصرف لعرض العملة الثانية.</string>
     <string name="due_date">تاريخ الاستحقاق</string>
@@ -204,9 +206,11 @@
     <string name="exchange_rates">أسعار الصرف</string>
     <string name="exchange_rates_hint">حدّد أسعارك بنفسك، تعمل دون إنترنت</string>
     <string name="expense">مصروف</string>
+    <string name="expense_added">تمت إضافة المصروف ✓</string>
     <string name="expense_distribution">توزيع المصاريف</string>
     <string name="expense_name">ما هو المصروف؟</string>
     <string name="expenses">المصاريف</string>
+    <string name="expenses_that_day">مصاريف ذلك اليوم</string>
     <string name="export_csv">تصدير CSV</string>
     <string name="export_csv_hint">افتح عملياتك في Excel أو Google Sheets</string>
     <string name="export_done">تم التصدير بنجاح.</string>
@@ -240,7 +244,7 @@
     <string name="later">لاحقاً</string>
     <string name="left">المتبقي</string>
     <string name="licenses">تراخيص المصادر المفتوحة</string>
-    <string name="licenses_text">خط IBM Plex Sans Arabic — رخصة SIL Open Font 1.1. مكتبات AndroidX و Jetpack Compose و Kotlin — رخصة Apache 2.0.</string>
+    <string name="licenses_text">خط IBM Plex Sans Arabic — رخصة SIL Open Font 1.1. مكتبات AndroidX و Jetpack Compose و Kotlin و kotlinx و Haze — رخصة Apache 2.0.</string>
     <string name="limit">الحد</string>
     <string name="list_separator">، </string>
     <string name="manage_debt">إدارة الدين</string>
@@ -270,6 +274,8 @@
     <string name="no_changelog">لا توجد ملاحظات للإصدار.</string>
     <string name="no_expenses_period">لا توجد مصاريف في هذه الفترة</string>
     <string name="no_expenses_period_message">سيتم تحليل المصاريف المسجلة هنا.</string>
+    <string name="no_expenses_today">لا مصاريف بعد</string>
+    <string name="no_expenses_today_hint">اكتب المبلغ في الأعلى ثم اضغط «إضافة مصروف».</string>
     <string name="no_goals_message">تدّخر لسيارة أو رحلة أو للطوارئ؟ أنشئ هدفاً وتابع تقدمك.</string>
     <string name="no_goals_title">لا توجد أهداف ادخار</string>
     <string name="no_open_debts">لا توجد ديون مفتوحة</string>
@@ -288,15 +294,12 @@
     <string name="open">مفتوحة</string>
     <string name="opening_balance">الرصيد الافتتاحي</string>
     <string name="optional_title_hint">اختياري — يُستخدم اسم التصنيف إذا ترك فارغاً</string>
-    <string name="original_amount">المبلغ الأصلي</string>
     <string name="others">أخرى</string>
     <string name="over_budget">تجاوز</string>
-    <string name="overdue">متأخر</string>
     <string name="overdue_since">متأخر منذ %1$s</string>
     <string name="owed_to_me">ديون لي</string>
     <string name="owed_to_me_explain">الأموال التي يجب أن أحصل عليها من الآخرين.</string>
     <string name="owes_you">مستحق لك</string>
-    <string name="paid_of">مدفوع %1$s من %2$s</string>
     <string name="password">كلمة المرور</string>
     <string name="password_warning">إذا نسيت كلمة المرور فلن يمكن فتح النسخة.</string>
     <string name="pay_full_remaining">دفع كامل المبلغ المتبقي</string>
@@ -314,10 +317,29 @@
     <string name="person">الشخص</string>
     <string name="person_name">اسم الشخص</string>
     <string name="phone_optional">رقم الهاتف (اختياري)</string>
+    <string name="pp_backup">النسخ الاحتياطية وملفات CSV تُنشأ فقط عندما تطلب ذلك وتُحفظ حيث تختار. يمكن حماية النسخة بكلمة مرور (AES‑256‑GCM) ولا تُحفظ كلمة المرور أبداً. النسخ الاحتياطي السحابي لنظام Android معطّل لـ KASHO، والنقل المباشر من هاتف إلى هاتف قد ينسخ بياناتك إلى هاتفك الجديد.</string>
+    <string name="pp_backup_title">النسخ الاحتياطي والتصدير</string>
+    <string name="pp_changes">إذا تغيّرت هذه السياسة تصل النسخة الجديدة مع تحديث التطبيق وتظهر هنا. للتواصل: KOPTAN &amp; YOUSSEF عبر المستودع الرسمي لـ KASHO.</string>
+    <string name="pp_changes_title">التغييرات والتواصل</string>
+    <string name="pp_children">KASHO أداة عامة لإدارة المال الشخصي وليس موجهاً للأطفال.</string>
+    <string name="pp_children_title">الأطفال</string>
+    <string name="pp_collect">لا شيء. لا يجمع KASHO أي بيانات شخصية أو مالية ولا يبيعها ولا يشاركها، ولا يحتوي إعلانات أو أدوات تحليل أو تتبع أو تقارير أعطال.</string>
+    <string name="pp_collect_title">ما يجمعه KASHO</string>
+    <string name="pp_control">احذف كل شيء من الإعدادات › حذف جميع البيانات، أو احذف التطبيق. لا يُحفظ شيء في أي مكان آخر، لذلك لا يوجد ما يُطلب حذفه لاحقاً.</string>
+    <string name="pp_control_title">تحكمك ببياناتك</string>
+    <string name="pp_intro">تطبيق KASHO من تطوير KOPTAN &amp; YOUSSEF. توضح هذه السياسة ما يحدث لمعلوماتك عند استخدام التطبيق.</string>
+    <string name="pp_network_direct">الطلب الوحيد عبر الشبكة هو التحقق الاختياري من الإصدارات الجديدة على GitHub ‏(api.github.com و github.com). لا يحتوي أي بيانات شخصية أو مالية، وكأي طلب ويب يرى GitHub عنوان IP الخاص بك. يمكنك إيقاف الفحص التلقائي من الإعدادات › التحديثات.</string>
+    <string name="pp_network_play">هذه النسخة من KASHO لا تستخدم الإنترنت إطلاقاً. التحديثات تصل عبر Google Play.</string>
+    <string name="pp_network_title">الإنترنت</string>
+    <string name="pp_permissions_direct">الإشعارات — تذكيرات مواعيد الديون، تُنشأ على جهازك. الإنترنت — للتحقق من التحديثات فقط. تثبيت التطبيقات — لتثبيت تحديث وافقت عليه فقط، ويطلب Android تأكيدك في كل مرة.</string>
+    <string name="pp_permissions_play">الإشعارات — تذكيرات مواعيد الديون، تُنشأ على جهازك. لا تُستخدم أي أذونات أخرى.</string>
+    <string name="pp_permissions_title">الأذونات</string>
+    <string name="pp_store">كل ما تدخله — المحافظ والمصاريف والدخل والديون والدفعات والميزانيات والأهداف والتصنيفات وأسعار الصرف والإعدادات — يُحفظ على جهازك فقط داخل التخزين الخاص بالتطبيق. لا يوجد حساب ولا خادم ولا مزامنة سحابية.</string>
+    <string name="pp_store_title">ما يحفظه KASHO</string>
+    <string name="pp_updated">آخر تحديث: 29 نوفمبر 2026</string>
     <string name="previous">السابق</string>
     <string name="primary_currency">العملة الأصلية</string>
-    <string name="privacy">الخصوصية</string>
-    <string name="privacy_full">جميع بياناتك المالية مخزنة على هذا الهاتف فقط. لا يوجد حساب ولا سحابة ولا تحليلات. الطلب الوحيد عبر الشبكة هو التحقق الاختياري من الإصدارات الجديدة على GitHub، ولا يحتوي أي بيانات شخصية أو مالية.</string>
+    <string name="privacy_policy">سياسة الخصوصية</string>
     <string name="privacy_text">بياناتك لا تغادر هذا الهاتف</string>
     <string name="product_name">اسم المنتج</string>
     <string name="product_original_amount">المبلغ الأصلي</string>
@@ -328,6 +350,8 @@
     <string name="protect_with_password">حماية بكلمة مرور</string>
     <string name="quantity">الكمية</string>
     <string name="quick_add">إضافة سريعة</string>
+    <string name="quick_expense">مصروف سريع</string>
+    <string name="quick_expense_hint">المبلغ، التصنيف، وانتهى</string>
     <string name="rate_frozen_note">تستخدم العمليات الجديدة هذا السعر، وتحتفظ العمليات المحفوظة بسعرها وقت التسجيل.</string>
     <string name="rate_hint">استخدم سعر اليوم من مصرفك أو الصرّاف. تحتفظ العمليات القديمة بالسعر الذي حُفظت به.</string>
     <string name="rate_needed">حدّد سعراً بين %1$s و %2$s للمتابعة.</string>
@@ -339,8 +363,8 @@
     <string name="record_in_wallet_lent">يُخصم المال المُقرض من المحفظة (لا يُحتسب مصروفاً).</string>
     <string name="record_payment">تسجيل دفعة</string>
     <string name="record_payment_hint">دفعة جزئية أو كاملة لدين</string>
-    <string name="reduce_effects">تخفيف تأثيرات الزجاج</string>
-    <string name="reduce_effects_hint">مظهر أخف للهواتف الأبطأ ولتوفير البطارية</string>
+    <string name="reduce_effects">تجربة سلسة</string>
+    <string name="reduce_effects_hint">أسرع وأخف: زجاج مبسّط وحركات أقصر</string>
     <string name="remaining">المتبقي</string>
     <string name="remaining_amount">المتبقي: %1$s</string>
     <string name="remove">إزالة</string>
@@ -353,12 +377,16 @@
     <string name="restore_confirm_title">استعادة هذه النسخة؟</string>
     <string name="restore_done">تمت استعادة البيانات بنجاح.</string>
     <string name="restore_from_backup">لدي نسخة احتياطية — استعادتها</string>
+    <string name="rights_text">KASHO باسمه وشعاره وتصميمه وشيفرته المصدرية ملك لـ KOPTAN &amp; YOUSSEF. لا يُسمح بنسخ التطبيق أو شيفرته أو تعديلهما أو إعادة توزيعهما دون إذن كتابي. المكتبات الخارجية تبقى خاضعة لتراخيصها مفتوحة المصدر.</string>
+    <string name="rights_title">حقوق الملكية</string>
     <string name="save">حفظ</string>
     <string name="save_debt">حفظ الدين</string>
     <string name="saved_of">تم ادخار %1$s من %2$s</string>
     <string name="savings">الادخار</string>
     <string name="savings_goals">أهداف الادخار</string>
     <string name="savings_rate">احتفظت بـ %1$d%% من دخلك</string>
+    <string name="screen_privacy">حماية الشاشة</string>
+    <string name="screen_privacy_hint">منع لقطات الشاشة وإخفاء KASHO في التطبيقات الأخيرة</string>
     <string name="search">بحث</string>
     <string name="search_hint">ابحث بالاسم أو الملاحظة أو التصنيف أو المبلغ</string>
     <string name="search_person">ابحث باسم الشخص</string>
@@ -385,6 +413,8 @@
     <string name="sort_oldest">الأقدم</string>
     <string name="sort_remaining">الأعلى متبقياً</string>
     <string name="spent">المصروف</string>
+    <string name="spent_on">المصروف في %1$s</string>
+    <string name="spent_today">مصروف اليوم</string>
     <string name="start">ابدأ</string>
     <string name="status_open">مفتوح</string>
     <string name="status_overdue">متأخر</string>
@@ -405,6 +435,7 @@
     <string name="theme_system">حسب النظام</string>
     <string name="to_wallet">إلى</string>
     <string name="today">اليوم</string>
+    <string name="todays_expenses">مصاريف اليوم</string>
     <string name="top_categories">أكثر التصنيفات إنفاقاً</string>
     <string name="top_category">أكثر تصنيف</string>
     <string name="total">الإجمالي</string>
@@ -427,6 +458,7 @@
     <string name="update_security_note">تُنزّل التحديثات من إصدارات GitHub الرسمية فقط، ويتم التحقق منها بـ SHA-256 وتوقيع التطبيق، ولا تُثبّت إلا بعد موافقتك.</string>
     <string name="updated_on">حُدّث %1$s</string>
     <string name="updates">التحديثات</string>
+    <string name="updates_via_play">الإصدار %1$s · التحديثات عبر Google Play</string>
     <string name="verified_ready">تم التنزيل والتحقق ✓</string>
     <string name="version_from_to">%1$s ← %2$s</string>
     <string name="version_label">الإصدار %1$s (%2$d)</string>
@@ -450,6 +482,14 @@
         <item quantity="few">%d ديون تحتاج انتباهك</item>
         <item quantity="many">%d ديناً تحتاج انتباهك</item>
         <item quantity="other">%d دين تحتاج انتباهك</item>
+    </plurals>
+    <plurals name="expenses_count">
+        <item quantity="zero">لا مصاريف</item>
+        <item quantity="one">مصروف واحد</item>
+        <item quantity="two">مصروفان</item>
+        <item quantity="few">%d مصاريف</item>
+        <item quantity="many">%d مصروفاً</item>
+        <item quantity="other">%d مصروف</item>
     </plurals>
     <plurals name="open_debts">
         <item quantity="zero">لا ديون مفتوحة</item>

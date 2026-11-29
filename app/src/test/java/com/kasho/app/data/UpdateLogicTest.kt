@@ -39,6 +39,23 @@ class UpdateLogicTest {
         assertTrue(info.changelog.contains("New reports"))
     }
 
+    @Test fun playBundleNextToTheApkIsNeverPickedForInAppUpdates() {
+        // 1.4.0+ releases also carry the Google Play .aab: the updater must take the APK and its own checksum.
+        val r = GitHubRelease(
+            tagName = "v1.4.0",
+            body = "notes",
+            assets = listOf(
+                GitHubAsset("KASHO-1.4.0-play.aab", "$base/KASHO-1.4.0-play.aab", 3000),
+                GitHubAsset("KASHO-1.4.0-play.aab.sha256", "$base/KASHO-1.4.0-play.aab.sha256", 90),
+                GitHubAsset("KASHO-1.4.0.apk", "$base/KASHO-1.4.0.apk", 2000),
+                GitHubAsset("KASHO-1.4.0.apk.sha256", "$base/KASHO-1.4.0.apk.sha256", 90),
+            ),
+        )
+        val info = ReleaseParser.toUpdate(r, "1.3.0")!!
+        assertEquals("$base/KASHO-1.4.0.apk", info.apkUrl)
+        assertEquals("$base/KASHO-1.4.0.apk.sha256", info.checksumUrl)
+    }
+
     @Test fun sameOrOlderReleaseIsIgnored() {
         assertNull(ReleaseParser.toUpdate(release("v1.2.0"), "1.2.0"))
         assertNull(ReleaseParser.toUpdate(release("v1.2.0"), "1.3.0"))

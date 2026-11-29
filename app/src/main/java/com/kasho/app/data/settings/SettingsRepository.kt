@@ -30,6 +30,8 @@ data class AppSettings(
     val defaultWalletId: Long? = null,
     val haptics: Boolean = true,
     val reduceEffects: Boolean = false,
+    /** Blocks screenshots / screen recording and hides KASHO's content in Recent apps (FLAG_SECURE). */
+    val screenPrivacy: Boolean = false,
     /** Optional second display currency (dual currency). Null = single currency. */
     val secondaryCurrency: CurrencyCode? = null,
     /** Decimal places used to DISPLAY secondary amounts; null = the currency's own precision. */
@@ -53,6 +55,7 @@ class SettingsRepository(private val context: Context) {
         val defaultWallet = longPreferencesKey("default_wallet")
         val haptics = booleanPreferencesKey("haptics")
         val reduceEffects = booleanPreferencesKey("reduce_effects")
+        val screenPrivacy = booleanPreferencesKey("screen_privacy")
         val secondary = stringPreferencesKey("secondary_currency")
         val secondaryDecimals = intPreferencesKey("secondary_decimals")
     }
@@ -70,6 +73,7 @@ class SettingsRepository(private val context: Context) {
             defaultWalletId = p[Keys.defaultWallet],
             haptics = p[Keys.haptics] ?: true,
             reduceEffects = p[Keys.reduceEffects] ?: false,
+            screenPrivacy = p[Keys.screenPrivacy] ?: false,
             secondaryCurrency = CurrencyCode.fromCode(p[Keys.secondary]),
             secondaryDecimals = p[Keys.secondaryDecimals]?.takeIf { it in 0..3 },
         )
@@ -96,6 +100,7 @@ class SettingsRepository(private val context: Context) {
         if (d == null) it.remove(Keys.secondaryDecimals) else it[Keys.secondaryDecimals] = d
     }
     suspend fun setReduceEffects(v: Boolean) = context.dataStore.edit { it[Keys.reduceEffects] = v }
+    suspend fun setScreenPrivacy(v: Boolean) = context.dataStore.edit { it[Keys.screenPrivacy] = v }
     suspend fun setHaptics(v: Boolean) = context.dataStore.edit { it[Keys.haptics] = v }
     suspend fun setDefaultWallet(id: Long) = context.dataStore.edit { it[Keys.defaultWallet] = id }
     suspend fun resetAll() = context.dataStore.edit { it.clear() }

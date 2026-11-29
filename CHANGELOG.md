@@ -4,6 +4,16 @@ All notable changes to KASHO. The release workflow publishes the section that
 matches the tag (e.g. `## [1.0.0]`) as the GitHub Release notes, which the app
 shows in its update screen.
 
+## [1.4.0]
+- Daily expenses: a "Spent today" card on Home with an Add expense button. Record an expense with just the amount and a category tap — the date is today automatically, and the name is optional. Today's total and today's expenses appear on the same screen; tap one to edit it, or delete it after a confirmation. A double tap can never record the same expense twice.
+- Smooth Experience (Settings): faster, lighter screens — simpler glass, no blurred shadows, shorter animations without bounce. Nothing is turned off. Older and low-memory phones get it automatically, and KASHO follows Android's "Remove animations" setting.
+- Clearer colors: green, warning and burgundy text now meet readability contrast in light and dark mode.
+- New Screen privacy option: blocks screenshots and hides KASHO in recent apps.
+- About page with developer and copyright (© 2026 KOPTAN & YOUSSEF, All Rights Reserved) and a full in-app privacy policy.
+- Ready for Google Play: a separate Play build (App Bundle) with no self-updater, no internet permission and no install permission. Security review, Data safety answers and privacy policy are in the repository's docs.
+- Smaller permission footprint (unused foreground-service permission removed), HTTPS-only networking, stronger release obfuscation.
+- No database change: all your data stays exactly as it is.
+
 ## [1.3.0]
 - Dual currency: pick a primary and an optional second currency (Settings → Currencies) with its exchange rate and display decimals. Amounts on Home, Activity, Debts, Wallets and Reports show in both currencies.
 - Every expense, income, debt and payment now keeps the exchange rate it was saved with. Editing today's rate never changes old records; reports convert each record with its own saved rate and can be shown in either currency.

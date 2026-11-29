@@ -15,6 +15,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.kasho.app.ui.theme.Kasho
+import com.kasho.app.ui.motion.LocalMotion
+import com.kasho.app.ui.motion.MotionPrefs
+import com.kasho.app.ui.motion.systemAnimationsOff
 import com.kasho.app.ui.theme.Palette
 
 /**
@@ -84,6 +87,8 @@ data class GlassEffects(
     val windowBlur: Boolean,
     val blurRadius: Dp = 24.dp,
     val reduced: Boolean,
+    /** Soft blurred depth shadows under glass (off in Smooth Experience / on low-end devices). */
+    val shadows: Boolean = !reduced,
 )
 
 private fun darkGlass() = GlassColors(
@@ -150,17 +155,22 @@ object Glass {
 
 /** Provides the glass tokens. Must sit inside KashoTheme (it follows its light/dark decision). */
 @Composable
-fun GlassTheme(reduceEffects: Boolean, content: @Composable () -> Unit) {
+fun GlassTheme(smooth: Boolean, content: @Composable () -> Unit) {
     val context = LocalContext.current
     val dark = Kasho.colors.isDark
     val lowRam = remember(context) { isLowEndDevice(context) }
-    val effects = remember(reduceEffects, lowRam) {
-        val capable = Build.VERSION.SDK_INT >= 31 && !lowRam && !reduceEffects
-        GlassEffects(backdropBlur = capable, windowBlur = capable, reduced = reduceEffects || lowRam)
+    // Read once per composition root: the system "remove animations" switch.
+    val systemNoAnim = remember(context) { systemAnimationsOff(context) }
+    val effects = remember(smooth, lowRam) {
+        val capable = Build.VERSION.SDK_INT >= 31 && !lowRam && !smooth
+        GlassEffects(backdropBlur = capable, windowBlur = capable, reduced = smooth || lowRam)
     }
+    val motion = remember(smooth, lowRam, systemNoAnim) { MotionPrefs(animate = !systemNoAnim, smooth = smooth || lowRam) }
+    val colors = remember(dark) { if (dark) darkGlass() else lightGlass() }
     CompositionLocalProvider(
-        LocalGlassColors provides if (dark) darkGlass() else lightGlass(),
+        LocalGlassColors provides colors,
         LocalGlassEffects provides effects,
+        LocalMotion provides motion,
         content = content,
     )
 }

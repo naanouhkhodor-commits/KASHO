@@ -75,7 +75,8 @@ fun OnboardingScreen(onDone: () -> Unit, onRestore: () -> Unit) {
     val isArabic = lang == "ar" || (lang.isEmpty() && Labels.locale(context).language == "ar")
 
     KashoBackground {
-        AnimatedContent(step, transitionSpec = { fadeIn() togetherWith fadeOut() }, label = "onboarding") { s ->
+        val motion = com.kasho.app.ui.motion.Motion.prefs
+        AnimatedContent(step, transitionSpec = { fadeIn(com.kasho.app.ui.motion.Motion.tween(motion, 220)) togetherWith fadeOut(com.kasho.app.ui.motion.Motion.tween(motion, 160)) }, label = "onboarding") { s ->
             Column(
                 Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().imePadding()
                     .verticalScroll(rememberScrollState()).padding(24.dp),

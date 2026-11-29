@@ -16,7 +16,7 @@ fun KashoRoot(data: FinanceData?, pendingDestination: String?, onDestinationHand
     // Decide the start destination once, so finishing onboarding doesn't rebuild the graph.
     val startOnboarding = remember { !data.settings.onboardingDone || data.wallets.isEmpty() }
     KashoTheme(mode = data.settings.themeMode) {
-        GlassTheme(reduceEffects = data.settings.reduceEffects) {
+        GlassTheme(smooth = data.settings.reduceEffects) {
             val haptics = rememberKashoHaptics(data.settings.haptics)
             CompositionLocalProvider(LocalHaptics provides haptics) {
                 KashoNavHost(startOnboarding, pendingDestination, onDestinationHandled)

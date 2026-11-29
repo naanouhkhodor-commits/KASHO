@@ -32,7 +32,8 @@ import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material.icons.filled.SystemUpdate
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material.icons.filled.Vibration
-import androidx.compose.material.icons.filled.BlurOff
+import androidx.compose.material.icons.filled.Speed
+import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
@@ -101,18 +102,24 @@ fun SettingsScreen(nav: NavHostController) {
             ) {
                 SectionHeader(stringResource(R.string.general))
                 GlassCard(Modifier.fillMaxWidth(), padding = 8.dp) {
+                    ListRow(
+                        stringResource(R.string.reduce_effects),
+                        subtitle = stringResource(R.string.reduce_effects_hint),
+                        icon = Icons.Filled.Speed,
+                        trailing = {
+                            GlassSwitch(
+                                s.reduceEffects,
+                                { v -> scope.launch { container.settings.setReduceEffects(v) } },
+                                modifier = Modifier.testTag("smooth_switch"),
+                            )
+                        },
+                    )
                     ListRow(stringResource(R.string.language), subtitle = langLabel, icon = Icons.Filled.Language, onClick = { languageDialog = true })
                     ListRow(
                         stringResource(R.string.appearance),
                         subtitle = stringResource(themeLabel(s.themeMode)),
                         icon = Icons.Filled.DarkMode,
                         onClick = { themeDialog = true },
-                    )
-                    ListRow(
-                        stringResource(R.string.reduce_effects),
-                        subtitle = stringResource(R.string.reduce_effects_hint),
-                        icon = Icons.Filled.BlurOff,
-                        trailing = { GlassSwitch(s.reduceEffects, { v -> scope.launch { container.settings.setReduceEffects(v) } }) },
                     )
                     ListRow(
                         stringResource(R.string.haptics),
@@ -142,7 +149,25 @@ fun SettingsScreen(nav: NavHostController) {
                         icon = Icons.Filled.VisibilityOff,
                         trailing = { GlassSwitch(s.hideBalances, { v -> scope.launch { container.settings.setHideBalances(v) } }) },
                     )
-                    ListRow(stringResource(R.string.privacy), subtitle = stringResource(R.string.privacy_text), icon = Icons.Filled.Shield)
+                    ListRow(
+                        stringResource(R.string.screen_privacy),
+                        subtitle = stringResource(R.string.screen_privacy_hint),
+                        icon = Icons.Filled.Lock,
+                        trailing = {
+                            GlassSwitch(
+                                s.screenPrivacy,
+                                { v -> scope.launch { container.settings.setScreenPrivacy(v) } },
+                                modifier = Modifier.testTag("screen_privacy_switch"),
+                            )
+                        },
+                    )
+                    ListRow(
+                        stringResource(R.string.privacy_policy),
+                        subtitle = stringResource(R.string.privacy_text),
+                        icon = Icons.Filled.Shield,
+                        onClick = { nav.navigate(Routes.PRIVACY) },
+                        modifier = Modifier.testTag("settings_privacy"),
+                    )
                     ListRow(
                         stringResource(R.string.delete_all_data),
                         subtitle = stringResource(R.string.delete_all_hint),
@@ -169,12 +194,21 @@ fun SettingsScreen(nav: NavHostController) {
                 }
                 SectionHeader(stringResource(R.string.app))
                 GlassCard(Modifier.fillMaxWidth(), padding = 8.dp) {
-                    ListRow(
-                        stringResource(R.string.updates),
-                        subtitle = stringResource(R.string.current_version, container.updates.currentVersion),
-                        icon = Icons.Filled.SystemUpdate,
-                        onClick = { nav.navigate(Routes.UPDATES) },
-                    )
+                    if (com.kasho.app.BuildConfig.SELF_UPDATE) {
+                        ListRow(
+                            stringResource(R.string.updates),
+                            subtitle = stringResource(R.string.current_version, container.updates.currentVersion),
+                            icon = Icons.Filled.SystemUpdate,
+                            onClick = { nav.navigate(Routes.UPDATES) },
+                        )
+                    } else {
+                        // Google Play build: the store delivers updates.
+                        ListRow(
+                            stringResource(R.string.updates),
+                            subtitle = stringResource(R.string.updates_via_play, container.updates.currentVersion),
+                            icon = Icons.Filled.SystemUpdate,
+                        )
+                    }
                     ListRow(stringResource(R.string.about), subtitle = stringResource(R.string.slogan), icon = Icons.Filled.Info, onClick = { nav.navigate(Routes.ABOUT) })
                 }
                 androidx.compose.foundation.layout.Spacer(Modifier.padding(12.dp))

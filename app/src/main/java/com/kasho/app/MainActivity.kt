@@ -2,6 +2,11 @@ package com.kasho.app
 
 import android.content.Intent
 import android.os.Bundle
+import android.view.WindowManager
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
@@ -24,6 +29,15 @@ class MainActivity : AppCompatActivity() {
         splash.setKeepOnScreenCondition { container.data.value == null }
         enableEdgeToEdge()
         pendingDestination = intent?.getStringExtra(Notifications.EXTRA_DESTINATION)
+        // Screen privacy: no screenshots / screen recording, blank preview in Recent apps.
+        // Applied straight from the setting (not from a Compose frame), so it is in place
+        // before anything is drawn and follows the switch immediately.
+        lifecycleScope.launch {
+            container.settings.settings.map { it.screenPrivacy }.distinctUntilChanged().collect { secure ->
+                if (secure) window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+                else window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+            }
+        }
         setContent {
             val data by container.data.collectAsStateWithLifecycle()
             KashoRoot(data, pendingDestination) { pendingDestination = null }

@@ -1,5 +1,6 @@
 package com.kasho.app.ui.glass
 
+import com.kasho.app.ui.motion.Motion
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
@@ -58,6 +59,7 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.IntOffset
 import com.kasho.app.ui.components.HapticEvent
 import com.kasho.app.ui.components.LocalHaptics
 import com.kasho.app.ui.theme.Kasho
@@ -71,7 +73,7 @@ private fun rememberPressScale(interaction: MutableInteractionSource, pressedSca
     val pressed by interaction.collectIsPressedAsState()
     val s by animateFloatAsState(
         if (pressed) pressedScale else 1f,
-        spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium),
+        Motion.spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium),
         label = "press",
     )
     return s
@@ -126,7 +128,7 @@ fun HeroCard(modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, conte
     Column(
         modifier
             .then(if (onClick != null) Modifier.graphicsLayer { scaleX = scale; scaleY = scale } else Modifier)
-            .glassShadow(shape, Glass.elevation.high, g.shadow)
+            .glassShadow(shape, if (Glass.effects.shadows) Glass.elevation.high else 0.dp, g.shadow)
             .clip(shape)
             .background(Brush.linearGradient(listOf(k.heroStart, k.heroEnd)), shape)
             .background(
@@ -273,7 +275,7 @@ fun GlassChip(
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     val scale = rememberPressScale(interaction, 0.95f)
-    val textColor by animateColorAsState(if (selected) tint else MaterialTheme.colorScheme.onSurface, tween(180), label = "chip")
+    val textColor by animateColorAsState(if (selected) tint else MaterialTheme.colorScheme.onSurface, Motion.tween(180), label = "chip")
     Row(
         modifier
             .heightIn(min = 40.dp)
@@ -306,10 +308,10 @@ fun GlassTab(options: List<String>, selected: Int, onSelect: (Int) -> Unit, modi
             .padding(4.dp),
     ) {
         val itemWidth = maxWidth / options.size.coerceAtLeast(1)
-        val offset by animateDpAsState(itemWidth * selected, spring(dampingRatio = 0.82f, stiffness = 500f), label = "tab")
+        val offset by animateDpAsState(itemWidth * selected, Motion.spring(dampingRatio = 0.82f, stiffness = 500f), label = "tab")
         Box(
             Modifier
-                .offset(x = offset)
+                .offset { IntOffset(offset.roundToPx(), 0) } // read in layout: no recomposition per frame
                 .width(itemWidth)
                 .height(44.dp)
                 .glassSurface(Glass.shapes.pill, GlassLevel.Accent, 4.dp),
@@ -318,7 +320,7 @@ fun GlassTab(options: List<String>, selected: Int, onSelect: (Int) -> Unit, modi
             options.forEachIndexed { i, label ->
                 val isSel = i == selected
                 val color by animateColorAsState(
-                    if (isSel) Glass.colors.onAccent else MaterialTheme.colorScheme.onSurfaceVariant, tween(200), label = "tabText",
+                    if (isSel) Glass.colors.onAccent else MaterialTheme.colorScheme.onSurfaceVariant, Motion.tween(200), label = "tabText",
                 )
                 Box(
                     Modifier
@@ -340,7 +342,7 @@ fun GlassTab(options: List<String>, selected: Int, onSelect: (Int) -> Unit, modi
 fun GlassSwitch(checked: Boolean, onCheckedChange: ((Boolean) -> Unit)?, modifier: Modifier = Modifier, enabled: Boolean = true) {
     val haptics = LocalHaptics.current
     val c = Glass.colors
-    val thumbOffset by animateDpAsState(if (checked) 22.dp else 0.dp, spring(dampingRatio = 0.7f, stiffness = 600f), label = "thumb")
+    val thumbOffset by animateDpAsState(if (checked) 22.dp else 0.dp, Motion.spring(dampingRatio = 0.7f, stiffness = 600f), label = "thumb")
     Box(
         modifier
             .size(width = 54.dp, height = 32.dp)
@@ -359,9 +361,9 @@ fun GlassSwitch(checked: Boolean, onCheckedChange: ((Boolean) -> Unit)?, modifie
         Box(
             Modifier
                 .padding(3.dp)
-                .offset(x = thumbOffset)
+                .offset { IntOffset(thumbOffset.roundToPx(), 0) }
                 .size(26.dp)
-                .glassShadow(CircleShape, 4.dp, c.shadow)
+                .glassShadow(CircleShape, if (Glass.effects.shadows) 4.dp else 0.dp, c.shadow)
                 .background(Brush.verticalGradient(listOf(Color.White, Color(0xFFE6E7EA))), CircleShape),
         )
     }
@@ -432,7 +434,7 @@ fun GlassTextField(
 /** Inset glass track with a glowing liquid fill. */
 @Composable
 fun GlassProgress(fraction: Float, color: Color, modifier: Modifier = Modifier, height: Dp = 8.dp) {
-    val animated by animateFloatAsState(fraction.coerceIn(0f, 1f), tween(650), label = "progress")
+    val animated by animateFloatAsState(fraction.coerceIn(0f, 1f), Motion.tween(650), label = "progress")
     val c = Glass.colors
     Box(
         modifier

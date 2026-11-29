@@ -1,6 +1,7 @@
 package com.kasho.app.ui
 
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -63,7 +64,7 @@ class AppScreenshotTest {
         shot("en_light_01_home")
         compose.onNodeWithContentDescription("Quick add").performClick()
         shot("en_light_02_quick_add")
-        compose.onNodeWithText("Add expense").performClick()
+        compose.onAllNodesWithText("Add expense").onLast().performClick()
         shot("en_light_03_add_expense")
         compose.onNodeWithContentDescription("Back").performClick()
         compose.waitForIdle()
@@ -92,7 +93,7 @@ class AppScreenshotTest {
         tab("reports"); shot("ar_dark_05_reports")
         tab("home")
         compose.onNodeWithContentDescription("إضافة سريعة").performClick()
-        compose.onNodeWithText("إضافة مصروف").performClick()
+        compose.onAllNodesWithText("إضافة مصروف").onLast().performClick()
         shot("ar_dark_06_add_expense")
     }
 
@@ -141,6 +142,26 @@ class AppScreenshotTest {
     }
 
     private fun backLabel(prefix: String) = if (prefix.startsWith("ar")) "رجوع" else "Back"
+
+    private fun todayTour(prefix: String) {
+        compose.onNodeWithTag("home_add_expense").performClick(); shot("${prefix}_t1_quick_expense")
+        compose.onNodeWithTag("amount_input").performTextInput("8.75")
+        compose.onNodeWithTag("quick_add_button").performClick(); shot("${prefix}_t2_quick_added")
+    }
+
+    @Test fun todayEnglishLight() { launch(); todayTour("en_light") }
+
+    @Test @Config(qualifiers = "ar-w400dp-h860dp-night-xhdpi") fun todayArabicDark() { launch(arabic = true); todayTour("ar_dark") }
+
+    private fun aboutTour(prefix: String, settings: String, about: String, privacy: String) {
+        compose.onNodeWithContentDescription(settings).performClick(); shot("${prefix}_p1_settings")
+        compose.onNodeWithText(about).performScrollTo().performClick(); shot("${prefix}_p2_about")
+        compose.onNodeWithText(privacy).performScrollTo().performClick(); shot("${prefix}_p3_privacy")
+    }
+
+    @Test fun aboutEnglishLight() { launch(); aboutTour("en_light", "Settings", "About", "Privacy policy") }
+
+    @Test @Config(qualifiers = "ar-w400dp-h860dp-night-xhdpi") fun aboutArabicDark() { launch(arabic = true); aboutTour("ar_dark", "الإعدادات", "حول التطبيق", "سياسة الخصوصية") }
 
     @Test fun debtsEnglishLight() { launch(); debtTour("en_light", "Ahmad", "Karim") }
 

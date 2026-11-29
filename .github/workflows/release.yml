@@ -87,26 +87,32 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
 
       - name: Test
-        run: ./gradlew --no-daemon testDebugUnitTest -Pkasho.versionName=${{ steps.version.outputs.version }}
+        run: ./gradlew --no-daemon testDirectDebugUnitTest lintDirectRelease lintPlayRelease -Pkasho.versionName=${{ steps.version.outputs.version }}
 
-      - name: Build signed release APK
+      - name: Build signed release APK (GitHub) and App Bundle (Google Play)
         env:
           KASHO_KEYSTORE_PASSWORD: ${{ secrets.KASHO_KEYSTORE_PASSWORD }}
           KASHO_KEY_ALIAS: ${{ secrets.KASHO_KEY_ALIAS }}
           KASHO_KEY_PASSWORD: ${{ secrets.KASHO_KEY_PASSWORD }}
-        run: ./gradlew --no-daemon assembleRelease -Pkasho.versionName=${{ steps.version.outputs.version }}
+        run: ./gradlew --no-daemon assembleDirectRelease bundlePlayRelease -Pkasho.versionName=${{ steps.version.outputs.version }}
 
       - name: Verify signature, checksum
         id: apk
         run: |
           VERSION="${{ steps.version.outputs.version }}"
-          SRC=$(ls app/build/outputs/apk/release/*.apk | head -n1)
+          SRC=$(ls app/build/outputs/apk/direct/release/*.apk | head -n1)
           mkdir -p dist
           APK="dist/KASHO-$VERSION.apk"
           cp "$SRC" "$APK"
           APKSIGNER=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -n1)
           "$APKSIGNER" verify --verbose --print-certs "$APK" | tee dist/signature.txt
           (cd dist && sha256sum "KASHO-$VERSION.apk" > "KASHO-$VERSION.apk.sha256")
+          # Google Play App Bundle. Attached as .aab only: the in-app updater picks the first .apk asset.
+          AAB_SRC=$(ls app/build/outputs/bundle/playRelease/*.aab | head -n1)
+          AAB="dist/KASHO-$VERSION-play.aab"
+          cp "$AAB_SRC" "$AAB"
+          jarsigner -verify -certs "$AAB" | tail -n 3
+          (cd dist && sha256sum "KASHO-$VERSION-play.aab" > "KASHO-$VERSION-play.aab.sha256")
           cat dist/*.sha256
           echo "file=$APK" >> "$GITHUB_OUTPUT"
 
@@ -124,7 +130,9 @@ jobs:
               git log --no-merges --pretty='- %s' -n 30
             fi
             echo
-            echo "SHA-256: \`$(cut -d' ' -f1 dist/*.sha256)\`"
+            echo "SHA-256 (APK): \`$(cut -d' ' -f1 dist/KASHO-${{ steps.version.outputs.version }}.apk.sha256)\`"
+            echo
+            echo "Google Play App Bundle: \`KASHO-${{ steps.version.outputs.version }}-play.aab\` (upload this one to Play Console; the APK above is for direct install)."
           } > dist/NOTES.md
           cat dist/NOTES.md
 
@@ -138,3 +146,5 @@ jobs:
           files: |
             dist/KASHO-${{ steps.version.outputs.version }}.apk
             dist/KASHO-${{ steps.version.outputs.version }}.apk.sha256
+            dist/KASHO-${{ steps.version.outputs.version }}-play.aab
+            dist/KASHO-${{ steps.version.outputs.version }}-play.aab.sha256

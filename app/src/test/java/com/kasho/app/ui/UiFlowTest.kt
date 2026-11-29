@@ -3,6 +3,7 @@ package com.kasho.app.ui
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -68,7 +69,7 @@ class UiFlowTest {
         val cashBefore = before.balances[cashId]!!
 
         compose.onNodeWithContentDescription("Quick add").performClick()
-        compose.onNodeWithText("Add expense").performClick()
+        compose.onAllNodesWithText("Add expense").onLast().performClick()
         settle(); awaitTag("amount_input")
         compose.onNodeWithTag("amount_input").performTextInput("12.75")
         compose.onNodeWithText("What was it for?").performTextInput("Pharmacy")

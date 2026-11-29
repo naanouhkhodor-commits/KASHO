@@ -1,6 +1,7 @@
 package com.kasho.app.ui
 
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
@@ -54,7 +55,7 @@ class DualCurrencyUiTest {
         compose.onNodeWithContentDescription("Back").performClick(); settle()
         compose.onNodeWithContentDescription("Back").performClick(); settle()
         compose.onNodeWithContentDescription("Quick add").performClick(); settle()
-        compose.onNodeWithText("Add expense").performClick(); settle()
+        compose.onAllNodesWithText("Add expense").onLast().performClick(); settle()
         awaitTag("amount_input")
         compose.onNodeWithTag("amount_input").performTextInput("100")
         settle()

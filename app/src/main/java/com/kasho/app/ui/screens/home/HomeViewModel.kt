@@ -45,6 +45,9 @@ data class DashboardState(
     /** The month's income/expense in the secondary currency, from each record's frozen rate. */
     val monthSummary2: FinanceCalculator.PeriodSummary? = null,
     val secondary: CurrencyCode? = null,
+    /** Today's expenses (main currency, frozen rates) and how many there are. */
+    val todayExpense: Long = 0,
+    val todayCount: Int = 0,
 )
 
 class HomeViewModel(private val container: AppContainer) : ViewModel() {
@@ -61,7 +64,7 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
         viewModelScope.launch {
             val s = container.settings.current()
             val day = 24L * 60 * 60 * 1000
-            if (s.onboardingDone && s.autoUpdateCheck && System.currentTimeMillis() - s.lastUpdateCheck > day) {
+            if (com.kasho.app.BuildConfig.SELF_UPDATE && s.onboardingDone && s.autoUpdateCheck && System.currentTimeMillis() - s.lastUpdateCheck > day) {
                 val r = container.updates.check()
                 if (r is UpdateCheckResult.Available && r.info.version != s.skippedVersion) _update.value = r.info
             }
@@ -92,6 +95,10 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
         val daysElapsed = Dates.today().dayOfMonth.coerceAtLeast(1)
         val secondary = d.settings.currencyPair.secondary
         val summary2 = secondary?.let { FinanceCalculator.periodSummary(d.transactions, range, it, d.rates) }
+        val todayStart = Dates.toEpochMillis(Dates.today())
+        val todayRange = todayStart until Dates.toEpochMillis(Dates.today().plusDays(1))
+        val today = FinanceCalculator.periodSummary(d.transactions, todayRange, base, d.rates)
+        val todayCount = d.transactions.count { it.type == TransactionType.EXPENSE && it.date in todayRange }
         return DashboardState(
             data = d,
             base = base,
@@ -110,6 +117,8 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
             isEmpty = d.transactions.isEmpty() && d.debts.isEmpty(),
             monthSummary2 = summary2,
             secondary = secondary,
+            todayExpense = today.expense,
+            todayCount = todayCount,
         )
     }
 }
