@@ -135,29 +135,19 @@ fun OnboardingScreen(onDone: () -> Unit, onRestore: () -> Unit) {
                             )
                         }
                     }
-                    GlassCard(Modifier.fillMaxWidth()) {
-                        Text(stringResource(R.string.first_wallet), style = MaterialTheme.typography.titleSmall)
-                        Spacer(Modifier.height(10.dp))
-                        KashoTextField(walletName, { walletName = it }, stringResource(R.string.wallet_name), supporting = stringResource(R.string.wallet_name_hint, defaultWalletName))
-                        Spacer(Modifier.height(10.dp))
-                        AmountInput(opening, { opening = it; error = null }, currency, onCurrencyClick = { pickCurrency = true }, label = stringResource(R.string.current_balance_optional))
-                    }
+                    // Spending manager: no wallet or balance to set up — one main wallet is created silently.
                     error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         GlassTextButton(onClick = { step = 0 }, modifier = Modifier.heightIn(min = 50.dp)) { Text(stringResource(R.string.back)) }
                         GlassButton(
                             onClick = {
-                                val minor = if (opening.isBlank()) 0L else Money.parse(opening, currency)
-                                if (minor == null) {
-                                    error = context.getString(R.string.err_amount)
-                                    return@GlassButton
-                                }
+                                val minor = 0L
                                 saving = true
                                 scope.launch {
                                     runCatching {
                                         val id = container.wallets.save(
                                             WalletEntity(
-                                                name = walletName.ifBlank { defaultWalletName },
+                                                name = defaultWalletName,
                                                 currency = currency,
                                                 initialBalanceMinor = minor,
                                                 iconKey = "cash",

@@ -145,7 +145,6 @@ fun SettingsScreen(nav: NavHostController) {
                 }
                 SectionHeader(stringResource(R.string.money))
                 GlassCard(Modifier.fillMaxWidth(), padding = 8.dp) {
-                    ListRow(stringResource(R.string.wallets), subtitle = stringResource(R.string.wallets_hint), icon = Icons.Filled.AccountBalanceWallet, onClick = { nav.navigate(Routes.WALLETS) })
                     ListRow(stringResource(R.string.categories), subtitle = stringResource(R.string.categories_hint), icon = Icons.Filled.Category, onClick = { nav.navigate(Routes.CATEGORIES) })
                 }
                 SectionHeader(stringResource(R.string.data_and_privacy))

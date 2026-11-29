@@ -503,6 +503,7 @@
     <string name="sort_remaining">Highest remaining</string>
     <string name="spent">Spent</string>
     <string name="spent_on">Spent on %1$s</string>
+    <string name="spent_this_month">Spent this month</string>
     <string name="spent_today">Spent today</string>
     <string name="start">Start</string>
     <string name="status_open">Open</string>

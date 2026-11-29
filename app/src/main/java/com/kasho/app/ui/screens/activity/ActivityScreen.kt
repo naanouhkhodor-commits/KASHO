@@ -268,7 +268,6 @@ private fun typeLabel(t: TypeFilter) = when (t) {
     TypeFilter.INCOME -> R.string.income
     TypeFilter.DEBT -> R.string.filter_debts
     TypeFilter.PAYMENT -> R.string.filter_payments
-    TypeFilter.TRANSFER -> R.string.filter_transfers
 }
 
 private fun periodName(p: PeriodFilter) = when (p) {

@@ -134,8 +134,7 @@ fun ActivityRow(item: ActivityItem, data: FinanceData, hidden: Boolean, onClick:
     }
     val subtitle = when (item.kind) {
         ActivityKind.EXPENSE, ActivityKind.INCOME ->
-            Labels.categoryName(context, item.categoryId?.let { data.categoryById[it] }) +
-                (item.walletId?.let { data.walletById[it]?.name }?.let { " · $it" } ?: "")
+            Labels.categoryName(context, item.categoryId?.let { data.categoryById[it] })
         ActivityKind.TRANSFER ->
             "${data.walletById[item.walletId]?.name ?: ""} → ${data.walletById[item.toWalletId]?.name ?: ""}"
         ActivityKind.DEBT -> stringResource(

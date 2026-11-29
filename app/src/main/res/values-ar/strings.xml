@@ -502,6 +502,7 @@
     <string name="sort_remaining">الأعلى متبقياً</string>
     <string name="spent">المصروف</string>
     <string name="spent_on">المصروف في %1$s</string>
+    <string name="spent_this_month">مصروف هذا الشهر</string>
     <string name="spent_today">مصروف اليوم</string>
     <string name="start">ابدأ</string>
     <string name="status_open">مفتوح</string>
