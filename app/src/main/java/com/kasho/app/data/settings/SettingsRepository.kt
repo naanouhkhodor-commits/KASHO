@@ -40,6 +40,8 @@ data class AppSettings(
     val secondaryCurrency: CurrencyCode? = null,
     /** Decimal places used to DISPLAY secondary amounts; null = the currency's own precision. */
     val secondaryDecimals: Int? = null,
+    /** LBP amounts are typed in thousands ("100" = 100,000 LBP). On by default. */
+    val lbpThousands: Boolean = true,
 ) {
     val currencyPair: com.kasho.app.domain.CurrencyPair
         get() = com.kasho.app.domain.CurrencyPair(baseCurrency, secondaryCurrency?.takeIf { it != baseCurrency })
@@ -64,6 +66,7 @@ class SettingsRepository(private val context: Context) {
         val appearance = stringPreferencesKey("appearance_json")
         val secondary = stringPreferencesKey("secondary_currency")
         val secondaryDecimals = intPreferencesKey("secondary_decimals")
+        val lbpThousands = booleanPreferencesKey("lbp_thousands")
     }
 
     val settings: Flow<AppSettings> = context.dataStore.data.map { p ->
@@ -84,6 +87,7 @@ class SettingsRepository(private val context: Context) {
             appearance = com.kasho.app.ui.appearance.AppearanceConfig.decode(p[Keys.appearance]),
             secondaryCurrency = CurrencyCode.fromCode(p[Keys.secondary]),
             secondaryDecimals = p[Keys.secondaryDecimals]?.takeIf { it in 0..3 },
+            lbpThousands = p[Keys.lbpThousands] ?: true,
         )
     }
 
@@ -98,6 +102,7 @@ class SettingsRepository(private val context: Context) {
     suspend fun setBaseCurrency(c: CurrencyCode) = context.dataStore.edit { it[Keys.base] = c.name }
     suspend fun setThemeMode(m: ThemeMode) = context.dataStore.edit { it[Keys.theme] = m.name }
     suspend fun setHideBalances(v: Boolean) = context.dataStore.edit { it[Keys.hide] = v }
+    suspend fun setLbpThousands(v: Boolean) = context.dataStore.edit { it[Keys.lbpThousands] = v }
     suspend fun setDebtReminders(v: Boolean) = context.dataStore.edit { it[Keys.reminders] = v }
     suspend fun setAutoUpdateCheck(v: Boolean) = context.dataStore.edit { it[Keys.autoUpdate] = v }
     suspend fun setLastUpdateCheck(v: Long) = context.dataStore.edit { it[Keys.lastCheck] = v }

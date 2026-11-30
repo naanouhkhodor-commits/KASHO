@@ -75,4 +75,25 @@ class DualCurrencyUiTest {
         compose.onAllNodesWithText("LBP", substring = true).fetchSemanticsNodes().isNotEmpty().let { assert(it) }
     }
 
+
+    /** Lebanese habit: typing 100 in LBP saves 100,000 LBP, and the field says so. */
+    @Test fun lbpIsTypedInThousands() {
+        UiFixtures.reset(app.container)
+        UiFixtures.seed(app.container)
+        compose.setContent {
+            val data by app.container.data.collectAsStateWithLifecycle()
+            KashoRoot(data, null) {}
+        }
+        settle()
+        compose.onNodeWithContentDescription("Quick add").performClick(); settle()
+        compose.waitUntil(20_000) { compose.onAllNodesWithTag("more_details").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithTag("more_details").performScrollTo().performClick(); settle()
+        awaitTag("amount_input")
+        compose.onNodeWithText("USD").performClick(); settle()
+        compose.onNodeWithText("Lebanese Pound").performScrollTo().performClick(); settle()
+        compose.onNodeWithTag("amount_input").performTextInput("100"); settle()
+        compose.onNode(hasCleanText("= 100,000 LBP")).assertIsDisplayed()
+        compose.onNodeWithText("Save").performClick(); settle()
+        compose.waitUntil(20_000) { app.container.data.value!!.transactions.any { it.currency == CurrencyCode.LBP && it.amountMinor == 100_000L } }
+    }
 }

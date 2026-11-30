@@ -321,6 +321,7 @@ fun ProductForm(
                 }
             }
         }
+        if (price.isNotBlank()) com.kasho.app.ui.components.LbpThousandsHint(price, currency, Modifier.padding(top = 4.dp, start = 4.dp))
         val shownError = error?.let { stringResource(it) } ?: externalError
         if (shownError != null) {
             Text(shownError, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(top = 4.dp, start = 4.dp))

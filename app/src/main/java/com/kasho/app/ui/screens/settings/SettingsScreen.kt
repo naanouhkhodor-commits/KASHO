@@ -155,6 +155,13 @@ fun SettingsScreen(nav: NavHostController) {
                         onClick = { nav.navigate(Routes.CURRENCIES) },
                         modifier = Modifier.testTag("settings_currencies"),
                     )
+                    ListRow(
+                        stringResource(R.string.lbp_thousands),
+                        subtitle = stringResource(R.string.lbp_thousands_setting_hint),
+                        icon = Icons.Filled.Paid,
+                        trailing = { GlassSwitch(s.lbpThousands, { v -> scope.launch { container.settings.setLbpThousands(v) } }) },
+                        modifier = Modifier.testTag("settings_lbp_thousands"),
+                    )
                 }
                 SectionHeader(stringResource(R.string.money))
                 GlassCard(Modifier.fillMaxWidth(), padding = 8.dp) {

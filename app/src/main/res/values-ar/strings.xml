@@ -258,6 +258,10 @@
     <string name="last_backup">آخر نسخة احتياطية: %1$s</string>
     <string name="last_checked">آخر تحقق %1$s</string>
     <string name="later">لاحقاً</string>
+    <string name="lbp_thousands">الليرة بالآلاف</string>
+    <string name="lbp_thousands_equals">= %1$s</string>
+    <string name="lbp_thousands_hint">بالآلاف: 100 = 100,000 ل.ل</string>
+    <string name="lbp_thousands_setting_hint">اكتب 100 لتعني 100,000 ل.ل</string>
     <string name="left">المتبقي</string>
     <string name="licenses">تراخيص المصادر المفتوحة</string>
     <string name="licenses_text">خط IBM Plex Sans Arabic — رخصة SIL Open Font 1.1. مكتبات AndroidX و Jetpack Compose و Kotlin و kotlinx و Haze — رخصة Apache 2.0.</string>

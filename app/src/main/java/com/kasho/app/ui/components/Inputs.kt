@@ -135,10 +135,25 @@ fun AmountInput(
             )
             CurrencyChip(currency, onCurrencyClick)
         }
+        LbpThousandsHint(value, currency)
         if (isError && errorText != null) {
             Text(errorText, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
         }
     }
+}
+
+/** For LBP typed in thousands: shows what the typed number really means, e.g. "= 100,000 LBP". */
+@Composable
+fun LbpThousandsHint(text: String, currency: CurrencyCode, modifier: Modifier = Modifier) {
+    if (com.kasho.app.core.money.Money.inputFactor(currency) == 1L) return
+    val minor = com.kasho.app.core.money.Money.parse(text, currency)
+    Text(
+        if (minor != null && minor > 0) stringResource(R.string.lbp_thousands_equals, com.kasho.app.core.money.MoneyFormatter.format(minor, currency))
+        else stringResource(R.string.lbp_thousands_hint),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = modifier.testTag("lbp_hint"),
+    )
 }
 
 @Composable
@@ -375,7 +390,7 @@ fun AmountDialog(
                     onValueChange = { text = it; error = null },
                     singleLine = true,
                     isError = error != null,
-                    supportingText = error?.let { { Text(it) } },
+                    supportingText = error?.let { { Text(it) } } ?: if (com.kasho.app.core.money.Money.inputFactor(currency) != 1L) ({ LbpThousandsHint(text, currency) }) else null,
                     suffix = { Text(currency.name) },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                     textStyle = MaterialTheme.typography.titleLarge.copy(textDirection = TextDirection.Ltr, textAlign = TextAlign.Start, fontSize = 22.sp),

@@ -9,6 +9,17 @@ import java.math.RoundingMode
  */
 object Money {
 
+    /**
+     * Lebanese habit: typing "100" for LBP means 100,000 (amounts entered in thousands).
+     * Applies only to what the user types and edits; stored values stay exact.
+     * Set from the user's setting at app start.
+     */
+    @Volatile var lbpThousands: Boolean = false
+
+    /** How many stored units one typed unit is worth: 1000 for LBP in thousands, else 1. */
+    fun inputFactor(currency: CurrencyCode): Long =
+        if (lbpThousands && currency == CurrencyCode.LBP) 1000L else 1L
+
     /** Converts minor units to a BigDecimal major amount, e.g. 12345 USD -> 123.45. */
     fun toMajor(minor: Long, currency: CurrencyCode): BigDecimal =
         BigDecimal.valueOf(minor, currency.decimals)
@@ -46,6 +57,17 @@ object Money {
             return null
         }
         if (value.signum() < 0) return null
+        val factor = inputFactor(currency)
+        if (factor != 1L) return parseScaled(value.multiply(BigDecimal.valueOf(factor)), currency)
+        if (value.stripTrailingZeros().scale() > currency.decimals) return null
+        return try {
+            value.setScale(currency.decimals, RoundingMode.UNNECESSARY).movePointRight(currency.decimals).longValueExact()
+        } catch (e: ArithmeticException) {
+            null
+        }
+    }
+
+    private fun parseScaled(value: BigDecimal, currency: CurrencyCode): Long? {
         if (value.stripTrailingZeros().scale() > currency.decimals) return null
         return try {
             value.setScale(currency.decimals, RoundingMode.UNNECESSARY).movePointRight(currency.decimals).longValueExact()
@@ -56,7 +78,7 @@ object Money {
 
     /** Plain editable representation (no grouping), e.g. "1234.5" for an input field. */
     fun toPlainInput(minor: Long, currency: CurrencyCode): String =
-        toMajor(minor, currency).stripTrailingZeros().let {
+        toMajor(minor, currency).divide(BigDecimal.valueOf(inputFactor(currency))).stripTrailingZeros().let {
             if (it.scale() < 0) it.setScale(0) else it
         }.toPlainString()
 
