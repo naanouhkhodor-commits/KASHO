@@ -69,8 +69,7 @@ object UiFixtures {
         c.budgets.setBudget(null, 220_000, CurrencyCode.USD)
         c.budgets.setBudget(cat("food"), 45_000, CurrencyCode.USD)
         c.budgets.setBudget(cat("transport"), 15_000, CurrencyCode.USD)
-        val g = c.goals.save(SavingsGoalEntity(name = if (arabic) "سيارة جديدة" else "New car", targetMinor = 1_500_000, currency = CurrencyCode.USD, targetDate = Dates.toEpochMillis(today.plusMonths(14)), createdAt = 0))
-        c.goals.contribute(g, 640_000)
+        c.goals.save(SavingsGoalEntity(name = if (arabic) "سيارة جديدة" else "New car", targetMinor = 1_500_000, currency = CurrencyCode.USD, targetDate = Dates.toEpochMillis(today.plusMonths(14)), createdAt = 0))
         c.data.filterNotNull().first { it.settings.onboardingDone && it.debts.size == 2 && it.goals.isNotEmpty() && it.products.size == 4 }
     }
 }

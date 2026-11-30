@@ -206,8 +206,4 @@ object FinanceCalculator {
         }
         return BudgetProgress(budget, spent, missing)
     }
-
-    /** Integer percentage 0..100 of saved vs target. */
-    fun goalPercent(saved: Long, target: Long): Int =
-        if (target <= 0) 0 else ((saved.coerceAtLeast(0) * 100) / target).coerceAtMost(100).toInt()
 }

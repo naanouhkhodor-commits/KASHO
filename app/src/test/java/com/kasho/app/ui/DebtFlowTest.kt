@@ -229,7 +229,8 @@ class DebtFlowTest {
         awaitData { it.debtSummary(it.debtById[id]!!).isSettled }
         val pay = app.container.data.value!!.payments.filter { it.debtId == id }.maxBy { it.id }
         assertEquals(com.kasho.app.domain.PaymentMethod.WHISH.code, pay.method)
-        assertTrue(HapticEvent.SUCCESS in haptics)
+        // The success haptic fires right after the save completes on the main thread.
+        compose.waitUntil(20_000) { HapticEvent.SUCCESS in haptics }
     }
 
     @Test fun hapticsCanBeTurnedOff() {

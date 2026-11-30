@@ -414,8 +414,3 @@ fun AmountDialog(
         dismissButton = { GlassTextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
     )
 }
-
-@Composable
-fun AccentLabel(text: String, color: Color = Kasho.colors.neutral) {
-    Text(text, style = MaterialTheme.typography.labelMedium, color = color)
-}

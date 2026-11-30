@@ -93,12 +93,6 @@ class WalletRepository(private val db: KashoDatabase, private val clock: Clock =
         if (dao.getAll().count { !it.archived } <= 1 && !w.archived) throw KashoError.LastWallet
         dao.delete(w)
     }
-
-    suspend fun setArchived(id: Long, archived: Boolean) = db.withTransaction {
-        val w = dao.get(id) ?: throw KashoError.NotFound
-        if (archived && dao.getAll().count { !it.archived } <= 1) throw KashoError.LastWallet
-        dao.update(w.copy(archived = archived))
-    }
 }
 
 class CategoryRepository(private val db: KashoDatabase) {
@@ -490,15 +484,6 @@ class GoalRepository(private val db: KashoDatabase, private val clock: Clock = S
         val existing = if (goal.id != 0L) dao.get(goal.id) else null
         return dao.upsert(goal.copy(name = goal.name.trim(), createdAt = existing?.createdAt ?: clock.now()))
             .let { if (it == -1L) goal.id else it }
-    }
-
-    /** Adds (positive) or withdraws (negative) money from a goal. Saved amount never goes below zero. */
-    suspend fun contribute(id: Long, deltaMinor: Long) = db.withTransaction {
-        if (deltaMinor == 0L) throw KashoError.AmountRequired
-        val g = dao.get(id) ?: throw KashoError.NotFound
-        val newSaved = try { Math.addExact(g.savedMinor, deltaMinor) } catch (e: ArithmeticException) { throw KashoError.Overflow }
-        if (newSaved < 0) throw KashoError.PaymentExceedsRemaining
-        dao.upsert(g.copy(savedMinor = newSaved))
     }
 
     suspend fun delete(id: Long) = dao.delete(id)

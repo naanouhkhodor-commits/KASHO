@@ -42,5 +42,4 @@ val LocalAppearance = staticCompositionLocalOf { AppearanceConfig() }
 object Tokens {
     val ui: UiTokens @Composable get() = LocalUiTokens.current
     val section: SectionColors @Composable get() = LocalSectionColors.current ?: error("SectionColors not provided")
-    val sectionOrNull: SectionColors? @Composable get() = LocalSectionColors.current
 }
