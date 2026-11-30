@@ -36,6 +36,8 @@ data class BackupPayload(
     val rates: List<ExchangeRateEntity>,
     /** Added in format 2. Older backups have none: one line per debt is rebuilt on restore. */
     val products: List<DebtProductEntity> = emptyList(),
+    /** Monthly recurring expenses (DB v6). Older backups have none. */
+    val recurring: List<com.kasho.app.data.db.entity.RecurringExpenseEntity> = emptyList(),
 ) {
     companion object {
         const val APP_ID = "KASHO"
@@ -75,6 +77,7 @@ class BackupManager(
                 payments = db.debtDao().getAllPayments(),
                 budgets = db.budgetDao().getAll(),
                 goals = db.goalDao().getAll(),
+                recurring = db.recurringDao().getAll(),
                 rates = db.rateDao().getAll(),
                 products = db.debtDao().getAllProducts(),
             )
@@ -140,6 +143,7 @@ class BackupManager(
             db.transactionDao().clear()
             db.budgetDao().clear()
             db.goalDao().clear()
+            db.recurringDao().clear()
             db.categoryDao().clear()
             db.walletDao().clear()
             db.rateDao().clear()
@@ -163,6 +167,7 @@ class BackupManager(
             db.debtDao().fillMissingProductDates()
             db.budgetDao().insertAll(p.budgets)
             db.goalDao().insertAll(p.goals)
+            db.recurringDao().insertAll(p.recurring)
             db.rateDao().upsertAll(p.rates)
         }
         settings?.let { s ->

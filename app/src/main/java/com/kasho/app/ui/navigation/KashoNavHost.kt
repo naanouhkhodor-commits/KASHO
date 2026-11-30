@@ -130,6 +130,7 @@ fun KashoNavHost(startOnboarding: Boolean, pendingDestination: String?, onDestin
             when (pendingDestination) {
                 "debts" -> nav.navigateTab(Routes.DEBTS)
                 "updates" -> nav.navigate(Routes.UPDATES)
+                "today" -> nav.navigate(Routes.TODAY)
             }
             onDestinationHandled()
         }
@@ -214,6 +215,7 @@ fun KashoNavHost(startOnboarding: Boolean, pendingDestination: String?, onDestin
                     glassComposable(Routes.TODAY) { com.kasho.app.ui.screens.today.TodayScreen(nav) }
                     glassComposable(Routes.SETTINGS) { SettingsScreen(nav) }
                     glassComposable(Routes.CATEGORIES) { CategoriesScreen(nav) }
+                    glassComposable(Routes.RECURRING) { com.kasho.app.ui.screens.settings.RecurringScreen(nav) }
                     glassComposable(Routes.RATES) { RatesScreen(nav) }
                     glassComposable(Routes.CURRENCIES) { com.kasho.app.ui.screens.settings.CurrenciesScreen(nav) }
                     glassComposable(Routes.BACKUP) { BackupScreen(nav) }

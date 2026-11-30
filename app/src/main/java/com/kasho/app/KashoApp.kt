@@ -23,6 +23,17 @@ class KashoApp : Application() {
                 .distinctUntilChanged()
                 .collect { (ready, _) -> if (ready) container.backfillSnapshots() }
         }
+        // Recurring expenses that fell due while the app was closed are recorded at start.
+        container.scope.launch(kotlinx.coroutines.Dispatchers.IO) {
+            container.settings.settings.map { it.onboardingDone }.distinctUntilChanged()
+                .collect { ready -> if (ready) runCatching { container.recurring.postDue() } }
+        }
+        container.scope.launch {
+            container.settings.settings
+                .map { it.dailyReminder to (it.autoBackupUri != null) }
+                .distinctUntilChanged()
+                .collect { (daily, auto) -> runCatching { WorkScheduler.scheduleExtras(this@KashoApp, daily, auto) } }
+        }
         container.scope.launch {
             container.settings.settings
                 .map { it.debtReminders to it.autoUpdateCheck }

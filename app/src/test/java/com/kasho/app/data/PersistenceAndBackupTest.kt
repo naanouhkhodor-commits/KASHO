@@ -285,4 +285,54 @@ class PersistenceAndBackupTest {
         } catch (e: BackupCrypto.WrongPasswordException) { /* expected */ }
         db.close()
     }
+
+    @Test fun migration5To6AddsRecurringAndKeepsData() = runBlocking<Unit> {
+        val name = "migration-v6.db"
+        context.deleteDatabase(name)
+        migrationHelper.createDatabase(name, 5).apply {
+            execSQL(
+                "INSERT INTO debts (id, direction, personName, phone, originalAmountMinor, currency, walletId, walletAmountMinor, date, dueDate, note, reminderEnabled, createdAt, updatedAt, baseCurrency, baseRate, secondCurrency, secondRate) " +
+                    "VALUES (7, 'OWED_TO_ME', 'Ahmad', NULL, 50000, 'USD', NULL, NULL, 10, NULL, NULL, 1, 5, 5, NULL, NULL, NULL, NULL)",
+            )
+            close()
+        }
+        migrationHelper.runMigrationsAndValidate(name, 6, true, *KashoDatabase.MIGRATIONS).close()
+        val db = open(name)
+        assertEquals("Ahmad", db.debtDao().get(7)!!.personName)
+        assertEquals(0, db.recurringDao().getAll().size)
+        db.close()
+        context.deleteDatabase(name)
+    }
+
+    @Test fun recurringExpensesPostEachMonthOnceAndSurviveBackup() = runBlocking<Unit> {
+        val name = "recurring.db"
+        context.deleteDatabase(name)
+        val db = open(name)
+        val rates = RateRepository(db)
+        val w = WalletRepository(db).save(WalletEntity(name = "Cash", currency = USD, initialBalanceMinor = 0, createdAt = 0))
+        val tx = TransactionRepository(db, rates)
+        val rec = com.kasho.app.data.repository.RecurringRepository(db, tx)
+        db.recurringDao().upsert(
+            com.kasho.app.data.db.entity.RecurringExpenseEntity(
+                title = "Rent", amountMinor = 30_000, currency = USD, walletId = w, dayOfMonth = 5, startMonth = 202609, createdAt = 0,
+            ),
+        )
+        // On 2026-11-10: September, October and November are due (day 5 passed).
+        assertEquals(3, rec.postDue(java.time.LocalDate.of(2026, 11, 10)))
+        assertEquals(0, rec.postDue(java.time.LocalDate.of(2026, 11, 20))) // never twice
+        assertEquals(3, db.transactionDao().getAll().count { it.title == "Rent" && it.amountMinor == 30_000L })
+        // December 3: not yet due; December 5: due.
+        assertEquals(0, rec.postDue(java.time.LocalDate.of(2026, 12, 3)))
+        assertEquals(1, rec.postDue(java.time.LocalDate.of(2026, 12, 5)))
+        // Backup round trip keeps the recurring item and its progress.
+        val backup = com.kasho.app.data.backup.BackupManager(db, null)
+        val bytes = backup.export("test", null)
+        db.recurringDao().clear()
+        backup.restore(backup.parse(bytes, null))
+        val r = db.recurringDao().getAll().single()
+        assertEquals("Rent", r.title)
+        assertEquals(202612, r.lastPostedMonth)
+        db.close()
+        context.deleteDatabase(name)
+    }
 }

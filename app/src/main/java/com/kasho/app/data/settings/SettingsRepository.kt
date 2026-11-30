@@ -42,6 +42,12 @@ data class AppSettings(
     val secondaryDecimals: Int? = null,
     /** LBP amounts are typed in thousands ("100" = 100,000 LBP). On by default. */
     val lbpThousands: Boolean = true,
+    /** Ask for fingerprint / face / screen lock when opening KASHO. */
+    val appLock: Boolean = false,
+    /** Evening reminder to log the day's expenses (only if nothing was logged). */
+    val dailyReminder: Boolean = false,
+    /** Folder (SAF tree URI) for the automatic weekly backup; null = off. */
+    val autoBackupUri: String? = null,
 ) {
     val currencyPair: com.kasho.app.domain.CurrencyPair
         get() = com.kasho.app.domain.CurrencyPair(baseCurrency, secondaryCurrency?.takeIf { it != baseCurrency })
@@ -67,6 +73,9 @@ class SettingsRepository(private val context: Context) {
         val secondary = stringPreferencesKey("secondary_currency")
         val secondaryDecimals = intPreferencesKey("secondary_decimals")
         val lbpThousands = booleanPreferencesKey("lbp_thousands")
+        val appLock = booleanPreferencesKey("app_lock")
+        val dailyReminder = booleanPreferencesKey("daily_reminder")
+        val autoBackupUri = stringPreferencesKey("auto_backup_uri")
     }
 
     val settings: Flow<AppSettings> = context.dataStore.data.map { p ->
@@ -88,6 +97,9 @@ class SettingsRepository(private val context: Context) {
             secondaryCurrency = CurrencyCode.fromCode(p[Keys.secondary]),
             secondaryDecimals = p[Keys.secondaryDecimals]?.takeIf { it in 0..3 },
             lbpThousands = p[Keys.lbpThousands] ?: true,
+            appLock = p[Keys.appLock] ?: false,
+            dailyReminder = p[Keys.dailyReminder] ?: false,
+            autoBackupUri = p[Keys.autoBackupUri],
         )
     }
 
@@ -103,6 +115,11 @@ class SettingsRepository(private val context: Context) {
     suspend fun setThemeMode(m: ThemeMode) = context.dataStore.edit { it[Keys.theme] = m.name }
     suspend fun setHideBalances(v: Boolean) = context.dataStore.edit { it[Keys.hide] = v }
     suspend fun setLbpThousands(v: Boolean) = context.dataStore.edit { it[Keys.lbpThousands] = v }
+    suspend fun setAppLock(v: Boolean) = context.dataStore.edit { it[Keys.appLock] = v }
+    suspend fun setDailyReminder(v: Boolean) = context.dataStore.edit { it[Keys.dailyReminder] = v }
+    suspend fun setAutoBackupUri(v: String?) = context.dataStore.edit {
+        if (v == null) it.remove(Keys.autoBackupUri) else it[Keys.autoBackupUri] = v
+    }
     suspend fun setDebtReminders(v: Boolean) = context.dataStore.edit { it[Keys.reminders] = v }
     suspend fun setAutoUpdateCheck(v: Boolean) = context.dataStore.edit { it[Keys.autoUpdate] = v }
     suspend fun setLastUpdateCheck(v: Long) = context.dataStore.edit { it[Keys.lastCheck] = v }

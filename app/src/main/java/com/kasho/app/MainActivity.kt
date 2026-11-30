@@ -21,6 +21,11 @@ import com.kasho.app.ui.KashoRoot
 class MainActivity : AppCompatActivity() {
     private var pendingDestination by mutableStateOf<String?>(null)
 
+    /** App lock: true until unlocked, and again after 30 s in the background. Only matters when the setting is on. */
+    private var locked by mutableStateOf(true)
+    private var stoppedAt = 0L
+    private var prompting = false
+
     override fun onCreate(savedInstanceState: Bundle?) {
         val splash = installSplashScreen()
         super.onCreate(savedInstanceState)
@@ -40,12 +45,60 @@ class MainActivity : AppCompatActivity() {
         }
         setContent {
             val data by container.data.collectAsStateWithLifecycle()
-            KashoRoot(data, pendingDestination) { pendingDestination = null }
+            KashoRoot(data, pendingDestination, locked = locked, onUnlock = ::authenticate) { pendingDestination = null }
         }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        if (stoppedAt > 0 && System.currentTimeMillis() - stoppedAt > LOCK_AFTER_MS) locked = true
+        // Recurring expenses that fell due while KASHO was in the background.
+        val container = (application as KashoApp).container
+        lifecycleScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+            if (container.settings.current().onboardingDone) runCatching { container.recurring.postDue() }
+        }
+    }
+
+    override fun onStop() {
+        super.onStop()
+        if (!isChangingConfigurations) stoppedAt = System.currentTimeMillis()
+    }
+
+    /** Fingerprint / face, or the phone's PIN / pattern / password as a fallback. */
+    private fun authenticate() {
+        if (!locked || prompting) return
+        val authenticators = androidx.biometric.BiometricManager.Authenticators.BIOMETRIC_WEAK or
+            androidx.biometric.BiometricManager.Authenticators.DEVICE_CREDENTIAL
+        if (androidx.biometric.BiometricManager.from(this).canAuthenticate(authenticators) != androidx.biometric.BiometricManager.BIOMETRIC_SUCCESS) {
+            // No screen lock on the phone any more: nothing to check against, so don't lock the user out.
+            locked = false
+            return
+        }
+        prompting = true
+        val prompt = androidx.biometric.BiometricPrompt(
+            this,
+            androidx.core.content.ContextCompat.getMainExecutor(this),
+            object : androidx.biometric.BiometricPrompt.AuthenticationCallback() {
+                override fun onAuthenticationSucceeded(result: androidx.biometric.BiometricPrompt.AuthenticationResult) {
+                    prompting = false; locked = false
+                }
+                override fun onAuthenticationError(errorCode: Int, errString: CharSequence) { prompting = false }
+            },
+        )
+        prompt.authenticate(
+            androidx.biometric.BiometricPrompt.PromptInfo.Builder()
+                .setTitle(getString(R.string.unlock_title))
+                .setAllowedAuthenticators(authenticators)
+                .build(),
+        )
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         intent.getStringExtra(Notifications.EXTRA_DESTINATION)?.let { pendingDestination = it }
+    }
+
+    private companion object {
+        const val LOCK_AFTER_MS = 30_000L
     }
 }

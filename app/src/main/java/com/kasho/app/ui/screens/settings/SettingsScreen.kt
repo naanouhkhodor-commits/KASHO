@@ -1,5 +1,11 @@
 package com.kasho.app.ui.screens.settings
 
+import androidx.compose.material.icons.filled.Alarm
+
+import androidx.compose.material.icons.filled.Fingerprint
+
+import androidx.compose.material.icons.filled.EventRepeat
+
 import androidx.compose.material3.Icon
 
 import androidx.compose.foundation.layout.size
@@ -99,6 +105,7 @@ fun SettingsScreen(nav: NavHostController) {
     var currencyDialog by remember { mutableStateOf(false) }
     var resetDialog by remember { mutableStateOf(false) }
     var resetConfirm2 by remember { mutableStateOf(false) }
+    var lockError by remember { mutableStateOf<String?>(null) }
     val notifPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
 
     val currentLang = AppCompatDelegate.getApplicationLocales().toLanguageTags().substringBefore('-').ifEmpty { "" }
@@ -166,6 +173,13 @@ fun SettingsScreen(nav: NavHostController) {
                 SectionHeader(stringResource(R.string.money))
                 GlassCard(Modifier.fillMaxWidth(), padding = 8.dp) {
                     ListRow(stringResource(R.string.categories), subtitle = stringResource(R.string.categories_hint), icon = Icons.Filled.Category, onClick = { nav.navigate(Routes.CATEGORIES) })
+                    ListRow(
+                        stringResource(R.string.recurring),
+                        subtitle = stringResource(R.string.recurring_hint),
+                        icon = Icons.Filled.EventRepeat,
+                        onClick = { nav.navigate(Routes.RECURRING) },
+                        modifier = Modifier.testTag("settings_recurring"),
+                    )
                 }
                 SectionHeader(stringResource(R.string.data_and_privacy))
                 GlassCard(Modifier.fillMaxWidth(), padding = 8.dp) {
@@ -185,6 +199,27 @@ fun SettingsScreen(nav: NavHostController) {
                                 s.screenPrivacy,
                                 { v -> scope.launch { container.settings.setScreenPrivacy(v) } },
                                 modifier = Modifier.testTag("screen_privacy_switch"),
+                            )
+                        },
+                    )
+                    ListRow(
+                        stringResource(R.string.app_lock),
+                        subtitle = lockError ?: stringResource(R.string.app_lock_hint),
+                        icon = Icons.Filled.Fingerprint,
+                        trailing = {
+                            GlassSwitch(
+                                s.appLock,
+                                { v ->
+                                    val auth = androidx.biometric.BiometricManager.Authenticators.BIOMETRIC_WEAK or
+                                        androidx.biometric.BiometricManager.Authenticators.DEVICE_CREDENTIAL
+                                    if (v && androidx.biometric.BiometricManager.from(context).canAuthenticate(auth) != androidx.biometric.BiometricManager.BIOMETRIC_SUCCESS) {
+                                        lockError = context.getString(R.string.app_lock_unavailable)
+                                    } else {
+                                        lockError = null
+                                        scope.launch { container.settings.setAppLock(v) }
+                                    }
+                                },
+                                modifier = Modifier.testTag("app_lock_switch"),
                             )
                         },
                     )
@@ -216,6 +251,19 @@ fun SettingsScreen(nav: NavHostController) {
                                     notifPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
                                 }
                             })
+                        },
+                    )
+                    ListRow(
+                        stringResource(R.string.daily_reminder),
+                        subtitle = stringResource(R.string.daily_reminder_hint),
+                        icon = Icons.Filled.Alarm,
+                        trailing = {
+                            GlassSwitch(s.dailyReminder, { v ->
+                                scope.launch { container.settings.setDailyReminder(v) }
+                                if (v && Build.VERSION.SDK_INT >= 33 && !Notifications.canPost(context)) {
+                                    notifPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+                                }
+                            }, modifier = Modifier.testTag("daily_reminder_switch"))
                         },
                     )
                 }

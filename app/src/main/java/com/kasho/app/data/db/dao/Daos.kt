@@ -13,6 +13,7 @@ import com.kasho.app.data.db.entity.DebtEntity
 import com.kasho.app.data.db.entity.DebtPaymentEntity
 import com.kasho.app.data.db.entity.DebtProductEntity
 import com.kasho.app.data.db.entity.ExchangeRateEntity
+import com.kasho.app.data.db.entity.RecurringExpenseEntity
 import com.kasho.app.data.db.entity.SavingsGoalEntity
 import com.kasho.app.data.db.entity.TransactionEntity
 import com.kasho.app.data.db.entity.WalletEntity
@@ -302,5 +303,29 @@ interface RateDao {
     suspend fun delete(currency: String)
 
     @Query("DELETE FROM exchange_rates")
+    suspend fun clear()
+}
+
+@Dao
+interface RecurringDao {
+    @Query("SELECT * FROM recurring_expenses ORDER BY active DESC, dayOfMonth ASC, id ASC")
+    fun observeAll(): Flow<List<RecurringExpenseEntity>>
+
+    @Query("SELECT * FROM recurring_expenses ORDER BY id")
+    suspend fun getAll(): List<RecurringExpenseEntity>
+
+    @Query("SELECT * FROM recurring_expenses WHERE id = :id")
+    suspend fun get(id: Long): RecurringExpenseEntity?
+
+    @Upsert
+    suspend fun upsert(item: RecurringExpenseEntity): Long
+
+    @Query("DELETE FROM recurring_expenses WHERE id = :id")
+    suspend fun delete(id: Long)
+
+    @Insert
+    suspend fun insertAll(items: List<RecurringExpenseEntity>)
+
+    @Query("DELETE FROM recurring_expenses")
     suspend fun clear()
 }

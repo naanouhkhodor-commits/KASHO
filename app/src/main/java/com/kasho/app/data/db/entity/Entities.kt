@@ -217,3 +217,24 @@ data class ExchangeRateEntity(
     val valueInReference: String,
     val updatedAt: Long,
 )
+
+/**
+ * A fixed monthly expense (rent, subscription, generator...). On [dayOfMonth] of every month
+ * from [startMonth] (yyyyMM) an ordinary expense is recorded for it; [lastPostedMonth] is the
+ * last month already recorded, so nothing is ever posted twice. DB v6.
+ */
+@Serializable
+@Entity(tableName = "recurring_expenses")
+data class RecurringExpenseEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val title: String,
+    val amountMinor: Long,
+    val currency: CurrencyCode,
+    val walletId: Long,
+    val categoryId: Long? = null,
+    val dayOfMonth: Int,
+    val startMonth: Int,
+    val lastPostedMonth: Int? = null,
+    val active: Boolean = true,
+    val createdAt: Long,
+)

@@ -12,6 +12,10 @@
     <string name="amount">Amount</string>
     <string name="app">App</string>
     <string name="app_colors">App colors</string>
+    <string name="app_lock">App lock</string>
+    <string name="app_lock_hint">Fingerprint, face or the phone\'s PIN when opening KASHO</string>
+    <string name="app_lock_unavailable">Set a screen lock on your phone first (Settings › Security).</string>
+    <string name="app_locked">KASHO is locked</string>
     <string name="app_name" translatable="false">KASHO</string>
     <string name="app_not_installed">%1$s isn\'t installed — opening Google Play.</string>
     <string name="appearance">Appearance</string>
@@ -19,6 +23,12 @@
     <string name="appearance_custom_hint">Text size, interface size, colors and themes</string>
     <string name="apply_changes">Apply</string>
     <string name="are_you_sure">Are you absolutely sure?</string>
+    <string name="auto_backup">Automatic weekly backup</string>
+    <string name="auto_backup_choose">Choose folder</string>
+    <string name="auto_backup_hint">Choose a folder once (phone, SD card or a Google Drive folder) and KASHO saves a backup there every week.</string>
+    <string name="auto_backup_now">Back up now</string>
+    <string name="auto_backup_off">Turn off</string>
+    <string name="auto_backup_on">On · saved weekly to %1$s</string>
     <string name="auto_check">Check automatically</string>
     <string name="auto_check_hint">Once a day, only release info is requested</string>
     <string name="back">Back</string>
@@ -114,6 +124,10 @@
     <string name="current_version">Version %1$s</string>
     <string name="daily_average">Daily average</string>
     <string name="daily_expenses">Daily expenses</string>
+    <string name="daily_reminder">Daily reminder</string>
+    <string name="daily_reminder_hint">Around 9 PM, only if you logged nothing that day</string>
+    <string name="daily_reminder_text">Take 10 seconds to add what you spent today.</string>
+    <string name="daily_reminder_title">Logged today\'s expenses?</string>
     <string name="data_and_privacy">Data &amp; privacy</string>
     <string name="data_kept_note">Your data stays on the phone and is kept during the update.</string>
     <string name="date">Date</string>
@@ -395,6 +409,19 @@
     <string name="rates_explain">Rates are entered manually and work fully offline. Currencies are never assumed equal.</string>
     <string name="recent_activity">Recent activity</string>
     <string name="record_payment">Record payment</string>
+    <string name="recurring">Recurring expenses</string>
+    <string name="recurring_day">Day of the month</string>
+    <string name="recurring_day_hint">Days 1 to 28, so it works in every month.</string>
+    <string name="recurring_delete_text">“%1$s” will stop being added. Expenses already recorded stay.</string>
+    <string name="recurring_delete_title">Delete recurring expense?</string>
+    <string name="recurring_edit">Edit recurring expense</string>
+    <string name="recurring_empty_message">Add rent, internet, generator or any fixed bill once, and KASHO records it every month.</string>
+    <string name="recurring_empty_title">No recurring expenses yet</string>
+    <string name="recurring_every_month">Every month on day %1$d</string>
+    <string name="recurring_explain">Each one is recorded as an expense automatically on its day every month. You can edit or delete the recorded expense like any other.</string>
+    <string name="recurring_hint">Rent, subscriptions, generator… added automatically</string>
+    <string name="recurring_name_hint">Name (e.g. Rent)</string>
+    <string name="recurring_new">New recurring expense</string>
     <string name="reduce_effects">Smooth Experience</string>
     <string name="reduce_effects_hint">Faster and lighter: simpler glass, shorter animations</string>
     <string name="remaining">Remaining</string>
@@ -503,6 +530,8 @@
     <string name="try_again">Try again</string>
     <string name="type">Type</string>
     <string name="unit_price_for_qty">Price per item · quantity %1$s</string>
+    <string name="unlock">Unlock</string>
+    <string name="unlock_title">Unlock KASHO</string>
     <string name="unprotected_warning">Without a password anyone with the file can read your data.</string>
     <string name="up_to_date">You have the latest version ✓</string>
     <string name="update_available_text">Version %1$s is ready to download.</string>
