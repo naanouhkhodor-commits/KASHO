@@ -37,6 +37,7 @@ object Routes {
     const val ABOUT = "settings/about"
     const val PRIVACY = "settings/privacy"
     const val APPEARANCE = "settings/appearance"
+    const val RECURRING = "settings/recurring"
 
     val tabs = listOf(HOME, ACTIVITY, DEBTS, PLAN, REPORTS)
 }

@@ -4,6 +4,13 @@ All notable changes to KASHO. The release workflow publishes the section that
 matches the tag (e.g. `## [1.0.0]`) as the GitHub Release notes, which the app
 shows in its update screen.
 
+## [1.15.0]
+- Recurring expenses (Settings › Recurring expenses): add rent, internet, generator or any fixed bill once with its day of the month (1–28), and KASHO records it as an ordinary expense every month. Months missed while the phone was off are caught up, and nothing is ever recorded twice. Each one can be paused, edited or deleted; past expenses stay.
+- App lock: unlock KASHO with fingerprint, face or the phone's PIN/pattern. It locks again after 30 seconds in the background. It can only be turned on when the phone has a screen lock.
+- Daily reminder (optional): around 9 PM, only on days with nothing logged.
+- Automatic weekly backup (Backup & restore): choose a folder once (phone, SD card or a Google Drive folder) and a backup file is saved there every week. "Back up now" and "Turn off" are next to it. Backups now include recurring expenses.
+- Database v6: one new table added by migration; no existing data is changed.
+
 ## [1.14.0]
 - Lebanese pound in thousands: typing 100 in LBP now means 100,000 LBP, the way people say it in Lebanon. A line under the field shows the real amount (e.g. "= 100,000 LBP").
 - Works everywhere you type an LBP amount: quick expense, full form, debts, products, payments and budgets. Editing shows the amount back in thousands.

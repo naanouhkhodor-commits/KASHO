@@ -208,6 +208,37 @@ class AppScreenshotTest {
         compose.onNodeWithText("Bahasa Indonesia").performScrollTo().assertExists()
     }
 
+    /** Recurring expense: added once, recorded for this month right away, listed with its day. */
+    @Test @Config(qualifiers = "ar-w400dp-h860dp-night-xhdpi") fun recurringArabic() {
+        launch(arabic = true)
+        val app = ApplicationProvider.getApplicationContext<KashoApp>()
+        compose.onNodeWithContentDescription("الإعدادات").performClick(); compose.waitForIdle()
+        compose.onNodeWithTag("settings_recurring").performScrollTo().performClick(); compose.waitForIdle()
+        shot("ar_dark_r1_recurring_empty")
+        compose.onNodeWithTag("recurring_add").performClick(); compose.waitForIdle()
+        compose.onNodeWithTag("recurring_title").performTextInput("إيجار")
+        compose.onNodeWithTag("recurring_amount").performTextInput("300")
+        shot("ar_dark_r2_recurring_new")
+        compose.onNodeWithTag("recurring_save").performClick()
+        compose.waitUntil(20_000) { kotlinx.coroutines.runBlocking { app.container.database.recurringDao().getAll() }.isNotEmpty() }
+        compose.mainClock.advanceTimeBy(1_000); compose.waitForIdle()
+        shot("ar_dark_r3_recurring_list")
+    }
+
+    @Test @Config(qualifiers = "ar-w400dp-h860dp-night-xhdpi") fun lockScreenArabic() {
+        val app = ApplicationProvider.getApplicationContext<KashoApp>()
+        UiFixtures.reset(app.container)
+        UiFixtures.seed(app.container, arabic = true)
+        kotlinx.coroutines.runBlocking { app.container.settings.setAppLock(true) }
+        compose.setContent {
+            val data by app.container.data.collectAsStateWithLifecycle()
+            KashoRoot(data, null, locked = true, onUnlock = {}) {}
+        }
+        compose.waitUntil(20_000) { compose.onAllNodesWithTag("lock_screen").fetchSemanticsNodes().isNotEmpty() }
+        shot("ar_dark_lock")
+        kotlinx.coroutines.runBlocking { app.container.settings.setAppLock(false) }
+    }
+
     /** The whole app with a custom look: Ocean Blue, large text, compact spacing, custom debt colours. */
     @Test @Config(qualifiers = "ar-w400dp-h860dp-night-xhdpi") fun customThemeEverywhere() {
         val app = ApplicationProvider.getApplicationContext<KashoApp>()

@@ -36,6 +36,7 @@ class AppContainer(context: Context) {
     val debts = DebtRepository(database, rates, pair = pairProvider)
     val budgets = BudgetRepository(database)
     val goals = GoalRepository(database)
+    val recurring = com.kasho.app.data.repository.RecurringRepository(database, transactions)
     val backup = BackupManager(database, settings)
     val csv = CsvExporter()
     val updates = UpdateManager(appContext, settings)

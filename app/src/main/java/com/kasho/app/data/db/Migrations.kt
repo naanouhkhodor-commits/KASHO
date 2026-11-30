@@ -71,6 +71,18 @@ object Migrations {
         }
     }
 
+    /** v5 -> v6: new table for monthly recurring expenses. Existing tables are untouched. */
+    val MIGRATION_5_6 = object : Migration(5, 6) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL(
+                "CREATE TABLE IF NOT EXISTS `recurring_expenses` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                    "`title` TEXT NOT NULL, `amountMinor` INTEGER NOT NULL, `currency` TEXT NOT NULL, `walletId` INTEGER NOT NULL, " +
+                    "`categoryId` INTEGER, `dayOfMonth` INTEGER NOT NULL, `startMonth` INTEGER NOT NULL, `lastPostedMonth` INTEGER, " +
+                    "`active` INTEGER NOT NULL, `createdAt` INTEGER NOT NULL)",
+            )
+        }
+    }
+
     /** Products without a date take their debt's date (used by the migration and after a restore). */
     const val FILL_PRODUCT_DATES =
         "UPDATE `debt_products` SET `date` = COALESCE((SELECT `date` FROM `debts` WHERE `debts`.`id` = `debt_products`.`debtId`), `createdAt`) WHERE `date` = 0"

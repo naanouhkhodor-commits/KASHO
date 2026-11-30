@@ -19,12 +19,17 @@ object Notifications {
     const val CHANNEL_UPDATES = "app_updates"
     const val ID_DEBTS = 1001
     const val ID_UPDATE = 1002
+    const val CHANNEL_DAILY = "daily_reminder"
+    const val ID_DAILY = 1003
     const val EXTRA_DESTINATION = "kasho_destination"
 
     fun createChannels(context: Context) {
         val nm = context.getSystemService(NotificationManager::class.java) ?: return
         nm.createNotificationChannel(
             NotificationChannel(CHANNEL_DEBTS, context.getString(R.string.channel_debts), NotificationManager.IMPORTANCE_DEFAULT),
+        )
+        nm.createNotificationChannel(
+            NotificationChannel(CHANNEL_DAILY, context.getString(R.string.daily_reminder), NotificationManager.IMPORTANCE_DEFAULT),
         )
         nm.createNotificationChannel(
             NotificationChannel(CHANNEL_UPDATES, context.getString(R.string.channel_updates), NotificationManager.IMPORTANCE_LOW),

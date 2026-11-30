@@ -1,5 +1,7 @@
 package com.kasho.app.ui.screens.settings
 
+import android.content.Intent
+
 import androidx.compose.foundation.layout.width
 import androidx.compose.ui.platform.testTag
 import androidx.compose.material.icons.filled.CloudUpload
@@ -137,6 +139,20 @@ fun BackupScreen(nav: NavHostController) {
         }
     }
 
+    // Automatic weekly backup: the user picks a folder once (phone, SD card, or a synced Drive folder).
+    val treeLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri: Uri? ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        runCatching {
+            context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
+        }
+        scope.launch {
+            container.settings.setAutoBackupUri(uri.toString())
+            busy = true
+            val ok = com.kasho.app.notifications.AutoBackup.writeNow(context, container, uri)
+            busy = false
+            report(ok, context.getString(if (ok) R.string.backup_done else R.string.err_backup_write))
+        }
+    }
     val openLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
         if (uri == null) return@rememberLauncherForActivityResult
         scope.launch {
@@ -181,6 +197,35 @@ fun BackupScreen(nav: NavHostController) {
                 if (!fromOnboarding) {
                     ActionCard(Icons.Filled.Backup, stringResource(R.string.create_backup), stringResource(R.string.create_backup_hint)) {
                         GlassButton(onClick = { createDialog = true }, enabled = !busy, shape = RoundedCornerShape(14.dp)) { Text(stringResource(R.string.create_backup)) }
+                    }
+                }
+                if (!fromOnboarding) {
+                    val autoUri = data?.settings?.autoBackupUri
+                    ActionCard(
+                        Icons.Filled.Backup,
+                        stringResource(R.string.auto_backup),
+                        if (autoUri != null) stringResource(R.string.auto_backup_on, folderName(autoUri)) else stringResource(R.string.auto_backup_hint),
+                    ) {
+                        if (autoUri == null) {
+                            GlassButton(onClick = { treeLauncher.launch(null) }, enabled = !busy, shape = RoundedCornerShape(14.dp), modifier = Modifier.testTag("auto_backup_choose")) {
+                                Text(stringResource(R.string.auto_backup_choose))
+                            }
+                        } else {
+                            androidx.compose.foundation.layout.Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                GlassSecondaryButton(onClick = {
+                                    scope.launch {
+                                        busy = true
+                                        val ok = com.kasho.app.notifications.AutoBackup.writeNow(context, container, Uri.parse(autoUri))
+                                        busy = false
+                                        report(ok, context.getString(if (ok) R.string.backup_done else R.string.err_backup_write))
+                                    }
+                                }, enabled = !busy, shape = RoundedCornerShape(14.dp)) { Text(stringResource(R.string.auto_backup_now)) }
+                                GlassTextButton(onClick = {
+                                    runCatching { context.contentResolver.releasePersistableUriPermission(Uri.parse(autoUri), Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION) }
+                                    scope.launch { container.settings.setAutoBackupUri(null) }
+                                }) { Text(stringResource(R.string.auto_backup_off)) }
+                            }
+                        }
                     }
                 }
                 ActionCard(Icons.Filled.Restore, stringResource(R.string.restore_backup), stringResource(R.string.restore_backup_hint)) {
@@ -342,3 +387,8 @@ private fun PasswordDialog(onDismiss: () -> Unit, onConfirm: (CharArray) -> Unit
         dismissButton = { GlassTextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
     )
 }
+
+/** Readable folder name from a tree URI, e.g. "primary:Documents/KASHO" -> "Documents/KASHO". */
+private fun folderName(uri: String): String = runCatching {
+    android.provider.DocumentsContract.getTreeDocumentId(Uri.parse(uri)).substringAfter(':').ifEmpty { "/" }
+}.getOrDefault("…")
