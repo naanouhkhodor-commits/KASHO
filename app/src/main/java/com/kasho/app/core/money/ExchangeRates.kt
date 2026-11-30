@@ -64,8 +64,6 @@ class ExchangeRates(private val values: Map<CurrencyCode, BigDecimal>) {
         return ExchangeRates(newValues)
     }
 
-    fun asMap(): Map<CurrencyCode, BigDecimal> = values
-
     data class Converted(val amount: Long, val missing: Set<CurrencyCode>)
 
     companion object {

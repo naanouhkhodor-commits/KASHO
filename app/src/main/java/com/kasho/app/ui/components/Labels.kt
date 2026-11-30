@@ -124,6 +124,3 @@ object Labels {
     fun monthShort(context: Context, m: YearMonth): String =
         m.month.getDisplayName(TextStyle.SHORT_STANDALONE, locale(context))
 }
-
-@Composable
-fun categoryLabel(c: CategoryEntity?): String = Labels.categoryName(LocalContext.current, c)

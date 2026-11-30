@@ -123,9 +123,6 @@ enum class SectionToken(val key: String, val group: SectionGroup) {
     CHART_EXPENSE("chart_expense", SectionGroup.EXPENSES),
     ALERT("alert", SectionGroup.ALERTS),
     SETTINGS_ICON("settings_icon", SectionGroup.SETTINGS);
-
-    /** Card tints are backgrounds, not text. */
-    val isText: Boolean get() = this != DEBT_CARD
 }
 
 enum class SectionGroup { DEBTS, DATES, PRODUCTS, PROFITS, EXPENSES, ALERTS, SETTINGS }

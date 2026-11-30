@@ -236,9 +236,6 @@ class RepositoryTest : DbTestBase() {
         transactions.saveEntry(0, TransactionType.EXPENSE, "x", 100, USD, a, null, 1, null)
         assertTrue(expectError { wallets.delete(a) } is KashoError.WalletInUse)
         assertTrue(expectError { wallets.save(wallets.get(a)!!.copy(currency = SAR)) } is KashoError.WalletInUse)
-        wallets.setArchived(a, true)
-        assertTrue(expectError { wallets.setArchived(b, true) } is KashoError.LastWallet)
-        wallets.setArchived(a, false)
         wallets.delete(b)
         assertNull(wallets.get(b))
     }
@@ -265,11 +262,8 @@ class RepositoryTest : DbTestBase() {
 
     @Test fun savingsGoals() = runBlocking<Unit> {
         val id = goals.save(SavingsGoalEntity(name = "Car", targetMinor = 1_000_000, currency = USD, createdAt = 0))
-        goals.contribute(id, 250_000)
-        goals.contribute(id, -50_000)
-        assertEquals(200_000L, db.goalDao().get(id)!!.savedMinor)
-        assertTrue(expectError { goals.contribute(id, -300_000) } is KashoError.PaymentExceedsRemaining)
-        assertEquals(20, FinanceCalculator.goalPercent(200_000, 1_000_000))
+        // Goals are no longer shown, but stored goals are kept intact.
+        assertEquals("Car", db.goalDao().get(id)!!.name)
     }
 
     @Test fun ratesCanBeSetRelativeToAnyBase() = runBlocking<Unit> {

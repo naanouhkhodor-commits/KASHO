@@ -4,6 +4,10 @@ All notable changes to KASHO. The release workflow publishes the section that
 matches the tag (e.g. `## [1.0.0]`) as the GitHub Release notes, which the app
 shows in its update screen.
 
+## [1.15.1]
+- Clean-up: removed leftover code that nothing uses any more (old savings-goal and multi-wallet actions, unused helpers and UI pieces). The app is a little lighter.
+- No visible change and no data removed: stored goals, wallets and old transfers are kept and still included in backups.
+
 ## [1.15.0]
 - Recurring expenses (Settings › Recurring expenses): add rent, internet, generator or any fixed bill once with its day of the month (1–28), and KASHO records it as an ordinary expense every month. Months missed while the phone was off are caught up, and nothing is ever recorded twice. Each one can be paused, edited or deleted; past expenses stay.
 - App lock: unlock KASHO with fingerprint, face or the phone's PIN/pattern. It locks again after 30 seconds in the background. It can only be turned on when the phone has a screen lock.

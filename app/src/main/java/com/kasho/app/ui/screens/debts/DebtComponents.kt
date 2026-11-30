@@ -414,17 +414,6 @@ fun GlassField(
     )
 }
 
-/** Animated container used to slide inline forms in and out. */
-@Composable
-fun Reveal(visible: Boolean, content: @Composable () -> Unit) {
-    val motion = com.kasho.app.ui.motion.Motion.prefs
-    AnimatedVisibility(
-        visible,
-        enter = fadeIn(com.kasho.app.ui.motion.Motion.tween(motion, 200)) + expandVertically(com.kasho.app.ui.motion.Motion.tween(motion, 220)),
-        exit = fadeOut(com.kasho.app.ui.motion.Motion.tween(motion, 150)) + shrinkVertically(com.kasho.app.ui.motion.Motion.tween(motion, 180)),
-    ) { content() }
-}
-
 /** Initial-letter avatar for the person. */
 @Composable
 fun PersonAvatar(name: String, size: Dp = 52.dp, modifier: Modifier = Modifier) {

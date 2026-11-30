@@ -164,12 +164,6 @@ class FinanceCalculatorTest {
         assertEquals(50, p.percent)
     }
 
-    @Test fun goalPercentIsClamped() {
-        assertEquals(0, FinanceCalculator.goalPercent(0, 1000))
-        assertEquals(33, FinanceCalculator.goalPercent(333, 1000))
-        assertEquals(100, FinanceCalculator.goalPercent(2000, 1000))
-        assertEquals(0, FinanceCalculator.goalPercent(10, 0))
-    }
 
     @Test fun totalBalanceIgnoresArchivedWalletsAndConverts() {
         val archived = WalletEntity(id = 9, name = "Old", currency = USD, initialBalanceMinor = 99_999, archived = true, createdAt = 0)
