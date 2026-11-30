@@ -258,6 +258,10 @@
     <string name="last_backup">Letzte Sicherung: %1$s</string>
     <string name="last_checked">Zuletzt geprüft %1$s</string>
     <string name="later">Später</string>
+    <string name="lbp_thousands">LBP in Tausend</string>
+    <string name="lbp_thousands_equals">= %1$s</string>
+    <string name="lbp_thousands_hint">In Tausend: 100 = 100.000 LBP</string>
+    <string name="lbp_thousands_setting_hint">100 eingeben = 100.000 LBP</string>
     <string name="left">Übrig</string>
     <string name="licenses">Open-Source-Lizenzen</string>
     <string name="licenses_text">Schrift IBM Plex Sans Arabic – SIL Open Font License 1.1. AndroidX, Jetpack Compose, Kotlin, kotlinx und Haze – Apache License 2.0.</string>

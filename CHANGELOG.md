@@ -4,6 +4,11 @@ All notable changes to KASHO. The release workflow publishes the section that
 matches the tag (e.g. `## [1.0.0]`) as the GitHub Release notes, which the app
 shows in its update screen.
 
+## [1.14.0]
+- Lebanese pound in thousands: typing 100 in LBP now means 100,000 LBP, the way people say it in Lebanon. A line under the field shows the real amount (e.g. "= 100,000 LBP").
+- Works everywhere you type an LBP amount: quick expense, full form, debts, products, payments and budgets. Editing shows the amount back in thousands.
+- Can be turned off in Settings › "LBP in thousands". Saved amounts are exact and unchanged; other currencies are not affected.
+
 ## [1.13.1]
 - Language list fixed: it now scrolls so all 13 languages are reachable, rows are compact, and the current choice is highlighted with a check mark.
 - First-run screen: the English/العربية switch is replaced by a Language button that opens the full list.

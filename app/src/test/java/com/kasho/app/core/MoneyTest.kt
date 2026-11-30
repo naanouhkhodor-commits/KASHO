@@ -6,9 +6,12 @@ import com.kasho.app.core.money.MoneyFormatter
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
+import org.junit.Before
 import java.math.BigDecimal
 
 class MoneyTest {
+    @Before fun exactLbp() { com.kasho.app.core.money.Money.lbpThousands = false }
+
     @Test fun parsesDecimalAmountsExactly() {
         assertEquals(1050L, Money.parse("10.50", CurrencyCode.USD))
         assertEquals(1L, Money.parse("0.01", CurrencyCode.USD))

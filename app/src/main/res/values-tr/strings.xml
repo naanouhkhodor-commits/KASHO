@@ -258,6 +258,10 @@
     <string name="last_backup">Son yedek: %1$s</string>
     <string name="last_checked">Son kontrol %1$s</string>
     <string name="later">Sonra</string>
+    <string name="lbp_thousands">LBP binlik</string>
+    <string name="lbp_thousands_equals">= %1$s</string>
+    <string name="lbp_thousands_hint">Binlik: 100 = 100.000 LBP</string>
+    <string name="lbp_thousands_setting_hint">100 yaz, 100.000 LBP olsun</string>
     <string name="left">Kalan</string>
     <string name="licenses">Açık kaynak lisansları</string>
     <string name="licenses_text">IBM Plex Sans Arabic yazı tipi – SIL Open Font License 1.1. AndroidX, Jetpack Compose, Kotlin, kotlinx ve Haze – Apache License 2.0.</string>

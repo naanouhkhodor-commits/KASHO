@@ -258,6 +258,10 @@
     <string name="last_backup">Cadangan terakhir: %1$s</string>
     <string name="last_checked">Terakhir diperiksa %1$s</string>
     <string name="later">Nanti</string>
+    <string name="lbp_thousands">LBP dalam ribuan</string>
+    <string name="lbp_thousands_equals">= %1$s</string>
+    <string name="lbp_thousands_hint">Dalam ribuan: 100 = 100.000 LBP</string>
+    <string name="lbp_thousands_setting_hint">Ketik 100 berarti 100.000 LBP</string>
     <string name="left">Sisa</string>
     <string name="licenses">Lisensi sumber terbuka</string>
     <string name="licenses_text">Font IBM Plex Sans Arabic – SIL Open Font License 1.1. AndroidX, Jetpack Compose, Kotlin, kotlinx, dan Haze – Apache License 2.0.</string>

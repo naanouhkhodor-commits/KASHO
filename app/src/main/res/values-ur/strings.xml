@@ -258,6 +258,10 @@
     <string name="last_backup">آخری بیک اپ: %1$s</string>
     <string name="last_checked">آخری جانچ %1$s</string>
     <string name="later">بعد میں</string>
+    <string name="lbp_thousands">لیرہ ہزاروں میں</string>
+    <string name="lbp_thousands_equals">= %1$s</string>
+    <string name="lbp_thousands_hint">ہزاروں میں: 100 = 100,000 LBP</string>
+    <string name="lbp_thousands_setting_hint">100 لکھیں یعنی 100,000 LBP</string>
     <string name="left">باقی</string>
     <string name="licenses">اوپن سورس لائسنس</string>
     <string name="licenses_text">فونٹ IBM Plex Sans Arabic – SIL Open Font License 1.1۔ AndroidX، Jetpack Compose، Kotlin، kotlinx اور Haze – Apache License 2.0۔</string>

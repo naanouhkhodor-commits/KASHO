@@ -258,6 +258,10 @@
     <string name="last_backup">上次备份：%1$s</string>
     <string name="last_checked">上次检查 %1$s</string>
     <string name="later">稍后</string>
+    <string name="lbp_thousands">黎镑以千为单位</string>
+    <string name="lbp_thousands_equals">= %1$s</string>
+    <string name="lbp_thousands_hint">以千为单位：100 = 100,000 LBP</string>
+    <string name="lbp_thousands_setting_hint">输入 100 即 100,000 LBP</string>
     <string name="left">剩余</string>
     <string name="licenses">开源许可</string>
     <string name="licenses_text">字体 IBM Plex Sans Arabic – SIL Open Font License 1.1。AndroidX、Jetpack Compose、Kotlin、kotlinx 和 Haze – Apache License 2.0。</string>
