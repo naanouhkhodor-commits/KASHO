@@ -4,6 +4,11 @@ All notable changes to KASHO. The release workflow publishes the section that
 matches the tag (e.g. `## [1.0.0]`) as the GitHub Release notes, which the app
 shows in its update screen.
 
+## [1.13.1]
+- Language list fixed: it now scrolls so all 13 languages are reachable, rows are compact, and the current choice is highlighted with a check mark.
+- First-run screen: the English/العربية switch is replaced by a Language button that opens the full list.
+- The same cleaner list is used for the other choices in Settings.
+
 ## [1.13.0]
 - New languages: Français, Español, Deutsch, Türkçe, فارسی, اردو, Русский, Português, Bahasa Indonesia, हिन्दी, 简体中文 (plus English and العربية). Hebrew is not included.
 - Settings › Language lists every language in its own name; "System default" follows the phone language. Persian and Urdu use right-to-left layout like Arabic.

@@ -191,6 +191,23 @@ class AppScreenshotTest {
         tab("reports"); shot("zh_light_02_reports")
     }
 
+    /** The language list fits and scrolls; onboarding offers every language too. */
+    @Test fun languageMenus() {
+        launch(seed = false)
+        compose.onNodeWithTag("onboarding_language").performClick(); compose.waitForIdle()
+        compose.onNodeWithText("简体中文").performScrollTo().assertExists()
+        shot("en_light_lang_onboarding")
+        compose.onNodeWithText("Français").performClick(); compose.waitForIdle()
+    }
+
+    @Test @Config(qualifiers = "ar-w400dp-h860dp-night-xhdpi") fun languageMenuSettingsArabic() {
+        launch(arabic = true)
+        compose.onNodeWithContentDescription("الإعدادات").performClick(); compose.waitForIdle()
+        compose.onNodeWithText("اللغة").performScrollTo().performClick(); compose.waitForIdle()
+        shot("ar_dark_lang_settings")
+        compose.onNodeWithText("Bahasa Indonesia").performScrollTo().assertExists()
+    }
+
     /** The whole app with a custom look: Ocean Blue, large text, compact spacing, custom debt colours. */
     @Test @Config(qualifiers = "ar-w400dp-h860dp-night-xhdpi") fun customThemeEverywhere() {
         val app = ApplicationProvider.getApplicationContext<KashoApp>()

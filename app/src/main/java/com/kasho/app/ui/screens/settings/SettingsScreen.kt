@@ -1,5 +1,19 @@
 package com.kasho.app.ui.screens.settings
 
+import androidx.compose.material3.Icon
+
+import androidx.compose.foundation.layout.size
+
+import androidx.compose.material.icons.filled.Check
+
+import androidx.compose.foundation.shape.RoundedCornerShape
+
+import androidx.compose.foundation.background
+
+import androidx.compose.ui.draw.clip
+
+import androidx.compose.foundation.layout.heightIn
+
 import com.kasho.app.ui.glass.*
 
 import android.Manifest
@@ -88,23 +102,7 @@ fun SettingsScreen(nav: NavHostController) {
     val notifPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
 
     val currentLang = AppCompatDelegate.getApplicationLocales().toLanguageTags().substringBefore('-').ifEmpty { "" }
-    // Every UI language, shown in its own name. Hebrew is deliberately not offered.
-    val languages = listOf(
-        "" to stringResource(R.string.lang_system),
-        "en" to stringResource(R.string.lang_english),
-        "ar" to stringResource(R.string.lang_arabic),
-        "fr" to stringResource(R.string.lang_french),
-        "es" to stringResource(R.string.lang_spanish),
-        "de" to stringResource(R.string.lang_german),
-        "tr" to stringResource(R.string.lang_turkish),
-        "fa" to stringResource(R.string.lang_persian),
-        "ur" to stringResource(R.string.lang_urdu),
-        "ru" to stringResource(R.string.lang_russian),
-        "pt" to stringResource(R.string.lang_portuguese),
-        "id" to stringResource(R.string.lang_indonesian),
-        "hi" to stringResource(R.string.lang_hindi),
-        "zh-CN" to stringResource(R.string.lang_chinese),
-    )
+    val languages = appLanguages()
     val langLabel = languages.firstOrNull { it.first.isNotEmpty() && it.first.substringBefore('-') == currentLang }?.second
         ?: stringResource(R.string.lang_system)
     val selectedLangTag = languages.firstOrNull { it.first.isNotEmpty() && it.first.substringBefore('-') == currentLang }?.first ?: ""
@@ -288,20 +286,50 @@ private fun themeLabel(m: ThemeMode) = when (m) {
     ThemeMode.DARK -> R.string.theme_dark
 }
 
+/** Every UI language, each shown in its own name. Hebrew is deliberately not offered. */
+@Composable
+fun appLanguages(): List<Pair<String, String>> = listOf(
+    "" to stringResource(R.string.lang_system),
+    "en" to stringResource(R.string.lang_english),
+    "ar" to stringResource(R.string.lang_arabic),
+    "fr" to stringResource(R.string.lang_french),
+    "es" to stringResource(R.string.lang_spanish),
+    "de" to stringResource(R.string.lang_german),
+    "tr" to stringResource(R.string.lang_turkish),
+    "fa" to stringResource(R.string.lang_persian),
+    "ur" to stringResource(R.string.lang_urdu),
+    "ru" to stringResource(R.string.lang_russian),
+    "pt" to stringResource(R.string.lang_portuguese),
+    "id" to stringResource(R.string.lang_indonesian),
+    "hi" to stringResource(R.string.lang_hindi),
+    "zh-CN" to stringResource(R.string.lang_chinese),
+)
+
 @Composable
 fun ChoiceDialog(title: String, options: List<Pair<String, String>>, selected: String, onDismiss: () -> Unit, onSelect: (String) -> Unit) {
     GlassDialog(
         onDismissRequest = onDismiss,
         title = { Text(title) },
         text = {
-            Column {
+            // Scrolls when the list is long (13 languages) so no option is cut off.
+            Column(Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState())) {
                 options.forEach { (value, label) ->
+                    val isSelected = value == selected
                     Row(
-                        Modifier.fillMaxWidth().clickable { onSelect(value); onDismiss() }.padding(vertical = 4.dp),
+                        Modifier.fillMaxWidth().heightIn(min = 46.dp)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(if (isSelected) MaterialTheme.colorScheme.primary.copy(alpha = 0.14f) else androidx.compose.ui.graphics.Color.Transparent)
+                            .clickable { onSelect(value); onDismiss() }
+                            .padding(horizontal = 12.dp, vertical = 6.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        RadioButton(selected = value == selected, onClick = { onSelect(value); onDismiss() })
-                        Text(label, style = MaterialTheme.typography.bodyLarge)
+                        Text(
+                            label,
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.weight(1f),
+                        )
+                        if (isSelected) Icon(Icons.Filled.Check, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
                     }
                 }
             }
