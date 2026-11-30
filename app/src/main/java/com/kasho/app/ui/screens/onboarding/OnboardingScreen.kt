@@ -53,7 +53,9 @@ import com.kasho.app.ui.components.FieldSurface
 import com.kasho.app.ui.components.KashoBackground
 import com.kasho.app.ui.components.KashoTextField
 import com.kasho.app.ui.components.Labels
-import com.kasho.app.ui.components.PillTabs
+import androidx.compose.material3.Icon
+import androidx.compose.material.icons.filled.Language
+import androidx.compose.ui.platform.testTag
 import com.kasho.app.ui.navigation.appContainer
 import kotlinx.coroutines.launch
 
@@ -73,7 +75,6 @@ fun OnboardingScreen(onDone: () -> Unit, onRestore: () -> Unit) {
     var error by remember { mutableStateOf<String?>(null) }
     var saving by remember { mutableStateOf(false) }
     val lang = AppCompatDelegate.getApplicationLocales().toLanguageTags().substringBefore('-')
-    val isArabic = lang == "ar" || (lang.isEmpty() && Labels.locale(context).language == "ar")
 
     KashoBackground {
         val motion = com.kasho.app.ui.motion.Motion.prefs
@@ -96,11 +97,27 @@ fun OnboardingScreen(onDone: () -> Unit, onRestore: () -> Unit) {
                         textAlign = TextAlign.Center,
                     )
                     Spacer(Modifier.height(16.dp))
-                    PillTabs(
-                        listOf("English", "العربية"),
-                        if (isArabic) 1 else 0,
-                        { i -> AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags(if (i == 1) "ar" else "en")) },
-                    )
+                    // Language choice: every supported language, not just English/Arabic.
+                    val languages = com.kasho.app.ui.screens.settings.appLanguages()
+                    val current = languages.firstOrNull { it.first.isNotEmpty() && it.first.substringBefore('-') == lang }
+                    var langDialog by remember { mutableStateOf(false) }
+                    GlassTextButton(onClick = { langDialog = true }, modifier = Modifier.testTag("onboarding_language")) {
+                        Icon(androidx.compose.material.icons.Icons.Filled.Language, contentDescription = null, modifier = Modifier.size(20.dp))
+                        Spacer(Modifier.size(8.dp))
+                        Text("${stringResource(R.string.language)}: ${current?.second ?: stringResource(R.string.lang_system)}")
+                    }
+                    if (langDialog) {
+                        com.kasho.app.ui.screens.settings.ChoiceDialog(
+                            title = stringResource(R.string.language),
+                            options = languages,
+                            selected = current?.first ?: "",
+                            onDismiss = { langDialog = false },
+                        ) { tag ->
+                            AppCompatDelegate.setApplicationLocales(
+                                if (tag.isEmpty()) LocaleListCompat.getEmptyLocaleList() else LocaleListCompat.forLanguageTags(tag),
+                            )
+                        }
+                    }
                     Spacer(Modifier.height(16.dp))
                     GlassButton(
                         onClick = { step = 1 },

@@ -19,3 +19,4 @@ keystore.properties
 # Kotlin compiler caches
 .kotlin/
 *.p12
+release-files/
